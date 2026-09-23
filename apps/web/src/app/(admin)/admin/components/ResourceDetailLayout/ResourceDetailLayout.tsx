@@ -15,6 +15,7 @@ export type ResourceDetailNavItem = {
   label: string
   icon: TablerIcon
   disabled?: boolean
+  disabledReason?: string
   match?: "exact" | "prefix"
 }
 
@@ -81,7 +82,6 @@ export function ResourceDetailLayout({
   const router = useRouter()
   const rawPathname = usePathname()
   const { isAdministrator } = useAuthorization()
-  const canCopyIds = isAdministrator
   const pathname = decodeURIComponent(rawPathname)
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
   const layoutReference = useRef<HTMLDivElement>(null)
@@ -147,8 +147,10 @@ export function ResourceDetailLayout({
           {headerActions?.left}
 
           {copyIds.length > 0 &&
-            canCopyIds &&
-            copyIds.map((copyId) => <CopyIdButton key={copyId.value} id={copyId.value} label={copyId.label} />)}
+            isAdministrator &&
+            copyIds.map((copyId) => (
+              <CopyButton key={copyId.value} value={copyId.value} label={copyId.label ?? "Kopier ID"} />
+            ))}
 
           {onDelete && (
             <>
@@ -186,32 +188,40 @@ export function ResourceDetailLayout({
           <nav className="mt-4 flex overflow-x-auto shadow-[inset_0_-2px_0_0_var(--border)]" aria-label="Seksjoner">
             {navItems.map((item) => {
               const { href, label, icon: Icon, disabled } = item
-              const active = isNavItemActive(pathname, item)
+              const isActive = isNavItemActive(pathname, item)
 
               const itemClassName = cn(
-                "inline-flex items-center gap-1.5 border-b-2 border-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap transition-colors",
+                "inline-flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-2 py-2 sm:px-2.5 text-sm font-medium whitespace-nowrap transition-colors",
                 "rounded-t hover:bg-muted",
-                active ? "border-foreground text-foreground" : "hover:border-foreground/20"
+                isActive ? "border-foreground text-foreground" : "hover:border-foreground/20"
               )
 
               if (disabled) {
                 return (
                   <span
                     key={href}
+                    title={item.disabledReason}
+                    aria-disabled="true"
                     className={cn(
                       itemClassName,
                       "cursor-not-allowed text-muted-foreground opacity-50 hover:bg-transparent"
                     )}
                   >
-                    <Icon className="size-3.5 shrink-0" />
+                    <Icon className="hidden size-3.5 shrink-0 sm:block" />
                     {label}
                   </span>
                 )
               }
 
               return (
-                <Link key={href} href={href} scroll={false} className={itemClassName}>
-                  <Icon className="size-3.5 shrink-0" />
+                <Link
+                  key={href}
+                  href={href}
+                  scroll={false}
+                  aria-current={isActive ? "page" : undefined}
+                  className={itemClassName}
+                >
+                  <Icon className="hidden size-3.5 shrink-0 sm:block" />
                   {label}
                 </Link>
               )
@@ -267,12 +277,14 @@ const DeleteButton = ({ onClick, missingDeletePermission, deleteDisabledReason }
   return button
 }
 
-interface CopyIdButtonProps {
-  id: string
+interface CopyButtonProps {
+  value: string
   label?: string
+  iconOnly?: boolean
+  compact?: boolean
 }
 
-const CopyIdButton = ({ id, label }: CopyIdButtonProps) => {
+export const CopyButton = ({ value, label = "Kopier", iconOnly = false, compact = false }: CopyButtonProps) => {
   const [hasCopied, setHasCopied] = useState(false)
 
   useEffect(() => {
@@ -282,18 +294,17 @@ const CopyIdButton = ({ id, label }: CopyIdButtonProps) => {
     }
   }, [hasCopied])
 
+  const Icon = hasCopied ? IconCheck : IconCopy
+
   return (
     <Button
-      variant="outline"
-      icon={
-        hasCopied ? (
-          <IconCheck aria-hidden className="size-3.5 text-green-600" />
-        ) : (
-          <IconCopy aria-hidden className="size-3.5" />
-        )
-      }
+      variant={iconOnly || compact ? "ghost" : "outline"}
+      size={iconOnly ? "icon-sm" : compact ? "xs" : undefined}
+      aria-label={iconOnly ? label : undefined}
+      title={iconOnly ? label : undefined}
+      icon={<Icon aria-hidden className={cn(iconOnly ? "size-4.5" : "size-3.5", hasCopied && "text-green-600")} />}
       onClick={() => {
-        void navigator.clipboard.writeText(id).then(
+        void navigator.clipboard.writeText(value).then(
           () => {
             setHasCopied(true)
           },
@@ -303,7 +314,7 @@ const CopyIdButton = ({ id, label }: CopyIdButtonProps) => {
         )
       }}
     >
-      {label ?? "Kopier ID"}
+      {iconOnly ? undefined : label}
     </Button>
   )
 }

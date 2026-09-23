@@ -243,6 +243,7 @@ export async function getGroupMatchings(
         matchedInterviews.push({
           ...selection.interview,
           ...applicant,
+          imageUrl: selection.application.user.imageUrl,
         })
       }
     }

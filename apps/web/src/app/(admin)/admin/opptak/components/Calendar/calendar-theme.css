@@ -1,0 +1,152 @@
+:root {
+  --opptak-day-background: color-mix(
+    in oklab,
+    var(--color-blue-50) 60%,
+    transparent
+  );
+
+  --opptak-slot-green-background: var(--color-emerald-200);
+  --opptak-slot-green-surface: color-mix(
+    in oklab,
+    var(--opptak-slot-green-background) 80%,
+    transparent
+  );
+  --opptak-slot-green-text: oklch(39.3% 0.095 152.535);
+
+  --opptak-slot-blue-background: var(--color-blue-200);
+  --opptak-slot-blue-surface: color-mix(
+    in oklab,
+    var(--opptak-slot-blue-background) 80%,
+    transparent
+  );
+  --opptak-slot-blue-text: oklch(37.9% 0.146 265.522);
+
+  --opptak-slot-yellow-background: oklch(97.3% 0.071 103.193);
+  --opptak-slot-yellow-surface: oklch(97.3% 0.071 103.193 / 80%);
+  --opptak-slot-yellow-text: oklch(42.1% 0.095 57.708);
+
+  --opptak-slot-red-background: var(--color-rose-200);
+  --opptak-slot-red-surface: color-mix(
+    in oklab,
+    var(--opptak-slot-red-background) 80%,
+    transparent
+  );
+  --opptak-slot-red-text: oklch(39.6% 0.141 25.723);
+}
+
+.dark,
+[data-theme="dark"] {
+  --opptak-day-background: color-mix(
+    in oklab,
+    var(--color-stone-800) 75%,
+    transparent
+  );
+
+  --opptak-slot-green-background: color-mix(
+    in oklab,
+    oklch(62.7% 0.194 149.214) 22%,
+    var(--background)
+  );
+  --opptak-slot-green-surface: oklch(62.7% 0.194 149.214 / 32%);
+  --opptak-slot-green-text: oklch(96.2% 0.044 156.743);
+
+  --opptak-slot-blue-background: color-mix(
+    in oklab,
+    oklch(54.6% 0.245 262.881) 28%,
+    var(--background)
+  );
+  --opptak-slot-blue-surface: oklch(54.6% 0.245 262.881 / 40%);
+  --opptak-slot-blue-text: oklch(93.2% 0.032 255.585);
+
+  --opptak-slot-yellow-background: color-mix(
+    in oklab,
+    oklch(68.1% 0.162 75.834) 24%,
+    var(--background)
+  );
+  --opptak-slot-yellow-surface: oklch(68.1% 0.162 75.834 / 34%);
+  --opptak-slot-yellow-text: oklch(97.3% 0.071 103.193);
+
+  --opptak-slot-red-background: color-mix(
+    in oklab,
+    oklch(57.7% 0.245 27.325) 26%,
+    var(--background)
+  );
+  --opptak-slot-red-surface: oklch(57.7% 0.245 27.325 / 36%);
+  --opptak-slot-red-text: oklch(93.6% 0.032 17.717);
+}
+
+.opptak-admin-calendar .fc {
+  .fc-scrollgrid-section-header.fc-scrollgrid-section-sticky > * {
+    top: calc(
+      var(--resource-detail-header-bottom, 0px) +
+      var(--calendar-navigation-height, 0px)
+    );
+  }
+
+  .fc-timegrid-col[data-date] .fc-timegrid-col-frame {
+    margin-inline: 0.25rem;
+    border-radius: var(--radius-2xl);
+    background-color: var(--opptak-day-background);
+  }
+
+  .fc-timegrid-col-events {
+    margin: 0;
+  }
+
+  /* A 20-minute interview occupies two thirds of a half-hour row. */
+  .fc-timegrid-slot {
+    height: 2.25rem;
+
+    @media (max-width: 40rem) {
+      height: 3rem;
+    }
+  }
+
+  .fc-timegrid-slot-label {
+    vertical-align: top;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fc-timegrid-slot-label-frame {
+    text-align: start;
+  }
+
+  .fc-timegrid-slot-label-cushion {
+    min-width: 3rem;
+    padding: 0;
+  }
+
+  tr:not(:first-child) > .fc-timegrid-slot-lane:not(.fc-timegrid-slot-minor) {
+    border-top-color: color-mix(in oklab, var(--foreground) 7%, transparent);
+  }
+
+  .fc-timegrid-event {
+    margin-block: 1px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
+
+  @container (height >= 2.5rem) {
+    .slot-summary {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.25rem;
+      padding-top: 0.375rem;
+    }
+  }
+
+  .fc-timegrid-event .fc-event-main {
+    padding: 0;
+  }
+
+  /* FullCalendar puts its focus overlay above the controls inside the slot. */
+  .fc-timegrid-event::before {
+    pointer-events: none;
+  }
+
+  .fc-timegrid-event:is(:hover, :focus-visible) {
+    filter: saturate(1.5);
+  }
+}
