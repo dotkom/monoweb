@@ -18,7 +18,7 @@ import { isExternal } from "../../utils/is-link-external"
 
 export const MainNavigation: FC<{ links: MenuLink[] }> = ({ links }) => (
   <NavigationMenu
-    className="grow hidden lg:flex"
+    className="grow hidden min-[1100px]:flex"
     viewportClassName="bg-gray-50 dark:bg-stone-800 border-gray-100 dark:border-stone-700/30 shadow-sm rounded-3xl"
   >
     <NavigationMenuList className="mx-auto">
@@ -38,7 +38,7 @@ const DesktopNavigationLink: FC<{ link: MenuLink }> = ({ link }) => {
       <>
         <NavigationMenuTrigger
           className={cn(
-            "rounded-full px-1.5 lg:px-4 hover:bg-gray-200 data-popup-open:bg-gray-200",
+            "rounded-full px-1.5 min-[1100px]:px-4 hover:bg-gray-200 data-popup-open:bg-gray-200",
             "dark:text-stone-300 dark:hover:bg-stone-700/50 dark:data-popup-open:bg-stone-700/50"
           )}
         >
@@ -92,7 +92,7 @@ const DesktopNavigationLink: FC<{ link: MenuLink }> = ({ link }) => {
       render={<Link href={link.href} />}
       className={cn(
         navigationMenuTriggerStyle,
-        "rounded-full px-1.5 lg:px-4 hover:bg-gray-200 data-popup-open:bg-gray-200",
+        "rounded-full px-1.5 min-[1100px]:px-4 hover:bg-gray-200 data-popup-open:bg-gray-200",
         "dark:text-stone-300 dark:hover:bg-stone-700/50 dark:data-popup-open:bg-stone-700/50"
       )}
     >

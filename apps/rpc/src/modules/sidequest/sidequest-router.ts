@@ -1,5 +1,6 @@
 import type { PresignedPost } from "@aws-sdk/s3-presigned-post"
 import { BasePaginateInputSchema } from "@dotkomonline/utils"
+import type { inferProcedureOutput } from "@trpc/server"
 import z from "zod"
 import { permitIf } from "../../authorization"
 import { InvalidArgumentError, NotFoundError } from "../../error"
@@ -101,7 +102,12 @@ const getSidequestProcedure = procedure
   })
 
 const findManySidequestsProcedure = procedure
-  .input(BasePaginateInputSchema.extend({ filter: SidequestFilterQuerySchema.optional() }))
+  .input(
+    BasePaginateInputSchema.extend({
+      cursor: z.string().nullish(),
+      filter: SidequestFilterQuerySchema.optional(),
+    })
+  )
   .output(
     z.object({
       items: SidequestViewSchema.array(),
@@ -117,7 +123,12 @@ const findManySidequestsProcedure = procedure
       byStatus: canSeeNonPublished ? input.filter?.byStatus : [SidequestStatusSchema.enum.PUBLISHED],
     }
 
-    const items = await ctx.sidequestService.findMany(ctx.handle, filter, input, ctx.principal !== null)
+    const items = await ctx.sidequestService.findMany(
+      ctx.handle,
+      filter,
+      { take: input.take, cursor: input.cursor ?? undefined },
+      ctx.principal !== null
+    )
 
     return {
       items: items.map((item) => buildSidequestView(item, ctx.principal?.subject ?? null)),
@@ -267,6 +278,51 @@ const createSidequestRequestProcedure = procedure
     return stripReviewerIdentity(sidequestRequest)
   })
 
+const updateSidequestRequestProcedure = procedure
+  .input(
+    z.object({
+      sidequestId: SidequestSchema.shape.id,
+      sidequest: RequestedSidequestWriteSchema,
+      sidequestRequest: SidequestRequestWriteSchema,
+    })
+  )
+  .output(SidequestSummaryWithRequestSchema)
+  .use(withAuthentication())
+  .use(withDatabaseTransaction())
+  .use(withAuditLogEntry())
+  .mutation(async ({ input, ctx }) => {
+    const userId = ctx.principal.subject
+    const sidequest = await ctx.sidequestService.getByIdWithRequest(ctx.handle, input.sidequestId, true)
+
+    const group = await ctx.groupService.getBySlug(ctx.handle, sidequest.interestGroupId)
+    if (group.type !== GroupTypeSchema.enum.INTEREST_GROUP) {
+      throw new InvalidArgumentError(`Group(Slug=${sidequest.interestGroupId}) is not an interest group`)
+    }
+
+    await ctx.addAuthorizationGuard(
+      permitIf((principal) => canManageSidequestRequestsForGroup(principal, sidequest.interestGroupId)),
+      input
+    )
+
+    const updatedRequest = await ctx.sidequestService.updateRequest(
+      ctx.handle,
+      input.sidequestId,
+      userId,
+      input.sidequest,
+      input.sidequestRequest
+    )
+
+    ctx.setAuditTransactionName(
+      `Update SidequestRequest(ID=${updatedRequest.request?.id},Title=${updatedRequest.title}) for Group(Slug=${sidequest.interestGroupId})`
+    )
+
+    if (canAdminManageSidequests(ctx.principal)) {
+      return updatedRequest
+    }
+
+    return stripReviewerIdentity(updatedRequest)
+  })
+
 const reviewSidequestRequestProcedure = procedure
   .input(
     z.object({
@@ -330,6 +386,7 @@ const getSidequestByIdWithRequestProcedure = procedure
 const findManySidequestsWithRequestProcedure = procedure
   .input(
     BasePaginateInputSchema.extend({
+      cursor: z.string().nullish(),
       filter: SidequestFilterQuerySchema.optional(),
       interestGroupId: GroupSchema.shape.slug.optional(),
     })
@@ -370,7 +427,12 @@ const findManySidequestsWithRequestProcedure = procedure
       }
     }
 
-    const items = await ctx.sidequestService.findManyWithRequest(ctx.handle, filter, input, true)
+    const items = await ctx.sidequestService.findManyWithRequest(
+      ctx.handle,
+      filter,
+      { take: input.take, cursor: input.cursor ?? undefined },
+      true
+    )
     const canSeeReviewerIdentity = canAdminManageSidequests(ctx.principal)
 
     return {
@@ -390,10 +452,13 @@ export const sidequestRouter = t.router({
   findRegistrations: findSidequestRegistrationsProcedure,
   createFileUpload: createSidequestFileUploadProcedure,
   createRequest: createSidequestRequestProcedure,
+  updateRequest: updateSidequestRequestProcedure,
   reviewRequest: reviewSidequestRequestProcedure,
   getByIdWithRequest: getSidequestByIdWithRequestProcedure,
   findManyWithRequest: findManySidequestsWithRequestProcedure,
 })
+
+export type FindManySidequestsOutput = inferProcedureOutput<typeof findManySidequestsProcedure>
 
 function stripReviewerIdentity(item: SidequestSummaryWithRequest) {
   return {

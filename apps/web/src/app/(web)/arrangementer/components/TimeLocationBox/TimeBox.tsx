@@ -1,17 +1,19 @@
 "use client"
 
-import type { Event } from "@dotkomonline/rpc/event"
+import { CalendarBox } from "@/components/atoms/CalendarBox"
 import { Text } from "@dotkomonline/ui"
+import { capitalizeFirstLetter } from "@dotkomonline/utils"
 import { IconArrowNarrowRight } from "@tabler/icons-react"
 import { formatNorwegianDate } from "@/utils/format-date"
 import { getEventDates } from "../../utils/event-date"
 import { useBrowserTimeZone } from "@/utils/use-browser-time-zone"
 import type { FC } from "react"
-import { CalendarBox } from "@/components/atoms/CalendarBox"
-import { capitalizeFirstLetter } from "@dotkomonline/utils"
 
 interface TimeBoxProps {
-  event: Event
+  event: {
+    start: Date
+    end: Date
+  }
 }
 
 export const TimeBox: FC<TimeBoxProps> = ({ event }) => {
