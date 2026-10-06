@@ -1,0 +1,70 @@
+.unavailable {
+  position: absolute;
+  inset-block: 0;
+  container-type: size;
+  overflow: hidden;
+  border-radius: 0.625rem;
+  color: var(--color-rose-950);
+  background-color: var(--color-rose-200);
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 7px,
+    color-mix(in oklab, var(--color-rose-500) 10%, transparent) 7px 10px
+  );
+}
+
+[data-theme="dark"] .unavailable {
+  color: var(--color-rose-50);
+  background-color: var(--color-rose-900);
+}
+
+.edit {
+  overflow: visible;
+}
+
+.edit::after {
+  content: "";
+  position: absolute;
+  inset: 50% 20% auto;
+  transform: translateY(-50%);
+  height: 2rem;
+}
+
+.edit:hover,
+.edit:focus-visible {
+  filter: saturate(1.5);
+}
+
+.label {
+  display: none;
+}
+
+@container (height < 18px) {
+  .edit:is(:hover, :focus-visible) .label {
+    display: block;
+    padding: 0.25rem 0.5rem;
+    background: inherit;
+    border-radius: 1rem;
+    font-size: 0.75rem;
+  }
+}
+
+@container (min-height: 18px) {
+  .label {
+    display: block;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+  }
+}
+
+.feedback {
+  white-space: nowrap;
+  border-radius: 1rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  background: var(--foreground);
+  color: var(--background);
+}

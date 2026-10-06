@@ -1,7 +1,7 @@
 "use client"
 
 import { useDeadlineTick } from "@/utils/use-deadline-tick"
-import { useIsMobile } from "@admin/hooks/use-is-mobile"
+import { useIsMobile } from "@/utils/use-is-mobile"
 import { notifyFail } from "@admin/lib/notifications"
 import {
   type Attendance,

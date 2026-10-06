@@ -10,9 +10,9 @@ interface AddToCalendarButtonProps {
   ariaLabel: string
   icsBody: string
   icsFilename: string
-  size?: "default" | "icon" | "icon-lg"
+  size?: "default" | "xl" | "icon" | "icon-lg"
   label?: string
-  variant?: "ghost" | "secondary"
+  variant?: "ghost" | "secondary" | "outline"
   className?: string
 }
 
