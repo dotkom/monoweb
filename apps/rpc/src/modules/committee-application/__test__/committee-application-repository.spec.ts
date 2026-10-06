@@ -38,6 +38,8 @@ const group = {
   interviewDuration: "MINUTES_30",
   group: {
     name: "Drifts- og utviklingskomiteen",
+    slug: "dotkom",
+    type: "COMMITTEE",
     abbreviation: "Dotkom",
     preferredDisplayName: "ABBREVIATION",
     description: "<p>Vi lager nettsider.</p>",

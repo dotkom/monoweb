@@ -13,7 +13,7 @@ import {
 import { canManageCommitteeApplicationPeriod } from "../../permissions/committee-application-permissions"
 import type { UserRepository } from "../user/user-repository"
 import { parseOrReport } from "../../invariant"
-import { type GroupId, getGroupDisplayName } from "../group/group"
+import { type GroupId, createGroupPageUrl, getGroupDisplayName } from "../group/group"
 import type { UserId } from "../user/user"
 import { hasValidMazemapRoom } from "../mazemap/mazemap"
 import {
@@ -931,11 +931,13 @@ export function getCommitteeApplicationService(
 
       const groups = application.groupSelections.map((selection) => {
         const interview = application.applicationPeriod.interviewsPublishedAt === null ? null : selection.interview
+        const { group } = selection.applicationGroup
 
         return {
           id: selection.applicationGroup.id,
-          name: getGroupDisplayName(selection.applicationGroup.group),
-          imageUrl: selection.applicationGroup.group.imageUrl,
+          name: getGroupDisplayName(group),
+          imageUrl: group.imageUrl,
+          pageUrl: createGroupPageUrl(group),
           rank: selection.rank,
           interview,
         }

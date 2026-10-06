@@ -1,0 +1,66 @@
+/* The application has its own sticky navigation. */
+html:has(.flow) [data-site-footer] {
+  display: none;
+}
+
+.flow {
+  min-height: calc(100svh - var(--navbar-height) - 2rem);
+}
+
+.header {
+  top: calc(var(--navbar-height) + 2rem);
+}
+
+.footer {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* The sticky controls cover the page gutters while the step scrolls underneath. */
+.header::before,
+.footer::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.header::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: calc(var(--navbar-height) + 2rem);
+  pointer-events: none;
+  background: var(--background);
+}
+
+.header::before {
+  top: 0;
+  bottom: -1.5rem;
+  background: linear-gradient(
+    to bottom,
+    var(--background) calc(100% - 1.5rem),
+    transparent
+  );
+}
+
+.footer::before {
+  top: -1.5rem;
+  bottom: 0;
+  background: linear-gradient(
+    to top,
+    var(--background) calc(100% - 1.5rem),
+    transparent
+  );
+}
+
+.mesh {
+  position: absolute;
+  top: -3rem;
+  width: 24rem;
+  height: 24rem;
+  mask: url("/committee-application/mesh.svg") left / contain no-repeat;
+}

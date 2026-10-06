@@ -72,6 +72,10 @@ jobs:
         name: Install dependencies from pnpm lockfile
       - run: pnpm test:it
         name: Run RPC integration tests
+      - run: pnpm --filter @dotkomonline/web exec playwright install --with-deps --only-shell chromium
+        name: Install headless Chromium
+      - run: pnpm --filter @dotkomonline/web test:e2e
+        name: Run browser tests
 
   verify-monoweb-prisma-generate:
     name: Verify Monoweb Prisma generate

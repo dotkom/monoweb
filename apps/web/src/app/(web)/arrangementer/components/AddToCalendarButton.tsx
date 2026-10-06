@@ -3,6 +3,7 @@
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@dotkomonline/ui"
 import { IconCalendarPlus, IconDownload } from "@tabler/icons-react"
 import Image from "next/image"
+import type { ReactNode } from "react"
 import { downloadIcsFile, openIcsFile } from "./ics"
 
 interface AddToCalendarButtonProps {
@@ -10,9 +11,9 @@ interface AddToCalendarButtonProps {
   ariaLabel: string
   icsBody: string
   icsFilename: string
-  size?: "default" | "icon" | "icon-lg"
-  label?: string
-  variant?: "ghost" | "secondary"
+  size?: "default" | "xl" | "icon" | "icon-lg"
+  label?: ReactNode
+  variant?: "ghost" | "secondary" | "outline"
   className?: string
 }
 
