@@ -1,6 +1,8 @@
 "use client"
 
-import { GroupLogoAvatar } from "@/components/atoms/GroupLogo"
+import { GroupLogo, GroupLogoAvatar } from "@/components/atoms/GroupLogo"
+import { PlaceHolderImage } from "@/components/atoms/PlaceHolderImage"
+import { DateAndTime } from "@/components/molecules/EventListItem/DateAndTime"
 import { EventListItem } from "@/components/molecules/EventListItem/EventListItem"
 import { getUserIcons, getUserPlate } from "@/app/arrangementer/components/AttendanceCard/AttendeeList/UserPlate"
 import { useTRPC } from "@/utils/trpc/client"
@@ -12,9 +14,10 @@ import { getGroupDisplayName } from "@dotkomonline/rpc/group"
 import type { JobListing } from "@dotkomonline/rpc/job-listing"
 import type { Notification } from "@dotkomonline/rpc/notification"
 import type { Offline } from "@dotkomonline/rpc/offline"
+import type { SidequestView } from "@dotkomonline/rpc/sidequest"
 import type { User } from "@dotkomonline/rpc/user"
 import { AvatarFallback, cn, Text } from "@dotkomonline/ui"
-import { createJobListingPageUrl, richTextToPlainText } from "@dotkomonline/utils"
+import { createJobListingPageUrl, createSidequestPageUrl, richTextToPlainText } from "@dotkomonline/utils"
 import { IconArrowUpRight, IconBriefcase, IconQuestionMark } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import Image from "next/image"
@@ -49,6 +52,8 @@ export function NotificationPayload({ notification }: { notification: Notificati
       return <OfflinePayload offlineId={notification.link.offlineId} />
     case "JOB_LISTING":
       return <JobListingPayload jobListingId={notification.link.jobListingId} />
+    case "SIDEQUEST":
+      return <SidequestPayload sidequestId={notification.link.sidequestId} />
   }
 }
 
@@ -140,6 +145,21 @@ function JobListingPayload({ jobListingId }: { jobListingId: string }) {
   }
 
   return <NotificationJobListingPayload jobListing={query.data} />
+}
+
+function SidequestPayload({ sidequestId }: { sidequestId: string }) {
+  const trpcClient = useTRPC()
+  const query = useQuery(trpcClient.sidequest.findById.queryOptions({ sidequestId }))
+
+  if (query.isPending) {
+    return <PayloadSkeleton />
+  }
+
+  if (query.isError || query.data === null) {
+    return <UnavailablePayload />
+  }
+
+  return <NotificationSidequestPayload sidequest={query.data} />
 }
 
 export function NotificationUrlPayload({ url }: { url: string }) {
@@ -290,6 +310,53 @@ export function NotificationJobListingPayload({
       <div className="min-w-0">
         <Text className="line-clamp-2 text-sm font-medium">{jobListing.title}</Text>
         <Text className="mt-0.5 truncate text-xs text-gray-600 dark:text-stone-400">{jobListing.company.name}</Text>
+      </div>
+    </Link>
+  )
+}
+
+export function NotificationSidequestPayload({
+  sidequest,
+}: {
+  sidequest: Pick<SidequestView, "end" | "id" | "imageUrl" | "start" | "title"> & {
+    interestGroup: Pick<SidequestView["interestGroup"], "abbreviation" | "imageUrl" | "name" | "preferredDisplayName">
+  }
+}) {
+  const displayName = getGroupDisplayName(sidequest.interestGroup)
+  const imageUrl = sidequest.imageUrl
+  const hasImage = imageUrl !== null && imageUrl !== ""
+
+  return (
+    <Link href={createSidequestPageUrl(sidequest.id, sidequest.title)} className={payloadCardClassName}>
+      <div className="relative h-16 w-auto aspect-video shrink-0 overflow-hidden rounded-sm bg-gray-200 dark:bg-stone-700">
+        {hasImage ? (
+          // biome-ignore lint/performance/noImgElement: unoptimized next/image crashes iOS Safari (#3062)
+          <img
+            src={imageUrl}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 size-full object-cover"
+          />
+        ) : (
+          <PlaceHolderImage variant="SOCIAL" className="object-cover" alt="" />
+        )}
+      </div>
+
+      <div className="min-w-0 flex-1 overflow-hidden py-1">
+        <div className="mb-0.5 flex min-w-0 items-center gap-1.5">
+          <GroupLogo
+            src={sidequest.interestGroup.imageUrl}
+            alt={displayName}
+            height={16}
+            width={16}
+            containerClassName="rounded-full size-4 bg-gray-50 dark:bg-stone-700"
+          />
+          <Text className="truncate text-xs text-muted-foreground">{displayName}</Text>
+        </div>
+
+        <Text className="truncate text-sm font-medium">{sidequest.title}</Text>
+        <DateAndTime start={sidequest.start} end={sidequest.end} compact stackAt={false} />
       </div>
     </Link>
   )

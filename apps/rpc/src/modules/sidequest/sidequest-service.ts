@@ -339,6 +339,13 @@ export function getSidequestService(
       const isApproved = review.status === SidequestStatusSchema.enum.PUBLISHED
       const approvedAmountNok = review.status === SidequestStatusSchema.enum.PUBLISHED ? review.approvedAmountNok : null
       const hasApprovedFunding = approvedAmountNok !== null && approvedAmountNok > 0
+      const reviewNote = updatedRequest.request?.reviewNote?.trim() ?? ""
+      const hasReviewNote = reviewNote !== ""
+      const reviewSummary = isApproved
+        ? hasApprovedFunding
+          ? `"${updatedRequest.title}" er publisert. Husk å sende kvittering innen 2 uker.`
+          : `"${updatedRequest.title}" er publisert og synlig for medlemmer.`
+        : `Søknaden om å arrangere "${updatedRequest.title}" er avslått.`
 
       await notificationService.send(handle, {
         source: { type: "GLOBAL" },
@@ -346,17 +353,13 @@ export function getSidequestService(
         title: isApproved
           ? `Søknaden din er godkjent: ${updatedRequest.title}`
           : `Søknaden din er avslått: ${updatedRequest.title}`,
-        shortDescription: isApproved
-          ? hasApprovedFunding
-            ? `"${updatedRequest.title}" er publisert. Husk å sende kvittering innen 2 uker.`
-            : `"${updatedRequest.title}" er publisert og synlig for medlemmer.`
-          : `Søknaden om å arrangere "${updatedRequest.title}" er avslått.`,
-        content: hasApprovedFunding
-          ? [
-              `<p>"${updatedRequest.title}" er publisert og synlig for medlemmer. Dere er innvilget ${approvedAmountNok} kr i støtte.</p>`,
-              '<p>Man må selv legge ut, og i etterkant sende inn kvittering på <a href="https://autobank.online.ntnu.no/">Autobank.online.ntnu.no</a> med informasjon om hvor mange som møtte opp. Kvitteringen må sendes innen 2 uker etter arrangementet. I feltet «Ansvarlig enhet» setter du Backlog, og ellers bare beskriv hva utlegget har gått til.</p>',
-            ].join("")
-          : undefined,
+        shortDescription: hasReviewNote ? `${reviewSummary} ${reviewNote}` : reviewSummary,
+        content: buildReviewNotificationContent({
+          isApproved,
+          title: updatedRequest.title,
+          approvedAmountNok,
+          reviewNote,
+        }),
         link: {
           type: NotificationPayloadTypeSchema.enum.URL,
           url: `${configuration.WEB_PUBLIC_ORIGIN}${getInterestGroupAdminUrl(updatedRequest.interestGroup.slug)}/soknader/${updatedRequest.id}`,
@@ -401,6 +404,50 @@ export function getSidequestService(
 
       return sidequestRepository.updateRequest(handle, previous.request.id, sidequestRequest)
     },
+  }
+
+  function escapeHtml(value: string) {
+    return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
+  }
+
+  function buildReviewNotificationContent({
+    isApproved,
+    title,
+    approvedAmountNok,
+    reviewNote,
+  }: {
+    isApproved: boolean
+    title: string
+    approvedAmountNok: number | null
+    reviewNote: string
+  }) {
+    const hasApprovedFunding = approvedAmountNok !== null && approvedAmountNok > 0
+    const hasReviewNote = reviewNote !== ""
+
+    if (!hasApprovedFunding && !hasReviewNote) {
+      return undefined
+    }
+
+    const parts: string[] = []
+
+    if (isApproved) {
+      if (hasApprovedFunding) {
+        parts.push(
+          `<p>"${escapeHtml(title)}" er publisert og synlig for medlemmer. Dere er innvilget ${approvedAmountNok} kr i støtte.</p>`,
+          '<p>Man må selv legge ut, og i etterkant sende inn kvittering på <a href="https://autobank.online.ntnu.no/">Autobank.online.ntnu.no</a> med informasjon om hvor mange som møtte opp. Kvitteringen må sendes innen 2 uker etter arrangementet. I feltet «Ansvarlig enhet» setter du Backlog, og ellers bare beskriv hva utlegget har gått til.</p>'
+        )
+      } else {
+        parts.push(`<p>"${escapeHtml(title)}" er publisert og synlig for medlemmer.</p>`)
+      }
+    } else {
+      parts.push(`<p>Søknaden om å arrangere "${escapeHtml(title)}" er avslått.</p>`)
+    }
+
+    if (hasReviewNote) {
+      parts.push(`<p>Notat fra Backlog:</p><p>${escapeHtml(reviewNote).replaceAll("\n", "<br>")}</p>`)
+    }
+
+    return parts.join("")
   }
 
   async function sendPublishedNotification(
