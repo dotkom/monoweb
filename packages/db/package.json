@@ -18,11 +18,12 @@
     "lint": "biome check . --write",
     "lint-check": "biome check .",
     "type-check": "tsc --noEmit",
-    "test": "tsx --test src/fixtures/committee-application.test.ts",
+    "test": "tsx --test src/fixtures/committee-application.test.ts src/fixtures/applicant.test.ts",
     "prisma": "prisma",
     "migrate": "prisma migrate dev",
     "generate": "prisma generate --sql",
     "apply-fixtures": "pnpm --filter @dotkomonline/rpc apply-fixtures",
+    "apply-applicant-fixtures": "pnpm --filter @dotkomonline/rpc apply-applicant-fixtures",
     "vinstraff:user-db-sync": "tsx src/vinstraff-user-db-sync.ts"
   },
   "dependencies": {
