@@ -4,6 +4,7 @@ import { groupSlug } from "./group"
 import { userId } from "./user"
 
 export const fixtureGroupMembershipId = {
+  andersHs: "41c09fc2-b45a-4eba-97f5-bd735c445005",
   andersAppkom: "5cd0e7bd-4d33-45f0-9e59-93a0be187bbd",
   andersVelkom: "65b705cc-f580-4542-8af3-ae6e6c03ff95",
   andersMineline: "a0870d07-ab9d-44ca-8ffe-7c1c0bd78a4d",
@@ -65,6 +66,13 @@ export const getGroupMembershipFixtures = () =>
       id: groupMembershipId("andersMineline"),
       userId: userId("anders"),
       groupId: groupSlug("mineline"),
+      start,
+      end: null,
+    },
+    {
+      id: groupMembershipId("andersHs"),
+      userId: userId("anders"),
+      groupId: groupSlug("hs"),
       start,
       end: null,
     },
