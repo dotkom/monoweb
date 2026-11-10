@@ -5,6 +5,7 @@ import { getEventContactEmails, type Event } from "@dotkomonline/rpc/event"
 import { Button } from "@dotkomonline/ui"
 import { IconEditFilled, IconMail } from "@tabler/icons-react"
 import { EventCalendarButton } from "./EventCalendarButton"
+import { EventFollowButton } from "./EventFollowButton"
 import { OrganizerList } from "./OrganizerList"
 
 interface EventSubheaderProps {
@@ -23,6 +24,8 @@ export function EventSubheader({ event, isCalendarButtonVisible, showAdminLink }
 
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {isCalendarButtonVisible && <EventCalendarButton event={event} />}
+
+        <EventFollowButton />
 
         {event.status === "PUBLIC" && getEventContactEmails(event).length > 0 && (
           <ContactDialog
