@@ -53,7 +53,6 @@ export function NotificationItem({
   const notificationConfiguration = getNotificationTypeConfiguration(notification.type)
   const elementReference = useMarkNotificationAsReadWhenVisible<HTMLElement>({
     notificationId: notification.id,
-    notificationType: notification.type,
     readAt,
     onMarkAsRead,
   })
@@ -108,11 +107,8 @@ export function NotificationItem({
                   className={cn(
                     "rounded-sm border-gray-200 bg-gray-50 transition-[opacity,scale] duration-300 ease-out motion-reduce:transition-none hover:bg-gray-200/70 dark:border-stone-700 dark:bg-stone-800 dark:hover:bg-stone-700",
                     isUnread
-                      ? "pointer-events-auto scale-100"
-                      : "pointer-events-none scale-75 opacity-0 disabled:opacity-0 aria-disabled:opacity-0",
-                    isUnread &&
-                      notificationConfiguration.behavior !== "IMPORTANT" &&
-                      "md:opacity-0 md:group-hover/container:opacity-100 md:group-focus-within/container:opacity-100"
+                      ? "pointer-events-auto scale-100 md:opacity-0 md:group-hover/container:opacity-100 md:group-focus-within/container:opacity-100"
+                      : "pointer-events-none scale-75 opacity-0 disabled:opacity-0 aria-disabled:opacity-0"
                   )}
                 >
                   <IconCheck className="size-3.5" />
