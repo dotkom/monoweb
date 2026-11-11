@@ -1,3 +1,4 @@
+import { NOTIFICATION_TASKS, getNotificationTaskHandlers } from "./notification/notification-tasks"
 import { KMS } from "@aws-sdk/client-kms"
 import { S3Client } from "@aws-sdk/client-s3"
 import { SESv2Client } from "@aws-sdk/client-sesv2"
@@ -53,6 +54,8 @@ import { getNotificationRecipientQueryRepository } from "./notification/notifica
 import { getNotificationRecipientResolver } from "./notification/notification-recipient-resolver"
 import { getNotificationRepository } from "./notification/notification-repository"
 import { getNotificationService } from "./notification/notification-service"
+import { getNotificationSettingsRepository } from "./notification/notification-settings-repository"
+import { getNotificationSettingsService } from "./notification/notification-settings-service"
 import { getOfflineRepository } from "./offline/offline-repository"
 import { getOfflineService } from "./offline/offline-service"
 import { PAYMENT_TASKS, getPaymentTaskHandlers } from "./payment/payment-tasks"
@@ -189,7 +192,11 @@ export async function createServiceLayer(
       ? getLocalEncryptionKeyProvider(localRootKey)
       : getKmsEncryptionKeyProvider(clients.kms, kmsKeyArn)
 
-  const taskRepository = getTaskRepository([...Object.values(ATTENDANCE_TASKS), ...Object.values(PAYMENT_TASKS)])
+  const taskRepository = getTaskRepository([
+    ...Object.values(ATTENDANCE_TASKS),
+    ...Object.values(PAYMENT_TASKS),
+    ...Object.values(NOTIFICATION_TASKS),
+  ])
   const taskService = getTaskService(taskRepository)
   const recurringTaskRepository = getRecurringTaskRepository()
   const recurringTaskService = getRecurringTaskService(recurringTaskRepository)
@@ -204,6 +211,7 @@ export async function createServiceLayer(
   const markRepository = getMarkRepository()
   const personalMarkRepository = getPersonalMarkRepository()
   const notificationRepository = getNotificationRepository()
+  const notificationSettingsRepository = getNotificationSettingsRepository()
   const notificationRecipientQueryRepository = getNotificationRecipientQueryRepository()
   const offlineRepository = getOfflineRepository()
   const auditLogRepository = getAuditLogRepository()
@@ -297,7 +305,11 @@ export async function createServiceLayer(
     clients.s3Client,
     configuration.AWS_S3_BUCKET
   )
-  const notificationRecipientResolver = getNotificationRecipientResolver(notificationRecipientQueryRepository)
+  const notificationSettingsService = getNotificationSettingsService(notificationSettingsRepository)
+  const notificationRecipientResolver = getNotificationRecipientResolver(
+    notificationRecipientQueryRepository,
+    notificationSettingsService
+  )
   const notificationService = getNotificationService(
     notificationRepository,
     notificationRecipientResolver,
@@ -342,6 +354,7 @@ export async function createServiceLayer(
     clients.s3Client,
     configuration.AWS_S3_BUCKET,
     notificationService,
+    taskSchedulingService,
     configuration
   )
 
@@ -353,6 +366,7 @@ export async function createServiceLayer(
     {
       ...getAttendanceTaskHandlers(attendanceService),
       ...getPaymentTaskHandlers(attendanceService, paymentWorkflowService),
+      ...getNotificationTaskHandlers(emailService),
     },
     configuration
   )
@@ -393,6 +407,7 @@ export async function createServiceLayer(
     fadderukeService,
     committeeApplicationService,
     notificationService,
+    notificationSettingsService,
     recurringTaskService,
     workspaceService,
     sidequestService,

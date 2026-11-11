@@ -25,7 +25,7 @@ import { getJobListingFixtures, getJobListingLocationFixtures } from "@dotkomonl
 import { getMarkFixtures, getMarkGroupFixtures } from "@dotkomonline/db/fixtures/mark"
 import { getMembershipFixtures } from "@dotkomonline/db/fixtures/membership"
 import { getNotificationFixtures } from "@dotkomonline/db/fixtures/notification"
-import { getNotificationPermissionsFixtures } from "@dotkomonline/db/fixtures/notification-permissions"
+import { getNotificationSettingsFixtures } from "@dotkomonline/db/fixtures/notification-settings"
 import { getOfflineFixtures } from "@dotkomonline/db/fixtures/offline"
 import { getPersonalMarkFixtures } from "@dotkomonline/db/fixtures/personal-mark"
 import { getPrivacyPermissionsFixtures } from "@dotkomonline/db/fixtures/privacy-permissions"
@@ -84,15 +84,15 @@ for (const permission of getPrivacyPermissionsFixtures()) {
   })
 }
 
-for (const permission of getNotificationPermissionsFixtures()) {
-  const row = await db.notificationPermissions.upsert({
+for (const permission of getNotificationSettingsFixtures()) {
+  const row = await db.notificationSettings.upsert({
     where: { userId: permission.userId },
     create: permission,
     update: {},
   })
   await db.user.update({
     where: { id: permission.userId },
-    data: { notificationPermissionsId: row.id },
+    data: { notificationSettingsId: row.id },
   })
 }
 

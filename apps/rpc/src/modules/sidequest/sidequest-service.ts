@@ -2,13 +2,16 @@ import type { S3Client } from "@aws-sdk/client-s3"
 import type { PresignedPost } from "@aws-sdk/s3-presigned-post"
 import type { DBHandle } from "@dotkomonline/db"
 import type { Pageable } from "@dotkomonline/utils"
-import { createS3PresignedPost, getCurrentUTC, slugify } from "@dotkomonline/utils"
+import { createS3PresignedPost, getCurrentUTC, slugify, formatEmailSubject } from "@dotkomonline/utils"
 import type { Configuration } from "../../configuration"
 import { FailedPreconditionError, InvalidArgumentError, NotFoundError } from "../../error"
 import { CommitteeGroupSlug } from "../authorization-service"
 import { getGroupDisplayName, getInterestGroupAdminUrl, GroupTypeSchema, type GroupId } from "../group/group"
 import type { GroupService } from "../group/group-service"
 import { NotificationPayloadTypeSchema, NotificationTypeSchema } from "../notification/notification"
+import { scheduleNotificationEmail } from "../notification/notification-tasks"
+import { emails } from "../email/email-template"
+import type { TaskSchedulingService } from "../task/task-scheduling-service"
 import type { NotificationService } from "../notification/notification-service"
 import type { UserId } from "../user/user"
 import type {
@@ -96,6 +99,7 @@ export function getSidequestService(
   s3Client: S3Client,
   s3BucketName: string,
   notificationService: NotificationService,
+  taskSchedulingService: TaskSchedulingService,
   configuration: Configuration
 ): SidequestService {
   return {
@@ -241,24 +245,28 @@ export function getSidequestService(
         sidequestRequest
       )
 
+      const backlog = await groupService.getBySlug(handle, CommitteeGroupSlug.BACKLOG)
       const groupDisplayName = getGroupDisplayName(createdSidequest.interestGroup)
+      const title = `Ny søknad: ${createdSidequest.title}`
 
-      await notificationService.send(handle, {
-        source: { type: "GLOBAL" },
-        type: NotificationTypeSchema.enum.NEW_SIDEQUEST_REQUEST,
-        title: `Ny søknad: ${createdSidequest.title}`,
-        shortDescription: `${groupDisplayName} har søkt om å arrangere en Sidequest.`,
-        link: {
-          type: NotificationPayloadTypeSchema.enum.URL,
-          url: `${configuration.WEB_PUBLIC_ORIGIN}/admin/sidequests/${createdSidequest.id}`,
-        },
-        recipientSelection: {
-          rules: [{ type: "GROUP_MEMBERS", groupSlug: CommitteeGroupSlug.BACKLOG, includeFormerMembers: false }],
-          excludedUserIds: [],
-        },
-        actorGroupId: interestGroupId,
-        createdById: requestedById,
-      })
+      if (backlog.email !== null && backlog.email !== "") {
+        await scheduleNotificationEmail(
+          handle,
+          taskSchedulingService,
+          {
+            subject: formatEmailSubject(title),
+            definition: emails.NOTIFICATION,
+            data: {
+              title,
+              message: `${groupDisplayName} har søkt om å arrangere en Sidequest.`,
+              senderName: groupDisplayName,
+              notificationUrl: `${configuration.WEB_PUBLIC_ORIGIN}/admin/sidequests/${createdSidequest.id}`,
+              linkUrl: null,
+            },
+          },
+          [{ email: backlog.email }]
+        )
+      }
 
       return createdRequest
     },

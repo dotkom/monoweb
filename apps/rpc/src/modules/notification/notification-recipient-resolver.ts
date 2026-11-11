@@ -3,15 +3,19 @@ import type { Pageable } from "@dotkomonline/utils"
 import { NotFoundError } from "../../error"
 import type { UserId } from "../user/user"
 import type {
+  NotificationRecipientPreviewOptions,
   NotificationRecipientResolution,
   NotificationRecipientSelection,
-  NotificationRecipientPreviewOptions,
   NotificationRecipientSelectionPreview,
   NotificationRecipientSelectionRule,
   NotificationType,
 } from "./notification"
 import type { NotificationRecipientQueryRepository } from "./notification-recipient-query-repository"
-import { getNotificationPermissionField } from "./notification-preferences"
+import type { NotificationSettingsService } from "./notification-settings-service"
+
+export interface NotificationDeliveryPlan extends NotificationRecipientResolution {
+  emailUserIds: Set<UserId>
+}
 
 export interface NotificationRecipientResolver {
   /**
@@ -22,7 +26,7 @@ export interface NotificationRecipientResolver {
     handle: DBHandle,
     recipientSelection: NotificationRecipientSelection,
     notificationType: NotificationType
-  ): Promise<NotificationRecipientResolution>
+  ): Promise<NotificationDeliveryPlan>
   /**
    * Resolve a recipient selection and return counts plus the resolved recipients for the UI.
    */
@@ -67,7 +71,8 @@ function getEventAttendeesRuleLabel(
 }
 
 export function getNotificationRecipientResolver(
-  recipientQueryRepository: NotificationRecipientQueryRepository
+  recipientQueryRepository: NotificationRecipientQueryRepository,
+  notificationSettingsService: NotificationSettingsService
 ): NotificationRecipientResolver {
   async function matchRule(handle: DBHandle, rule: NotificationRecipientSelectionRule): Promise<RuleMatch> {
     switch (rule.type) {
@@ -78,11 +83,13 @@ export function getNotificationRecipientResolver(
           studyGrades: rule.studyGrades,
           requiresActiveCommitteeMembership: rule.requiresActiveCommitteeMembership,
         })
+
         return { label: "Alle brukere", userIds }
       }
 
       case "USERS": {
         const userIds = await recipientQueryRepository.filterExistingUserIds(handle, rule.userIds)
+
         return { label: "Valgte personer", userIds }
       }
 
@@ -153,20 +160,22 @@ export function getNotificationRecipientResolver(
       }
 
       const candidateUserIds = Array.from(sourcesByUserId.keys())
-      const permissionField = getNotificationPermissionField(notificationType)
-      let allowedUserIds = candidateUserIds
+      const settingsByUserId = await notificationSettingsService.findManyByUserIds(handle, candidateUserIds)
+      const allowedUserIds = candidateUserIds.filter((userId) => {
+        const settings = settingsByUserId.get(userId)
 
-      // Types mapped to ALWAYS in notification-preferences skip this filter. Missing permission rows are treated as
-      // opted in, matching the database defaults.
-      if (permissionField !== null) {
-        allowedUserIds = await recipientQueryRepository.filterUserIdsByPreference(
-          handle,
-          candidateUserIds,
-          permissionField
-        )
-      }
+        return settings?.[notificationType].isEnabled === true
+      })
 
       const optedOutCount = candidateUserIds.length - allowedUserIds.length
+
+      const emailUserIds = new Set(
+        allowedUserIds.filter((userId) => {
+          const settings = settingsByUserId.get(userId)
+
+          return settings?.[notificationType].isEmailEnabled === true
+        })
+      )
 
       const recipients = allowedUserIds.map((userId) => {
         const source = sourcesByUserId.get(userId)
@@ -180,6 +189,7 @@ export function getNotificationRecipientResolver(
 
       return {
         recipients,
+        emailUserIds,
         matchCount,
         duplicateCount,
         excludedCount,
@@ -188,20 +198,24 @@ export function getNotificationRecipientResolver(
     },
 
     async preview(handle, recipientSelection, notificationType, page, search, options) {
-      const { recipients: resolvedRecipients, ...counts } = await this.resolve(
-        handle,
-        recipientSelection,
-        notificationType
-      )
+      const {
+        recipients: resolvedRecipients,
+        emailUserIds: _emailUserIds,
+        ...counts
+      } = await this.resolve(handle, recipientSelection, notificationType)
+
       const savedUserIds = new Set(
         options?.notificationId === undefined
           ? []
           : await recipientQueryRepository.findSavedRecipientUserIds(handle, options.notificationId)
       )
+
       const recipients = options?.hideExistingRecipients
         ? resolvedRecipients.filter((recipient) => !savedUserIds.has(recipient.userId))
         : resolvedRecipients
+
       const recipientSourcesByUserId = new Map(recipients.map((recipient) => [recipient.userId, recipient]))
+
       const summaries = await recipientQueryRepository.findUserSummaries(
         handle,
         recipients.map((recipient) => recipient.userId),

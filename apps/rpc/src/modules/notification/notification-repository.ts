@@ -1,5 +1,5 @@
 import { type DBHandle, Prisma } from "@dotkomonline/db"
-import { type Pageable, getCurrentUTC, pageQuery } from "@dotkomonline/utils"
+import { getCurrentUTC, type Pageable, pageQuery } from "@dotkomonline/utils"
 import { parseOrReport } from "../../invariant"
 import type { UserId } from "../user/user"
 import {
@@ -19,10 +19,10 @@ import {
   NotificationSchema,
   type NotificationUpdate,
   type NotificationWrite,
-  type UserNotification,
-  UserNotificationSchema,
   parseNotificationLink,
   serializeNotificationLink,
+  type UserNotification,
+  UserNotificationSchema,
 } from "./notification"
 
 export interface NotificationRepository {
@@ -61,6 +61,7 @@ export interface NotificationRepository {
   getRecipientStats(handle: DBHandle, notificationId: NotificationId): Promise<NotificationRecipientStats>
 
   findManyForUser(handle: DBHandle, userId: UserId, page: Pageable): Promise<UserNotification[]>
+  findForUser(handle: DBHandle, userId: UserId, notificationId: NotificationId): Promise<UserNotification | null>
   countUnreadForUser(handle: DBHandle, userId: UserId): Promise<number>
   markAsRead(handle: DBHandle, notificationId: NotificationId, userId: UserId): Promise<boolean>
   markAllAsRead(handle: DBHandle, userId: UserId): Promise<number>
@@ -112,11 +113,15 @@ function buildWhereFromQuery(query: NotificationFilterQuery): Prisma.Notificatio
   const where: Prisma.NotificationWhereInput = {}
 
   if (query.byType !== undefined && query.byType.length > 0) {
-    where.type = { in: query.byType }
+    where.type = {
+      in: query.byType,
+    }
   }
 
   if (query.byActorGroupId !== undefined && query.byActorGroupId.length > 0) {
-    where.actorGroupId = { in: query.byActorGroupId }
+    where.actorGroupId = {
+      in: query.byActorGroupId,
+    }
   }
 
   if (query.byLink !== undefined) {
@@ -126,7 +131,10 @@ function buildWhereFromQuery(query: NotificationFilterQuery): Prisma.Notificatio
   }
 
   if (query.bySearchTerm !== undefined && query.bySearchTerm.length > 0) {
-    where.title = { contains: query.bySearchTerm, mode: "insensitive" }
+    where.title = {
+      contains: query.bySearchTerm,
+      mode: "insensitive",
+    }
   }
 
   return where
@@ -367,6 +375,33 @@ export function getNotificationRepository(): NotificationRepository {
       }
     },
 
+    async findForUser(handle, userId, notificationId) {
+      const row = await handle.notificationRecipient.findFirst({
+        where: {
+          userId,
+          notificationId,
+          notification: {
+            status: "SENT",
+          },
+        },
+        include: {
+          notification: {
+            include: INCLUDE_ACTOR_GROUP,
+          },
+        },
+      })
+
+      if (row === null) {
+        return null
+      }
+
+      return parseOrReport(UserNotificationSchema, {
+        id: row.id,
+        readAt: row.readAt,
+        notification: mapInboxNotification(row.notification),
+      })
+    },
+
     async findManyForUser(handle, userId, page) {
       const rows = await handle.notificationRecipient.findMany({
         ...pageQuery(page),
@@ -423,7 +458,9 @@ export function getNotificationRepository(): NotificationRepository {
           notificationId,
           userId,
           readAt: null,
-          notification: { status: "SENT" },
+          notification: {
+            status: "SENT",
+          },
         },
         data: {
           readAt: now,
@@ -437,8 +474,16 @@ export function getNotificationRepository(): NotificationRepository {
       const now = getCurrentUTC()
 
       const result = await handle.notificationRecipient.updateMany({
-        where: { userId, readAt: null, notification: { status: "SENT" } },
-        data: { readAt: now },
+        where: {
+          userId,
+          readAt: null,
+          notification: {
+            status: "SENT",
+          },
+        },
+        data: {
+          readAt: now,
+        },
       })
 
       return result.count

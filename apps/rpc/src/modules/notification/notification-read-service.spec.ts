@@ -79,6 +79,7 @@ describe("default feedback notification behavior", () => {
       duplicateCount: 0,
       excludedCount: 0,
       optedOutCount: 0,
+      emailUserIds: new Set<string>(),
     })
     const receiveNotification = vi.fn()
     eventEmitter.on(NEW_NOTIFICATION_EVENT, receiveNotification)

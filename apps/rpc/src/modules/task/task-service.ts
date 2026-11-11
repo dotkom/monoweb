@@ -32,6 +32,11 @@ export function getTaskService(taskRepository: TaskRepository): TaskService {
       const now = getCurrentUTC()
       const update: Partial<TaskWrite> = { status, processedAt: now }
 
+      // We clear the message and recipient addresses from the task once SQS accepts the batch.
+      if (task.type === "SEND_NOTIFICATION_EMAIL" && status === "COMPLETED") {
+        update.payload = {}
+      }
+
       if (status === "PENDING") {
         update.processedAt = null
         update.scheduledAt = addMinutes(now, 1)
