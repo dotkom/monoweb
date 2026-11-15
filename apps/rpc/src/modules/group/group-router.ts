@@ -25,6 +25,7 @@ import {
   GroupTypeSchema,
   GroupWriteSchema,
   InterestGroupCommentSchema,
+  InterestGroupCommentThreadSchema,
   InterestGroupCommentWriteSchema,
   findActiveGroupMembershipIn,
 } from "./group"
@@ -416,7 +417,7 @@ const createInterestGroupCommentProcedure = procedure
 
 const findManyInterestGroupCommentsProcedure = procedure
   .input(GroupSchema.shape.slug)
-  .output(InterestGroupCommentSchema.array())
+  .output(InterestGroupCommentThreadSchema.array())
   .use(withAuthentication())
   .query(async ({ input, ctx }) => {
     return ctx.groupService.findManyInterestGroupComments(ctx.prisma, input)

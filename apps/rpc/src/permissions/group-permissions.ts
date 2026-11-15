@@ -122,12 +122,20 @@ export function canUploadGroupFiles(principal: AffiliatedPrincipal): boolean {
   return false
 }
 
-export function canCreateInterestGroupComment(principal: AffiliatedPrincipal, interestGroupId: GroupId): boolean {
+export function canCreateInterestGroupCommentAsStaff(principal: AffiliatedPrincipal): boolean {
   if (isAdministrator(principal.affiliations)) {
     return true
   }
 
   if (isGroupMember(principal.affiliations, CommitteeGroupSlug.BACKLOG)) {
+    return true
+  }
+
+  return false
+}
+
+export function canCreateInterestGroupComment(principal: AffiliatedPrincipal, interestGroupId: GroupId): boolean {
+  if (canCreateInterestGroupCommentAsStaff(principal)) {
     return true
   }
 

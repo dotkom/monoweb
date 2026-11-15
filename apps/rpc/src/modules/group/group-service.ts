@@ -8,7 +8,7 @@ import {
   getCurrentUTC,
   slugify,
 } from "@dotkomonline/utils"
-import { areIntervalsOverlapping, compareDesc, isAfter, isEqual } from "date-fns"
+import { areIntervalsOverlapping, compareAsc, compareDesc, isAfter, isEqual } from "date-fns"
 import { maxTime } from "date-fns/constants"
 import crypto from "node:crypto"
 import invariant from "tiny-invariant"
@@ -34,6 +34,7 @@ import {
   type GroupWrite,
   type InterestGroupComment,
   type InterestGroupCommentId,
+  type InterestGroupCommentThread,
   type InterestGroupCommentWrite,
   DEFAULT_GROUP_ROLE_TEMPLATE,
   GROUP_IMAGE_MAX_SIZE_KIB,
@@ -125,7 +126,7 @@ export interface GroupService {
     data: InterestGroupCommentWrite,
     authorId: UserId
   ): Promise<InterestGroupComment>
-  findManyInterestGroupComments(handle: DBHandle, interestGroupId: GroupId): Promise<InterestGroupComment[]>
+  findManyInterestGroupComments(handle: DBHandle, interestGroupId: GroupId): Promise<InterestGroupCommentThread[]>
   findInterestGroupCommentById(
     handle: DBHandle,
     commentId: InterestGroupCommentId
@@ -569,7 +570,8 @@ export function getGroupService(
         throw new InvalidArgumentError(`Group(Slug=${interestGroupId}) is not an interest group`)
       }
 
-      return groupRepository.findManyInterestGroupComments(handle, interestGroupId)
+      const comments = await groupRepository.findManyInterestGroupComments(handle, interestGroupId)
+      return buildInterestGroupCommentThreads(comments)
     },
 
     async findInterestGroupCommentById(handle, commentId) {
@@ -623,6 +625,25 @@ export function getGroupService(
       })
     },
   }
+}
+
+function buildInterestGroupCommentThreads(comments: InterestGroupComment[]): InterestGroupCommentThread[] {
+  const threads = comments
+    .filter((comment) => comment.parentId === null)
+    .map((comment) => ({
+      comment,
+      replies: comments
+        .filter((reply) => reply.parentId === comment.id)
+        .toSorted((left, right) => compareAsc(left.createdAt, right.createdAt)),
+    }))
+
+  return threads.toSorted((left, right) =>
+    compareDesc(getInterestGroupCommentThreadLastActivity(left), getInterestGroupCommentThreadLastActivity(right))
+  )
+}
+
+function getInterestGroupCommentThreadLastActivity(thread: InterestGroupCommentThread): Date {
+  return thread.replies.at(-1)?.createdAt ?? thread.comment.createdAt
 }
 
 type Segment = {

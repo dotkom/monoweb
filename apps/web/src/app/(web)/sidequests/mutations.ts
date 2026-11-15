@@ -10,6 +10,7 @@ export const useStartInterestGroupMembershipMutation = () => {
       onSuccess: async (_, input) => {
         await queryClient.invalidateQueries({ queryKey: trpc.group.allMembershipsByUserId.queryKey() })
         await queryClient.invalidateQueries({ queryKey: trpc.group.getMembers.queryKey(input) })
+        await queryClient.invalidateQueries({ queryKey: trpc.user.getAuthorization.queryKey() })
       },
     })
   )
@@ -24,6 +25,7 @@ export const useEndInterestGroupMembershipMutation = () => {
       onSuccess: async (_, input) => {
         await queryClient.invalidateQueries({ queryKey: trpc.group.allMembershipsByUserId.queryKey() })
         await queryClient.invalidateQueries({ queryKey: trpc.group.getMembers.queryKey(input) })
+        await queryClient.invalidateQueries({ queryKey: trpc.user.getAuthorization.queryKey() })
       },
     })
   )
