@@ -38,6 +38,9 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-mention-background: var(--mention-background);
+  --color-mention-foreground: var(--mention-foreground);
+  --color-mention-hover: var(--mention-hover);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -70,6 +73,13 @@
   --popover-foreground: var(--black, #000);
   --primary: var(--color-brand, #0b5374);
   --primary-foreground: #fff;
+  --mention-background: color-mix(
+    in oklab,
+    var(--color-brand) 10%,
+    transparent
+  );
+  --mention-foreground: color-mix(in oklab, var(--color-brand) 90%, black);
+  --mention-hover: color-mix(in oklab, var(--color-brand) 17%, transparent);
   --secondary: oklch(0.967 0.003 264.542);
   --secondary-foreground: oklch(0.21 0.034 264.665);
   --muted: oklch(0.967 0.003 264.542);
@@ -124,6 +134,17 @@
   --popover-foreground: oklch(0.985 0.001 106.423);
   --primary: var(--color-brand, #0b5374);
   --primary-foreground: #fff;
+  --mention-background: color-mix(
+    in oklab,
+    var(--color-brand) 25%,
+    transparent
+  );
+  --mention-foreground: color-mix(
+    in oklab,
+    var(--color-brand) 25%,
+    var(--foreground)
+  );
+  --mention-hover: color-mix(in oklab, var(--color-brand) 50%, transparent);
   --secondary: oklch(0.268 0.007 34.298);
   --secondary-foreground: oklch(0.985 0.001 106.423);
   --muted: oklch(0.268 0.007 34.298);
@@ -187,5 +208,51 @@
     &::after {
       content: none;
     }
+  }
+}
+
+@utility rich-text-mentions {
+  & [data-type="mention"] {
+    &[data-kind="user"] {
+      --mention-icon: url("@tabler/icons/outline/user.svg");
+    }
+
+    &[data-kind="group"] {
+      --mention-icon: url("@tabler/icons/outline/users.svg");
+    }
+
+    &[data-kind="event"] {
+      --mention-icon: url("@tabler/icons/outline/calendar-event.svg");
+    }
+
+    &::before {
+      @apply size-[1em] shrink-0 self-start;
+      margin-block-start: calc((1lh - 1em) / 2);
+      content: "";
+      background-color: currentColor;
+      mask: var(--mention-icon) center / contain no-repeat;
+    }
+  }
+
+  & a[data-type="mention"] {
+    @apply inline-flex max-w-full items-baseline gap-1 rounded-xs bg-mention-background text-mention-foreground pl-[0.25em] pr-[0.33em] py-px font-normal leading-tight no-underline;
+    overflow-wrap: anywhere;
+
+    &:hover,
+    &:focus-visible {
+      @apply bg-mention-hover;
+    }
+
+    &:focus-visible {
+      @apply outline-2 outline-offset-2 outline-current;
+    }
+  }
+
+  &.ProseMirror:focus[contenteditable="true"] p.mention-placeholder::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: color-mix(in srgb, var(--muted-foreground) 50%, var(--background));
+    pointer-events: none;
   }
 }

@@ -177,6 +177,7 @@ export const UserFilterQuerySchema = z
   .object({
     byName: buildSearchFilter(),
     byEmail: buildSearchFilter(),
+    byUsername: buildSearchFilter(),
   })
   .partial()
 export type UserFilterQuery = z.infer<typeof UserFilterQuerySchema>

@@ -184,6 +184,9 @@ export function getUserRepository(): UserRepository {
       const or = [
         ...(query.byName?.trim() ? [{ name: { contains: query.byName, mode: "insensitive" as const } }] : []),
         ...(query.byEmail?.trim() ? [{ email: { contains: query.byEmail, mode: "insensitive" as const } }] : []),
+        ...(query.byUsername?.trim()
+          ? [{ username: { contains: query.byUsername, mode: "insensitive" as const } }]
+          : []),
       ] satisfies Prisma.UserWhereInput[]
 
       const where: Prisma.UserWhereInput = or.length ? { OR: or } : {}

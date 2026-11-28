@@ -27,7 +27,7 @@ export function RichText({
   stickyToggle,
   toggleButtonClassName,
 }: RichTextProps) {
-  const sanitizedHTML = wrapOverflowingElements(DOMPurify.sanitize(content))
+  const sanitizedHTML = prepareRichText(content)
 
   // Prose docs:
   // https://github.com/tailwindlabs/tailwindcss-typography
@@ -58,19 +58,18 @@ export function RichText({
   )
 }
 
-/**
- * This exists so the wrapper can be assigned overflow-x-auto whilst the
- * element retains its original width
- */
-const wrapOverflowingElements = (sanitizedHtml: string) => {
-  return (
-    sanitizedHtml
-      // Wrap images
-      // The regex is hard to read but it matches <img />, <img></img> and
-      // <img> (no closing tag, which is what Tiptap generates)
-      .replace(/<img\b([^>]*?)(?:\/>|>(?:\s*<\/img>)?)/g, '<div class="image-wrapper"><img$1 /></div>')
-      // Wrap pre (multi-line code blocks)
-      .replace(/<pre/g, '<div class="code-wrapper"><pre')
-      .replace(/<\/pre>/g, "</pre></div>")
-  )
+function prepareRichText(content: string) {
+  const body = DOMPurify.sanitize(content, { RETURN_DOM: true }) as HTMLBodyElement
+
+  const overflowingElements = body.querySelectorAll("pre, img")
+
+  for (const element of overflowingElements) {
+    const wrapper = body.ownerDocument.createElement("div")
+    wrapper.className = element.localName === "pre" ? "code-wrapper" : "image-wrapper"
+
+    element.replaceWith(wrapper)
+    wrapper.append(element)
+  }
+
+  return body.innerHTML
 }
