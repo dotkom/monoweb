@@ -6,6 +6,9 @@ import { HoverCard, HoverCardContent, HoverCardTrigger, Text, Title, cn } from "
 import { createEventPageUrl } from "@dotkomonline/utils"
 import { IconClock, IconMapPin } from "@tabler/icons-react"
 import Link from "next/link"
+import { TZDate } from "@date-fns/tz"
+import { useBrowserTimeZone } from "@/utils/use-browser-time-zone"
+import { formatNorwegianDate } from "@/utils/format-date"
 import { eventCategories } from "./eventTypeConfig"
 import type { EventDisplayProps } from "./types"
 
@@ -63,6 +66,7 @@ interface EventCalendarItemProps {
 
 export const EventCalendarItem = ({ eventDetail, userId, eventDisplayProps, className }: EventCalendarItemProps) => {
   const { event, attendance } = eventDetail
+  const timeZone = useBrowserTimeZone()
   const isActive = new Date() < event.end
 
   const attendee = getAttendee(eventDetail.attendance, userId ?? null)
@@ -113,7 +117,7 @@ export const EventCalendarItem = ({ eventDetail, userId, eventDisplayProps, clas
               <div className="flex items-center gap-1">
                 <IconClock width={16} height={16} />
                 <Text element="span" className="text-sm">
-                  {String(event.start.getHours()).padStart(2, "0")}:{String(event.start.getMinutes()).padStart(2, "0")}
+                  {formatNorwegianDate(new TZDate(event.start, timeZone), "HH:mm")}
                 </Text>
               </div>
               {event.locationTitle && (

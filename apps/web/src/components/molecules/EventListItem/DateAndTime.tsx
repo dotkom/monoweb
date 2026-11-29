@@ -3,8 +3,10 @@
 import { Text, cn } from "@dotkomonline/ui"
 import { capitalizeFirstLetter } from "@dotkomonline/utils"
 import { IconArrowRight, IconCalendarEvent } from "@tabler/icons-react"
-import { differenceInDays, formatDate, isPast, isSameDay, isSameYear, isThisYear } from "date-fns"
-import { nb } from "date-fns/locale"
+import { differenceInDays, isPast } from "date-fns"
+import { formatNorwegianDate } from "@/utils/format-date"
+import { getEventDates } from "@/app/arrangementer/utils/event-date"
+import { useBrowserTimeZone } from "@/utils/use-browser-time-zone"
 import type { FC } from "react"
 
 interface EventListItemDateAndTimeProps {
@@ -13,21 +15,21 @@ interface EventListItemDateAndTimeProps {
   compact?: boolean
 }
 
-export const DateAndTime: FC<EventListItemDateAndTimeProps> = ({ start, end, compact = false }) => {
+export const DateAndTime: FC<EventListItemDateAndTimeProps> = ({ compact = false, ...event }) => {
+  const { start, end, isSingleDay, showYear } = getEventDates(event, useBrowserTimeZone())
+
   const withinAWeek = Math.abs(differenceInDays(start, new Date())) < 7
-  const excludeYear = isSameYear(start, end) && isThisYear(start)
   const past = isPast(end)
   const showTime = withinAWeek && !past
-  const singleDay = isSameDay(start, end)
   const ongoing = isPast(start) && !past
 
-  const startDate = formatDate(start, excludeYear ? "dd. MMM" : "dd.MM.yyyy", { locale: nb })
-  const endDate = formatDate(end, excludeYear ? "dd. MMM" : "dd.MM.yyyy", { locale: nb })
-  const startTime = formatDate(start, "HH:mm", { locale: nb })
-  const endTime = formatDate(end, "HH:mm", { locale: nb })
+  const startDate = formatNorwegianDate(start, showYear ? "dd.MM.yyyy" : "dd. MMM")
+  const endDate = formatNorwegianDate(end, showYear ? "dd.MM.yyyy" : "dd. MMM")
+  const startTime = formatNorwegianDate(start, "HH:mm")
+  const endTime = formatNorwegianDate(end, "HH:mm")
 
   const startDateWithWeekday = capitalizeFirstLetter(
-    formatDate(start, excludeYear ? "EEE dd. MMM" : "dd.MM.yyyy", { locale: nb })
+    formatNorwegianDate(start, showYear ? "dd.MM.yyyy" : "EEE dd. MMM")
   )
 
   const pastClassName = past
@@ -41,9 +43,9 @@ export const DateAndTime: FC<EventListItemDateAndTimeProps> = ({ start, end, com
 
     if (ongoing) {
       compactLabel = "Pågår nå"
-    } else if (singleDay && showTime) {
+    } else if (isSingleDay && showTime) {
       compactLabel = `${startDate} ${startTime} - ${endTime}`
-    } else if (singleDay) {
+    } else if (isSingleDay) {
       compactLabel = startDate
     } else if (showTime) {
       compactLabel = `${startDate} kl. ${startTime} – ${endDate} kl. ${endTime}`
@@ -59,7 +61,7 @@ export const DateAndTime: FC<EventListItemDateAndTimeProps> = ({ start, end, com
     )
   }
 
-  if (singleDay || ongoing) {
+  if (isSingleDay || ongoing) {
     return (
       <div className={cn("flex flex-row items-center gap-2 text-xs md:text-sm", pastClassName)}>
         <IconCalendarEvent width={16} height={16} className={calendarIconClassName} />

@@ -1,16 +1,17 @@
 "use client"
 
 import { useEventAllSummariesQuery } from "@/app/arrangementer/components/queries"
+import { useBrowserTimeZone } from "@/utils/use-browser-time-zone"
 import { TZDate } from "@date-fns/tz"
 import { useUser } from "@auth0/nextjs-auth0/client"
 import type { EventWithAttendanceSummary } from "@dotkomonline/rpc/event"
 import { cn } from "@dotkomonline/ui"
 import { IconLoader2 } from "@tabler/icons-react"
-import { endOfMonth, endOfWeek, getISOWeek, isThisISOWeek } from "date-fns"
+import { eachWeekOfInterval, endOfMonth, endOfWeek, getISOWeek, isThisISOWeek, startOfDay, subDays } from "date-fns"
 import type { FC } from "react"
 import { EventCalendarItem } from "../EventCalendarItem"
 import { eventCategories } from "../eventTypeConfig"
-import { getMonthCalendarArray } from "./getMonthCalendarArray"
+import { getCalendarWeek } from "../getCalendarWeek"
 
 function getEventTypeGuide(events: EventWithAttendanceSummary[]) {
   const presentTypes = new Set(events.map((event) => event.event.type))
@@ -31,15 +32,15 @@ interface CalendarProps {
 export const EventMonthCalendar: FC<CalendarProps> = ({ year, month }) => {
   const { user } = useUser()
 
-  // fetch 10 days prior to first day of month as a buffer since fliter is by start date
-  const calendarStart = new TZDate(year, month, 1 - 10)
-  const lastDayOfMonth = endOfMonth(new TZDate(year, month, 1))
+  const timeZone = useBrowserTimeZone()
+  const monthStart = new TZDate(year, month, 1, timeZone)
+  const lastDayOfMonth = endOfMonth(monthStart)
   const calendarEnd = endOfWeek(lastDayOfMonth, { weekStartsOn: 1 })
 
-  const { eventDetails: futureEventWithAttendances, isLoading } = useEventAllSummariesQuery({
+  const { eventDetails, isLoading } = useEventAllSummariesQuery({
     filter: {
       byStartDate: {
-        min: calendarStart,
+        min: subDays(monthStart, 10),
         max: calendarEnd,
       },
       orderBy: "asc",
@@ -49,16 +50,15 @@ export const EventMonthCalendar: FC<CalendarProps> = ({ year, month }) => {
     },
   })
 
-  const eventDetails = futureEventWithAttendances
   const userId = user?.sub
 
-  const cal = getMonthCalendarArray(year, month, eventDetails)
+  const weekStarts = eachWeekOfInterval({ start: monthStart, end: lastDayOfMonth }, { weekStartsOn: 1 })
+  const weeks = weekStarts.map((weekStart) => getCalendarWeek(weekStart, eventDetails))
   const eventTypeGuideItems = getEventTypeGuide(eventDetails)
 
   const weekdays = ["Man", "Tir", "Ons", "Tor", "Fre", "Lør", "Søn"]
 
-  const nowDate = new Date()
-  nowDate.setHours(0, 0, 0, 0)
+  const nowDate = startOfDay(TZDate.tz(timeZone))
 
   return (
     <div className="relative">
@@ -89,11 +89,8 @@ export const EventMonthCalendar: FC<CalendarProps> = ({ year, month }) => {
         ))}
       </div>
 
-      {cal.weeks.map((week, weekIndex) => (
-        <div
-          className="relative min-h-24 sm:min-h-28"
-          key={`week-${getISOWeek(week.dates[1])}-${cal.year}-${cal.month}`}
-        >
+      {weeks.map((week, weekIndex) => (
+        <div className="relative min-h-24 sm:min-h-28" key={week.dates[0].getTime()}>
           <div className="grid grid-cols-7 sm:grid-cols-[auto_1fr_1fr_1fr_1fr_1fr_1fr_1fr] bottom-0 top-0 absolute w-full h-full">
             <div
               className={cn(
@@ -105,7 +102,7 @@ export const EventMonthCalendar: FC<CalendarProps> = ({ year, month }) => {
             </div>
             {week.dates.map((day) => (
               <div
-                key={new Date(day).toISOString()}
+                key={day.toISOString()}
                 className={cn(
                   "py-1 pr-1 relative flex flex-col items-center sm:items-end border-gray-200 dark:border-stone-700 border-t ",
                   week.dates.indexOf(day) % 7 === 0 ? "pl-1 sm:p-l-[5px]" : "pl-1 sm:border-l",
@@ -116,12 +113,12 @@ export const EventMonthCalendar: FC<CalendarProps> = ({ year, month }) => {
                   className={cn(
                     "text-sm w-7 h-7 leading-7 text-center",
                     "text-gray-600 dark:text-stone-400",
-                    new Date(day).getTime() === nowDate.getTime()
+                    day.getTime() === nowDate.getTime()
                       ? "font-semibold rounded-full bg-red-600 text-white dark:text-white"
                       : ""
                   )}
                 >
-                  {new Date(day).getDate()}
+                  {day.getDate()}
                 </span>
               </div>
             ))}

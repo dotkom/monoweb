@@ -1,10 +1,9 @@
 import { type FilterChip, FilterChips } from "@/components/molecules/ListFilters/FilterChips"
 import { mapEventTypeToLabel } from "@dotkomonline/rpc/event"
 import { type Group, getGroupDisplayName } from "@dotkomonline/rpc/group"
-import { format } from "date-fns"
+import { format, parseISO } from "date-fns"
 import { nb } from "date-fns/locale"
 import { DEFAULT_EVENT_SORT, type EventFilters } from "../../utils/event-filters"
-import { getEventDateRange } from "../../utils/event-date"
 
 interface EventFilterChipsProps {
   filters: EventFilters
@@ -19,7 +18,7 @@ export const EventFilterChips = ({ filters, groups, onChange, onResetAll }: Even
   if (filters.date) {
     chips.push({
       key: `date-${filters.date}`,
-      label: format(getEventDateRange(filters.date).min, "d. MMMM yyyy", { locale: nb }),
+      label: format(parseISO(filters.date), "d. MMMM yyyy", { locale: nb }),
       onRemove: () => onChange({ date: null }),
     })
   }

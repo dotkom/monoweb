@@ -2,17 +2,19 @@
 
 import { useCallback } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { getCurrentUTC } from "@dotkomonline/utils"
-import { getWeek } from "date-fns"
+import { TZDate } from "@date-fns/tz"
+import { useBrowserTimeZone } from "@/utils/use-browser-time-zone"
+import { getISOWeek, getISOWeekYear } from "date-fns"
 
 export const useCalendarNavigation = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  const now = getCurrentUTC()
-  const currentYear = now.getUTCFullYear()
-  const currentMonth = now.getUTCMonth() // 0-based
-  const currentWeek = getWeek(now, { weekStartsOn: 1 })
+  const now = TZDate.tz(useBrowserTimeZone())
+  const currentYear = now.getFullYear()
+  const currentMonth = now.getMonth()
+  const currentWeek = getISOWeek(now)
+  const currentWeekYear = getISOWeekYear(now)
 
   const yParam = searchParams.get("y")
   const mParam = searchParams.get("m")
@@ -20,11 +22,12 @@ export const useCalendarNavigation = () => {
 
   const year = yParam ? Number(yParam) : currentYear
   // convert to 0-based month
+  const weekYear = yParam ? Number(yParam) : currentWeekYear
   const month = mParam ? Number(mParam) - 1 : currentMonth
   const week = weekParam ? Number(weekParam) : currentWeek
 
   const isCurrentMonth = year === currentYear && month === currentMonth
-  const isCurrentWeek = year === currentYear && week === currentWeek
+  const isCurrentWeek = weekYear === currentWeekYear && week === currentWeek
 
   const navigateMonth = useCallback(
     (nextYear: number, nextMonth: number) => {
@@ -62,6 +65,7 @@ export const useCalendarNavigation = () => {
     isCurrentMonth,
     navigateMonth,
     week,
+    weekYear,
     isCurrentWeek,
     navigateWeek,
   }
