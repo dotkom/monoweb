@@ -18,6 +18,8 @@ const richTextReaderOnlyClasses = cn(
   "[&_.image-wrapper]:overflow-x-auto",
   "[&_.code-wrapper]:overflow-x-auto",
   "prose-img:max-w-none",
+  "[&_.rich-text-link]:font-medium [&_.rich-text-link]:underline [&_.rich-text-link]:text-blue-600 dark:[&_.rich-text-link]:text-blue-300",
+  "[&_.rich-text-link_strong]:text-inherit",
   "[&_p:empty]:m-0 [&_p:empty]:before:content-[''] [&_p:empty]:before:block [&_p:empty]:before:h-3"
 )
 
