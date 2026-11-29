@@ -1,10 +1,18 @@
 import { SpanStatusCode } from "@opentelemetry/api"
 import { TRPCError } from "@trpc/server"
+import { fetchRequestHandler } from "@trpc/server/adapters/fetch"
+import { errors, jwtVerify } from "jose"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ForbiddenError, InternalServerError, UnauthorizedError } from "./error"
+import { Auth0JwtService } from "./lib/auth0-jwt"
 import type { ServiceLayer } from "./modules/core"
 import { notificationRouter } from "./modules/notification/notification-router"
 import { createTrpcContext, procedure, t } from "./trpc"
+
+vi.mock("jose", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("jose")>()),
+  jwtVerify: vi.fn(),
+}))
 
 const telemetry = vi.hoisted(() => ({
   warn: vi.fn(),
@@ -42,6 +50,31 @@ beforeEach(() => {
 })
 
 describe("tRPC error reporting", () => {
+  it.each([
+    { error: new errors.JWTExpired("expired", {}, "exp"), code: "UNAUTHORIZED" },
+    { error: new errors.JWSSignatureVerificationFailed(), code: "UNAUTHORIZED" },
+    { error: new errors.JWKSTimeout(), code: "INTERNAL_SERVER_ERROR" },
+  ])("sends $code in the subscription stream for $error.code", async ({ error, code }) => {
+    const jwtService = new Auth0JwtService("https://issuer.example", ["rpc"])
+    vi.mocked(jwtVerify).mockRejectedValueOnce(error)
+
+    const response = await fetchRequestHandler({
+      endpoint: "/api/trpc",
+      req: new Request("https://rpc.example/api/trpc/onNewNotification"),
+      router: notificationRouter,
+      createContext: async () => {
+        await jwtService.verify("test-token")
+
+        return createTrpcContext(null, {} as ServiceLayer, "web")
+      },
+    })
+    const frames = await response.text()
+
+    expect(response.status).toBe(200)
+    expect(frames).toContain("event: serialized-error")
+    expect(frames).toContain(`"code":"${code}"`)
+  })
+
   it("rejects anonymous unread-count requests before accessing notifications", async () => {
     const countUnreadForUser = vi.fn()
     const context = await createTrpcContext(
