@@ -3,7 +3,7 @@ import { HTTP_REQUEST_SOURCE_HEADER, RpcRequestSource } from "@dotkomonline/util
 import { createTRPCUntypedClient } from "@trpc/client"
 import superjson from "superjson"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { createRpcHttpLink } from "./http-link"
+import { createRpcHttpLink, createRpcSubscriptionLink } from "./http-link"
 
 function createTestClient(getAccessToken: () => Promise<string | undefined>) {
   const fetchRequest = vi.fn<typeof fetch>().mockImplementation(async () => {
@@ -27,6 +27,55 @@ function createTestClient(getAccessToken: () => Promise<string | undefined>) {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+})
+
+describe("RPC subscription authentication", () => {
+  it("gets current credentials after the stream ends and resumes delivery on the same subscription", async () => {
+    const getAccessToken = vi.fn().mockResolvedValueOnce("first-token").mockResolvedValueOnce("refreshed-token")
+    const receivedHeaders: Headers[] = []
+
+    vi.stubGlobal("fetch", async (_url: RequestInfo | URL, options: RequestInit) => {
+      receivedHeaders.push(new Headers(options.headers))
+      const frames = ["retry: 1", "event: connected", "data: {}", ""]
+
+      if (receivedHeaders.length === 2) {
+        frames.push('data: {"json":"notification delivered"}', "", "event: return", "data: ", "")
+      }
+
+      return new Response(`${frames.join("\n")}\n`, {
+        headers: {
+          "Content-Type": "text/event-stream",
+        },
+      })
+    })
+
+    const client = createTRPCUntypedClient<AppRouter>({
+      links: [
+        createRpcSubscriptionLink({
+          url: "https://rpc.example.com/api/trpc",
+          getAccessToken,
+          onAccessTokenError: vi.fn(),
+        }),
+      ],
+    })
+    const onData = vi.fn()
+    const subscription = client.subscription("notification.onNewNotification", undefined, { onData })
+
+    try {
+      await vi.waitFor(() => expect(onData).toHaveBeenCalledWith("notification delivered"))
+      expect(receivedHeaders.map((headers) => headers.get("Authorization"))).toEqual([
+        "Bearer first-token",
+        "Bearer refreshed-token",
+      ])
+
+      for (const headers of receivedHeaders) {
+        expect(headers.get("Accept")).toBe("text/event-stream")
+        expect(headers.get(HTTP_REQUEST_SOURCE_HEADER)).toBe(RpcRequestSource.Web)
+      }
+    } finally {
+      subscription.unsubscribe()
+    }
+  })
 })
 
 describe("RPC HTTP authentication", () => {

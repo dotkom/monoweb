@@ -3,23 +3,10 @@
 import { env } from "@/env"
 import { getAccessToken } from "@auth0/nextjs-auth0"
 import type { AppRouter } from "@dotkomonline/rpc"
-import {
-  HTTP_REQUEST_SOURCE_HEADER,
-  RpcRequestSource,
-  createClearSessionUrl,
-  isAccessTokenFetchFailure,
-  toAbsoluteUrl,
-} from "@dotkomonline/utils"
+import { createClearSessionUrl, isAccessTokenFetchFailure, toAbsoluteUrl } from "@dotkomonline/utils"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import {
-  type CreateTRPCClientOptions,
-  createTRPCClient,
-  httpSubscriptionLink,
-  loggerLink,
-  splitLink,
-} from "@trpc/client"
+import { type CreateTRPCClientOptions, createTRPCClient, loggerLink, splitLink } from "@trpc/client"
 import { minutesToMilliseconds } from "date-fns"
-import { EventSourcePolyfill } from "event-source-polyfill"
 import {
   type Dispatch,
   type PropsWithChildren,
@@ -29,9 +16,8 @@ import {
   useMemo,
   useState,
 } from "react"
-import superjson from "superjson"
 import { TRPCProvider } from "./client"
-import { createRpcHttpLink } from "./http-link"
+import { createRpcHttpLink, createRpcSubscriptionLink } from "./http-link"
 
 // connecting is default, pending is when it is open, and idle idk
 export type TRPCSSEConnectionState = "connecting" | "pending" | "idle"
@@ -92,48 +78,26 @@ export const QueryProvider = ({ children }: PropsWithChildren) => {
   const [trpcSSERegisterChangeConnectionState, setTRPCSSERegisterChangeConnectionState] =
     useState<TRPCSSEConnectionState>("connecting")
 
-  const trpcConfig: CreateTRPCClientOptions<AppRouter> = useMemo(
-    () => ({
+  const trpcConfig: CreateTRPCClientOptions<AppRouter> = useMemo(() => {
+    const linkOptions = {
+      url: `${env.NEXT_PUBLIC_RPC_HOST}/api/trpc`,
+      getAccessToken: fetchSharedAccessToken,
+      onAccessTokenError: scheduleRecoveryRedirect,
+    }
+
+    return {
       links: [
         loggerLink({
           enabled: (opts) => opts.direction === "down" && opts.result instanceof Error,
         }),
         splitLink({
           condition: (op) => op.type === "subscription",
-          true: [
-            httpSubscriptionLink({
-              transformer: superjson,
-              url: `${env.NEXT_PUBLIC_RPC_HOST}/api/trpc`,
-              EventSource: EventSourcePolyfill,
-              eventSourceOptions: async () => {
-                const headers: Record<string, string> = {
-                  [HTTP_REQUEST_SOURCE_HEADER]: RpcRequestSource.Web,
-                }
-
-                try {
-                  const token = await fetchSharedAccessToken()
-
-                  if (token !== undefined) {
-                    headers.Authorization = `Bearer ${token}`
-                  }
-                } catch (error) {
-                  scheduleRecoveryRedirect(error)
-                }
-
-                return { headers }
-              },
-            }),
-          ],
-          false: createRpcHttpLink({
-            url: `${env.NEXT_PUBLIC_RPC_HOST}/api/trpc`,
-            getAccessToken: fetchSharedAccessToken,
-            onAccessTokenError: scheduleRecoveryRedirect,
-          }),
+          true: createRpcSubscriptionLink(linkOptions),
+          false: createRpcHttpLink(linkOptions),
         }),
       ],
-    }),
-    []
-  )
+    }
+  }, [])
 
   const trpcClient = useMemo(() => createTRPCClient(trpcConfig), [trpcConfig])
 
