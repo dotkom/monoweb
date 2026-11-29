@@ -236,16 +236,16 @@
     }
   }
 
-  & a[data-type="mention"] {
+  & :is(a, span)[data-type="mention"] {
     @apply inline-flex max-w-full items-baseline gap-1 rounded-xs bg-mention-background text-mention-foreground pl-[0.25em] pr-[0.33em] py-px font-normal leading-tight no-underline;
     overflow-wrap: anywhere;
 
-    &:hover,
-    &:focus-visible {
+    &:any-link:hover,
+    &:any-link:focus-visible {
       @apply bg-mention-hover;
     }
 
-    &:focus-visible {
+    &:any-link:focus-visible {
       @apply outline-2 outline-offset-2 outline-current;
     }
   }

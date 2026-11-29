@@ -47,6 +47,7 @@ export const GroupListItem: FC<GroupListItemProps> = ({ group }: GroupListItemPr
         </Title>
         <RichText
           content={group.description}
+          disableLinks
           hideToggleButton
           className="[&_p:empty]:hidden [&_p]:my-0 sm:line-clamp-4 line-clamp-2"
         />
