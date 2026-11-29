@@ -200,8 +200,10 @@
 
 @utility rich-text-inline-code {
   & code:not(pre code) {
-    @apply box-decoration-clone rounded-xs bg-muted px-1 py-0.5 font-mono font-normal;
-    font-size: 0.875em;
+    @apply inline-block max-w-full rounded-xs bg-muted px-1 py-px font-mono font-normal;
+    --code-font-scale: 0.875;
+    font-size: calc(1em * var(--code-font-scale));
+    line-height: calc(var(--leading-tight) / var(--code-font-scale));
     overflow-wrap: anywhere;
 
     &::before,
