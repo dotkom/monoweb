@@ -35,6 +35,11 @@
   --brand-foreground: var(--color-gray-950);
   --logo-foreground: #2a1418;
   --primary-foreground: var(--color-gray-950);
+  --mention-foreground: color-mix(
+    in oklab,
+    var(--color-brand) 70%,
+    var(--foreground)
+  );
   --secondary: var(--color-gray-100);
   --secondary-foreground: var(--color-gray-900);
   --muted: var(--color-gray-100);
@@ -63,6 +68,11 @@
   --card: var(--color-stone-900);
   --popover: var(--color-stone-900);
   --primary-foreground: oklch(0.18 0.02 30);
+  --mention-foreground: color-mix(
+    in oklab,
+    var(--color-brand) 75%,
+    var(--foreground)
+  );
   --secondary: oklch(0.26 0.03 25);
   --muted: oklch(0.26 0.03 25);
   --muted-foreground: oklch(0.75 0.03 60);

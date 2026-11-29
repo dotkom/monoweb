@@ -10,7 +10,8 @@ export const richTextSharedClasses = cn(
   "prose-code:text-black prose-code:dark:text-white",
   "rich-text-inline-code",
   "prose-img:rounded-md",
-  "[&_li>p]:my-0"
+  "[&_li>p]:my-0",
+  "rich-text-mentions"
 )
 
 const richTextReaderOnlyClasses = cn(

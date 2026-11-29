@@ -32,7 +32,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "../../atoms/Popover/Pop
 import { cn } from "../../utils"
 import { ImageUploadModal } from "../ImageUploadModal/ImageUploadModal"
 import { richTextInputClasses, richTextSharedClasses } from "../RichText/rich-text-classes"
+import { createMentionExtensions, type MentionItem } from "./mentions"
 import "./tiptap-image-styling.css"
+
+export type { MentionItem } from "./mentions"
 
 const DEFAULT_IMAGE_WIDTH_IN_PIXELS = 710
 
@@ -44,6 +47,7 @@ export type RichTextInputProps = {
   isEmail?: boolean
   onFileUpload?: (file: File) => Promise<string>
   maxImageWidth?: number
+  searchMentions?: (query: string) => Promise<MentionItem[]>
 }
 
 function ToolbarControl({
@@ -290,10 +294,13 @@ export function RichTextInput({
   onFileUpload,
   maxImageWidth,
   isEmail = false,
+  searchMentions,
 }: RichTextInputProps) {
   const [isImageUploadModalOpen, setIsImageUploadModalOpen] = useState(false)
   const editorRef = useRef<Editor | null>(null)
   const imageInsertionSelectionRef = useRef<{ from: number; to: number } | null>(null)
+
+  const mentionExtensions = searchMentions === undefined ? [] : createMentionExtensions(searchMentions)
 
   const editor = useEditor({
     editable: !disabled,
@@ -323,6 +330,7 @@ export function RichTextInput({
                   },
             }),
           ]),
+      ...mentionExtensions,
     ],
     content: value,
     immediatelyRender: false,

@@ -10,6 +10,7 @@ import { MultiSelectField } from "@admin/components/forms/MultiSelectField"
 import { RichTextField } from "@admin/components/forms/RichTextField"
 import { SelectField } from "@admin/components/forms/SelectField"
 import { TextField } from "@admin/components/forms/TextField"
+import { useMentionSearch } from "@admin/components/forms/use-mention-search"
 import {
   EVENT_IMAGE_MAX_SIZE_KIB,
   type EventStatus,
@@ -89,6 +90,7 @@ export function EventWriteForm({ onSubmit, disabled, submitLabel = "Opprett arra
   const { groups } = useGroupAllQuery()
   const { contests } = useContestFindManyQuery()
   const uploadFile = useEventFileUploadMutation()
+  const searchMentions = useMentionSearch()
 
   const form = useForm<EventWriteFormInput, unknown, EventWriteFormValues>({
     resolver: zodResolver(FormValidationSchema),
@@ -109,6 +111,7 @@ export function EventWriteForm({ onSubmit, disabled, submitLabel = "Opprett arra
         required
         onFileUpload={uploadFile}
         maxImageWidth={EVENT_DESCRIPTION_IMAGE_MAX_WIDTH}
+        searchMentions={searchMentions}
       />
       <TextField
         control={control}

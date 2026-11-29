@@ -9,6 +9,7 @@ import { MultiSelectField } from "@admin/components/forms/MultiSelectField"
 import { RichTextField } from "@admin/components/forms/RichTextField"
 import { SelectField } from "@admin/components/forms/SelectField"
 import { TextField } from "@admin/components/forms/TextField"
+import { useMentionSearch } from "@admin/components/forms/use-mention-search"
 import {
   EVENT_IMAGE_MAX_SIZE_KIB,
   EventSchema,
@@ -72,6 +73,7 @@ export function EventEditForm({
 }: EventEditFormProps) {
   const uploadFile = useEventFileUploadMutation()
   const { contests } = useContestFindManyQuery()
+  const searchMentions = useMentionSearch()
 
   const form = useForm<EventEditFormInput, unknown, EventEditFormValues>({
     resolver: zodResolver(FormValidationSchema),
@@ -92,6 +94,7 @@ export function EventEditForm({
         required
         onFileUpload={uploadFile}
         maxImageWidth={EVENT_DESCRIPTION_IMAGE_MAX_WIDTH}
+        searchMentions={searchMentions}
       />
       <TextField
         control={control}

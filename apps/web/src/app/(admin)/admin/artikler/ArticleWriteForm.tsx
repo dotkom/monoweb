@@ -3,6 +3,7 @@ import { ImageUploadModalField } from "@admin/components/forms/ImageUploadModalF
 import { RichTextField } from "@admin/components/forms/RichTextField"
 import { TagField } from "@admin/components/forms/TagField"
 import { TextField } from "@admin/components/forms/TextField"
+import { useMentionSearch } from "@admin/components/forms/use-mention-search"
 import { ARTICLE_IMAGE_MAX_SIZE_KIB, ArticleTagSchema, ArticleWriteSchema } from "@dotkomonline/rpc/article"
 import { Button } from "@dotkomonline/ui"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -38,6 +39,7 @@ export const ArticleWriteForm = ({
 }: UseArticleWriteFormProps) => {
   const { tags } = useTagsAllQuery()
   const fileUpload = useArticleFileUploadMutation()
+  const searchMentions = useMentionSearch()
 
   const form = useForm<ArticleWriteFormSchema>({
     resolver: zodResolver(ArticleWriteFormSchema),
@@ -81,7 +83,14 @@ export const ArticleWriteForm = ({
         placeholder="Velg eller skriv inn en tag"
       />
       <RichTextField control={form.control} name="excerpt" label="Ingress" required onFileUpload={fileUpload} />
-      <RichTextField control={form.control} name="content" label="Innhold" required onFileUpload={fileUpload} />
+      <RichTextField
+        control={form.control}
+        name="content"
+        label="Innhold"
+        required
+        onFileUpload={fileUpload}
+        searchMentions={searchMentions}
+      />
 
       <Button type="submit" variant="default" className="w-fit" disabled={form.formState.disabled}>
         {submitLabel}
