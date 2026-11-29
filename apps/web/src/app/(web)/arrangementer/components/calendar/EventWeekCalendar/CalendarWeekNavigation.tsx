@@ -2,7 +2,9 @@
 
 import { Button, cn, Title } from "@dotkomonline/ui"
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
-import { setISOWeek, setISOWeekYear, addWeeks, subWeeks, getISOWeek, getISOWeekYear } from "date-fns"
+import { addWeeks, getISOWeek, getISOWeekYear } from "date-fns"
+import { useBrowserTimeZone } from "@/utils/use-browser-time-zone"
+import { getEventWeekStart } from "../../../utils/event-date"
 import type { FC } from "react"
 
 interface WeekNavigationProps {
@@ -13,31 +15,12 @@ interface WeekNavigationProps {
 }
 
 export const CalendarWeekNavigation: FC<WeekNavigationProps> = ({ year, weekNumber, onNavigate, className }) => {
-  let weekDate = new Date()
+  const weekStart = getEventWeekStart(year, weekNumber, useBrowserTimeZone())
 
-  const handlePreviousWeek = () => {
-    weekDate = setISOWeekYear(weekDate, year)
-    weekDate = setISOWeek(weekDate, weekNumber)
+  const navigateByWeeks = (offset: number) => {
+    const date = addWeeks(weekStart, offset)
 
-    const previousWeekDate = subWeeks(weekDate, 1)
-
-    const newWeekNumber = getISOWeek(previousWeekDate)
-    const newYear = getISOWeekYear(previousWeekDate)
-
-    onNavigate(newYear, newWeekNumber)
-  }
-
-  const handleNextWeek = () => {
-    let weekDate = new Date()
-    weekDate = setISOWeekYear(weekDate, year)
-    weekDate = setISOWeek(weekDate, weekNumber)
-
-    const nextWeekDate = addWeeks(weekDate, 1)
-
-    const newWeekNumber = getISOWeek(nextWeekDate)
-    const newYear = getISOWeekYear(nextWeekDate)
-
-    onNavigate(newYear, newWeekNumber)
+    onNavigate(getISOWeekYear(date), getISOWeek(date))
   }
 
   return (
@@ -48,7 +31,7 @@ export const CalendarWeekNavigation: FC<WeekNavigationProps> = ({ year, weekNumb
       <Button
         size="icon-xl"
         variant="outline"
-        onClick={handlePreviousWeek}
+        onClick={() => navigateByWeeks(-1)}
         aria-label="Forrige uke"
         className="max-sm:order-1"
       >
@@ -57,7 +40,7 @@ export const CalendarWeekNavigation: FC<WeekNavigationProps> = ({ year, weekNumb
       <Button
         size="icon-xl"
         variant="outline"
-        onClick={handleNextWeek}
+        onClick={() => navigateByWeeks(1)}
         aria-label="Neste uke"
         className="max-sm:order-3"
       >

@@ -2,16 +2,18 @@ import type { AttendanceView, Attendee } from "@dotkomonline/rpc/attendance"
 import { Text, Timeline, TimelineContent, TimelineDot, TimelineItem, cn } from "@dotkomonline/ui"
 import { capitalizeFirstLetter } from "@dotkomonline/utils"
 import { IconBan, IconLockFilled, IconPennantFilled } from "@tabler/icons-react"
-import { compareAsc, format as formatDate, isAfter, isEqual, isPast, isThisYear, min } from "date-fns"
-import { nb } from "date-fns/locale"
+import { compareAsc, isAfter, isEqual, isPast, isThisYear, min } from "date-fns"
+import { TZDate } from "@date-fns/tz"
+import { formatNorwegianDate } from "@/utils/format-date"
+import { useBrowserTimeZone } from "@/utils/use-browser-time-zone"
 import { AttendanceSection } from "./AttendanceSection"
 import transitionStyles from "./AttendanceTransition.module.css"
 
-const dateComponent = (label: string, date: Date, time: string, showNotice?: boolean) => {
-  const shortDateString = formatDate(date, isThisYear(date) ? "dd. MMM" : "dd.MM.yyyy", { locale: nb })
-  const longDateString = capitalizeFirstLetter(
-    formatDate(date, isThisYear(date) ? "EEE dd. MMM" : "dd.MM.yyyy", { locale: nb })
-  )
+const dateComponent = (label: string, instant: Date, timeZone: string, showNotice?: boolean) => {
+  const date = new TZDate(instant, timeZone)
+  const isCurrentYear = isThisYear(date)
+  const shortDateString = formatNorwegianDate(date, isCurrentYear ? "dd. MMM" : "dd.MM.yyyy")
+  const longDateString = capitalizeFirstLetter(formatNorwegianDate(date, isCurrentYear ? "EEE dd. MMM" : "dd.MM.yyyy"))
 
   return (
     <div className="flex flex-col text-base md:text-sm">
@@ -28,7 +30,7 @@ const dateComponent = (label: string, date: Date, time: string, showNotice?: boo
         <Text className="hidden md:hidden lg:inline">{longDateString}</Text>
         <Text className="hidden md:inline lg:hidden">{shortDateString}</Text>
         <Text className="inline md:hidden">{longDateString}</Text>
-        <Text>kl. {time}</Text>
+        <Text>kl. {formatNorwegianDate(date, "HH:mm")}</Text>
       </div>
     </div>
   )
@@ -53,6 +55,7 @@ export const AttendanceDateInfo = ({
   chargeScheduleDate,
   registrationDeadline,
 }: AttendanceDateInfoProps) => {
+  const timeZone = useBrowserTimeZone()
   const { registerStart, deregisterDeadline } = attendance
   const registerEnd = registrationDeadline ?? attendance.registerEnd
   const isRegistrationDeadlineEarlier = !isEqual(registerEnd, attendance.registerEnd)
@@ -82,12 +85,7 @@ export const AttendanceDateInfo = ({
           )}
         />
       ),
-      element: dateComponent(
-        isPast(registerStart) ? "Åpnet" : "Åpner",
-        registerStart,
-        formatDate(registerStart, "HH:mm", { locale: nb }),
-        false
-      ),
+      element: dateComponent(isPast(registerStart) ? "Åpnet" : "Åpner", registerStart, timeZone),
     },
     {
       key: "registerEnd",
@@ -103,7 +101,7 @@ export const AttendanceDateInfo = ({
       element: dateComponent(
         isPast(registerEnd) ? "Lukket" : "Lukker",
         registerEnd,
-        formatDate(registerEnd, "HH:mm", { locale: nb }),
+        timeZone,
         isRegistrationDeadlineEarlier
       ),
     },
@@ -118,12 +116,7 @@ export const AttendanceDateInfo = ({
           )}
         />
       ),
-      element: dateComponent(
-        "Avmeldingsfrist",
-        actualDeregisterDeadline,
-        formatDate(actualDeregisterDeadline, "HH:mm", { locale: nb }),
-        showDeregisterDeadlineNotice
-      ),
+      element: dateComponent("Avmeldingsfrist", actualDeregisterDeadline, timeZone, showDeregisterDeadlineNotice),
     },
   ]
 

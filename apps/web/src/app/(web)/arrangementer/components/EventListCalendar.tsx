@@ -9,7 +9,8 @@ import { endOfMonth, endOfWeek, startOfMonth, startOfWeek } from "date-fns"
 import { nb } from "date-fns/locale"
 import { type ComponentProps, useEffect, useMemo, useState } from "react"
 import { eventCategories } from "./calendar/eventTypeConfig"
-import { EVENT_TIME_ZONE, getEventDateKey, getEventDateRange } from "../utils/event-date"
+import { useBrowserTimeZone } from "@/utils/use-browser-time-zone"
+import { getEventDateKey, getEventDateRange } from "../utils/event-date"
 import { useEventAllSummariesInfiniteQuery } from "./queries"
 import { capitalizeFirstLetter } from "@dotkomonline/utils"
 
@@ -20,9 +21,9 @@ interface Props {
 }
 
 export const EventListCalendar = ({ filter, selectedDate, onSelectDate }: Props) => {
-  const [month, setMonth] = useState(() =>
-    selectedDate ? getEventDateRange(selectedDate).min : new TZDate(new Date(), EVENT_TIME_ZONE)
-  )
+  const timeZone = useBrowserTimeZone()
+  const [monthDate, setMonthDate] = useState(selectedDate)
+  const month = monthDate === null ? TZDate.tz(timeZone) : getEventDateRange(monthDate, timeZone).min
 
   const { byStartDate: _selectedDateRange, ...calendarFilter } = filter
 
@@ -30,8 +31,8 @@ export const EventListCalendar = ({ filter, selectedDate, onSelectDate }: Props)
     filter: {
       ...calendarFilter,
       byStartDate: {
-        min: new TZDate(startOfWeek(startOfMonth(month), { weekStartsOn: 1 }), EVENT_TIME_ZONE),
-        max: new TZDate(endOfWeek(endOfMonth(month), { weekStartsOn: 1 }), EVENT_TIME_ZONE),
+        min: startOfWeek(startOfMonth(month), { weekStartsOn: 1 }),
+        max: endOfWeek(endOfMonth(month), { weekStartsOn: 1 }),
       },
       orderBy: "asc",
     },
@@ -48,7 +49,7 @@ export const EventListCalendar = ({ filter, selectedDate, onSelectDate }: Props)
 
   useEffect(() => {
     if (selectedDate) {
-      setMonth(getEventDateRange(selectedDate).min)
+      setMonthDate(selectedDate)
     }
   }, [selectedDate])
 
@@ -56,7 +57,7 @@ export const EventListCalendar = ({ filter, selectedDate, onSelectDate }: Props)
     const dates = new Map<string, Set<EventType>>()
 
     for (const { event } of eventDetails) {
-      const key = getEventDateKey(event.start)
+      const key = getEventDateKey(event.start, timeZone)
       const types = dates.get(key) ?? new Set<EventType>()
 
       types.add(event.type)
@@ -64,14 +65,14 @@ export const EventListCalendar = ({ filter, selectedDate, onSelectDate }: Props)
     }
 
     return dates
-  }, [eventDetails])
+  }, [eventDetails, timeZone])
 
-  const hasEvents = (day: Date) => eventTypesByDate.has(getEventDateKey(day))
+  const hasEvents = (day: Date) => eventTypesByDate.has(getEventDateKey(day, timeZone))
 
   const calendarComponents = useMemo(
     () => ({
       DayButton: ({ children, day, modifiers, className, ...props }: ComponentProps<typeof CalendarDayButton>) => {
-        const types = eventTypesByDate.get(getEventDateKey(day.date))
+        const types = eventTypesByDate.get(getEventDateKey(day.date, timeZone))
 
         const categories = Object.entries(eventCategories)
           .filter(([type]) => types?.has(type as EventType))
@@ -122,7 +123,7 @@ export const EventListCalendar = ({ filter, selectedDate, onSelectDate }: Props)
         )
       },
     }),
-    [eventTypesByDate]
+    [eventTypesByDate, timeZone]
   )
 
   return (
@@ -133,12 +134,12 @@ export const EventListCalendar = ({ filter, selectedDate, onSelectDate }: Props)
       <Calendar
         mode="single"
         locale={nb}
-        timeZone={EVENT_TIME_ZONE}
+        timeZone={timeZone}
         weekStartsOn={1}
         month={month}
-        onMonthChange={(date) => setMonth(new TZDate(date, EVENT_TIME_ZONE))}
-        selected={selectedDate ? getEventDateRange(selectedDate).min : undefined}
-        onSelect={(date) => onSelectDate(date ? getEventDateKey(date) : null)}
+        onMonthChange={(date) => setMonthDate(getEventDateKey(date, timeZone))}
+        selected={selectedDate ? getEventDateRange(selectedDate, timeZone).min : undefined}
+        onSelect={(date) => onSelectDate(date ? getEventDateKey(date, timeZone) : null)}
         disabled={(day) => !hasEvents(day)}
         components={calendarComponents}
         classNames={{

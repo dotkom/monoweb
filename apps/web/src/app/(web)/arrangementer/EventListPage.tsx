@@ -18,6 +18,7 @@ import { EventFilterPanel } from "./components/toolbar/EventFilterPanel"
 import { EventListToolbar } from "./components/toolbar/EventListToolbar"
 import type { EventsListViewMode } from "./hooks/eventViewCookie"
 import { useCalendarNavigation } from "./hooks/useCalendarNavigation"
+import { useBrowserTimeZone } from "@/utils/use-browser-time-zone"
 import { useEventFilters } from "./hooks/useEventFilters"
 import { useEventListData } from "./hooks/useEventListData"
 import { type EventsView, useEventsView } from "./hooks/useEventsView"
@@ -48,7 +49,8 @@ export const EventListPage = ({ initialListViewMode, groups }: EventListPageProp
   const calendarNavigation = useCalendarNavigation()
   const { filters, updateFilters, resetFilters } = useEventFilters()
   const updateDateFilter = useCallback((date: string | null) => updateFilters({ date }), [updateFilters])
-  const queryFilter = useMemo(() => toEventFilterQuery(filters), [filters])
+  const timeZone = useBrowserTimeZone()
+  const queryFilter = useMemo(() => toEventFilterQuery(filters, timeZone), [filters, timeZone])
   const eventListData = useEventListData({ filters, queryFilter, enabled: isListView })
 
   // Keep filtered results below the sticky toolbar when the URL changes.
@@ -133,7 +135,7 @@ export const EventListPage = ({ initialListViewMode, groups }: EventListPageProp
           >
             {view === "week" && (
               <CalendarWeekNavigation
-                year={calendarNavigation.year}
+                year={calendarNavigation.weekYear}
                 weekNumber={calendarNavigation.week}
                 onNavigate={calendarNavigation.navigateWeek}
                 className="max-md:w-full"
@@ -230,7 +232,7 @@ export const EventListPage = ({ initialListViewMode, groups }: EventListPageProp
           {isCalendar && (
             <div className="mt-8">
               {view === "week" && (
-                <EventWeekCalendar year={calendarNavigation.year} weekNumber={calendarNavigation.week} />
+                <EventWeekCalendar year={calendarNavigation.weekYear} weekNumber={calendarNavigation.week} />
               )}
               {view === "month" && (
                 <EventMonthCalendar year={calendarNavigation.year} month={calendarNavigation.month} />

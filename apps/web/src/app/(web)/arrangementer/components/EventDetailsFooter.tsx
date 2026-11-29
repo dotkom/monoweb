@@ -1,9 +1,9 @@
 import type { Event } from "@dotkomonline/rpc/event"
 import { Text, Title } from "@dotkomonline/ui"
 import { capitalizeFirstLetter } from "@dotkomonline/utils"
-import { tz } from "@date-fns/tz"
-import { format, isSameDay, isValid } from "date-fns"
-import { nb } from "date-fns/locale"
+import { isValid } from "date-fns"
+import { formatNorwegianDate, OSLO_TIME_ZONE } from "@/utils/format-date"
+import { getEventDates } from "../utils/event-date"
 
 interface EventDetailsFooterProps {
   event: Event
@@ -19,19 +19,14 @@ export function EventDetailsFooter({ event }: EventDetailsFooterProps) {
     return null
   }
 
-  const dateOptions = {
-    locale: nb,
-    in: tz("Europe/Oslo"),
-  }
-
   let timeDescription: string | null = null
 
   if (isTimeValid) {
-    const isSingleDayEvent = isSameDay(event.start, event.end, dateOptions)
-    const startLabel = capitalizeFirstLetter(format(event.start, "EEEE d. MMMM yyyy 'kl.' HH:mm", dateOptions))
-    const endFormat = isSingleDayEvent ? "HH:mm" : "EEEE d. MMMM yyyy 'kl.' HH:mm"
-    const endLabel = format(event.end, endFormat, dateOptions)
-    const timezone = format(event.start, "z", dateOptions)
+    const { start, end, isSingleDay } = getEventDates(event, OSLO_TIME_ZONE)
+    const startLabel = capitalizeFirstLetter(formatNorwegianDate(start, "EEEE d. MMMM yyyy 'kl.' HH:mm"))
+    const endFormat = isSingleDay ? "HH:mm" : "EEEE d. MMMM yyyy 'kl.' HH:mm"
+    const endLabel = formatNorwegianDate(end, endFormat)
+    const timezone = formatNorwegianDate(start, "z")
 
     timeDescription = `${startLabel} - ${endLabel} ${timezone}`
   }

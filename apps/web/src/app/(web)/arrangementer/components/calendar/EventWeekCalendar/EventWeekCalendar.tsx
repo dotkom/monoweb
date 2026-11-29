@@ -1,15 +1,17 @@
 "use client"
 
 import { useEventAllSummariesQuery } from "@/app/arrangementer/components/queries"
+import { useBrowserTimeZone } from "@/utils/use-browser-time-zone"
 import { TZDate } from "@date-fns/tz"
 import type { EventWithAttendanceSummary } from "@dotkomonline/rpc/event"
 import { cn } from "@dotkomonline/ui"
 import { IconLoader2 } from "@tabler/icons-react"
-import { endOfISOWeek, setISOWeek, setISOWeekYear, startOfISOWeek, subDays } from "date-fns"
+import { endOfISOWeek, startOfDay, subDays } from "date-fns"
 import type { FC } from "react"
 import { EventCalendarItem } from "../EventCalendarItem"
 import { eventCategories } from "../eventTypeConfig"
-import { getWeekCalendarArray } from "./getWeekCalendarArray"
+import { getEventWeekStart } from "../../../utils/event-date"
+import { getCalendarWeek } from "../getCalendarWeek"
 
 function getEventTypeGuide(events: EventWithAttendanceSummary[]) {
   const presentTypes = new Set(events.map((event) => event.event.type))
@@ -28,19 +30,16 @@ interface WeekCalendarProps {
 }
 
 export const EventWeekCalendar: FC<WeekCalendarProps> = ({ year, weekNumber }) => {
-  let weekDate = new Date()
-  weekDate = setISOWeekYear(weekDate, year)
-  weekDate = setISOWeek(weekDate, weekNumber)
+  const timeZone = useBrowserTimeZone()
+  const weekStart = getEventWeekStart(year, weekNumber, timeZone)
+  const weekEnd = endOfISOWeek(weekStart)
 
-  const weekStart = startOfISOWeek(weekDate)
-  const weekEnd = endOfISOWeek(weekDate)
-
-  const { eventDetails: futureEventWithAttendances, isLoading } = useEventAllSummariesQuery({
+  const { eventDetails, isLoading } = useEventAllSummariesQuery({
     filter: {
       byStartDate: {
         // 3 day buffer in case of long events that are in the week but start way sooner
-        min: new TZDate(subDays(weekStart, 3)),
-        max: new TZDate(weekEnd),
+        min: subDays(weekStart, 3),
+        max: weekEnd,
       },
       orderBy: "asc",
     },
@@ -49,15 +48,12 @@ export const EventWeekCalendar: FC<WeekCalendarProps> = ({ year, weekNumber }) =
     },
   })
 
-  const eventDetails = futureEventWithAttendances
-
-  const weekData = getWeekCalendarArray(year, weekNumber, eventDetails)
+  const weekData = getCalendarWeek(weekStart, eventDetails)
   const eventTypeGuideItems = getEventTypeGuide(eventDetails)
 
   const weekdays = ["Man", "Tir", "Ons", "Tor", "Fre", "Lør", "Søn"]
 
-  const nowDate = new Date()
-  nowDate.setHours(0, 0, 0, 0)
+  const nowDate = startOfDay(TZDate.tz(timeZone))
 
   return (
     <div className="relative">
@@ -91,7 +87,7 @@ export const EventWeekCalendar: FC<WeekCalendarProps> = ({ year, weekNumber }) =
         <div className="grid grid-cols-7 sm:grid-cols-[1fr_1fr_1fr_1fr_1fr_1fr_1fr] bottom-0 top-0 absolute w-full h-full">
           {weekData.dates.map((day) => (
             <div
-              key={new Date(day).toISOString()}
+              key={day.toISOString()}
               className={cn(
                 "py-1 pr-1 relative flex flex-col items-center sm:items-end border-t sm:border-t-0 border-gray-200 dark:border-stone-700",
                 weekData.dates.indexOf(day) % 7 === 0 ? "" : "pl-1 sm:border-l"
@@ -101,12 +97,12 @@ export const EventWeekCalendar: FC<WeekCalendarProps> = ({ year, weekNumber }) =
                 className={cn(
                   "text-sm w-7 h-7 leading-7 text-center",
                   "text-gray-600 dark:text-stone-400",
-                  new Date(day).getTime() === nowDate.getTime()
+                  day.getTime() === nowDate.getTime()
                     ? "font-semibold rounded-full bg-red-600 text-white dark:text-white"
                     : ""
                 )}
               >
-                {new Date(day).getDate()}
+                {day.getDate()}
               </span>
             </div>
           ))}

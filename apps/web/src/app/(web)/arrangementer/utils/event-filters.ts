@@ -92,11 +92,11 @@ export function parseEventFilters(params: URLSearchParams): EventFilters {
   })
 }
 
-export function toEventFilterQuery(filters: EventFilters): EventFilterQuery {
+export function toEventFilterQuery(filters: EventFilters, timeZone: string): EventFilterQuery {
   const bySearchTerm = filters.search || undefined
   const byType = filters.types.length > 0 ? filters.types : undefined
   const byOrganizingGroup = filters.groups.length > 0 ? filters.groups : undefined
-  const byStartDate = filters.date ? getEventDateRange(filters.date) : undefined
+  const byStartDate = filters.date ? getEventDateRange(filters.date, timeZone) : undefined
 
   return {
     bySearchTerm,
