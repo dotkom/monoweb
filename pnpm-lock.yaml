@@ -429,8 +429,8 @@ importers:
         specifier: ^3.821.0
         version: 3.1178.0
       '@dash0/sdk-web':
-        specifier: ^0.35.0
-        version: 0.35.2
+        specifier: ^0.36.0
+        version: 0.36.0
       '@date-fns/tz':
         specifier: ^1.2.0
         version: 1.5.0
@@ -1551,8 +1551,8 @@ packages:
   '@dabh/diagnostics@2.0.9':
     resolution: {integrity: sha512-R6siwR65Hm+3yfgP7o8DKhNvputQAwfoz9zTc3kyDudnomj2/BcLmD+uGQQPICjuFUp8ounPBU+jmKsocwVVAg==}
 
-  '@dash0/sdk-web@0.35.2':
-    resolution: {integrity: sha512-th1QsLsS0h8g+c4Ux0FtkbXBQBFCi6q78TrZbnfCWaignSprGK9Sc7Fp72BIn+yT4KcFdZ/KVTbmDmsq4X/gWg==}
+  '@dash0/sdk-web@0.36.0':
+    resolution: {integrity: sha512-2UrnTl+ob71HRzjFnyJWeIzXsKNWY0B54Zjg7tpUQFg3SCn6/09j+ZeyG9+2KuqochoqYmUIhsJckfQyi5KFvQ==}
     engines: {node: '>=18'}
 
   '@date-fns/tz@1.5.0':
@@ -9649,7 +9649,7 @@ snapshots:
       enabled: 2.0.0
       kuler: 2.0.0
 
-  '@dash0/sdk-web@0.35.2':
+  '@dash0/sdk-web@0.36.0':
     dependencies:
       web-vitals: 5.3.0
 
@@ -15397,7 +15397,7 @@ snapshots:
       postcss: 8.5.23
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
-      styled-jsx: 5.1.6(@babel/core@7.29.7)(react@19.2.8)
+      styled-jsx: 5.1.6(react@19.2.8)
     optionalDependencies:
       '@next/swc-darwin-arm64': 16.4.6
       '@next/swc-darwin-x64': 16.4.6
@@ -16729,6 +16729,11 @@ snapshots:
       react: 19.2.8
     optionalDependencies:
       '@babel/core': 7.29.7
+
+  styled-jsx@5.1.6(react@19.2.8):
+    dependencies:
+      client-only: 0.0.1
+      react: 19.2.8
 
   superjson@2.2.7:
     dependencies:
