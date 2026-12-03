@@ -71,7 +71,7 @@ const trpcClient = createTRPCClient<AppRouter>({
           requestInputs.push(operation.input)
           requestPaths.push(operation.path)
           expect(operation.type).toBe("subscription")
-          if (operation.path === "event.attendance.onBulkRegistrationChange") {
+          if (operation.path === "event.attendance.onBulkRegisterChange") {
             sendUpdate = (data) => observer.next({ result: { type: "data", data } })
             startConnection = () => observer.next({ result: { type: "started" } })
           }
@@ -254,7 +254,7 @@ describe("event list subscription", () => {
     })
     expect(fetchAttendance).not.toHaveBeenCalled()
     expect(previewAttendanceData?.attendees).toEqual([update.attendee])
-    expect(requestPaths).toEqual(["event.attendance.onBulkRegistrationChange"])
+    expect(requestPaths).toEqual(["event.attendance.onBulkRegisterChange"])
 
     await act(async () => {
       sendUpdate({ ...update, status: "deregistered" })
@@ -265,7 +265,7 @@ describe("event list subscription", () => {
 
   it("shares the bulk stream with a covered preview and uses its connection state for mutations", async () => {
     await renderSubscription([firstEvent], true, createMockAttendance())
-    expect(requestPaths).toEqual(["event.attendance.onBulkRegistrationChange"])
+    expect(requestPaths).toEqual(["event.attendance.onBulkRegisterChange"])
     expect(mutations.register).toHaveBeenLastCalledWith(expect.objectContaining({ isSSEConnected: false }))
 
     await act(async () => startConnection())
@@ -274,16 +274,13 @@ describe("event list subscription", () => {
     expect(requestPaths).toHaveLength(1)
 
     await renderSubscription([firstEvent], false, createMockAttendance())
-    expect(requestPaths).toEqual(["event.attendance.onBulkRegistrationChange", "event.attendance.onRegisterChange"])
+    expect(requestPaths).toEqual(["event.attendance.onBulkRegisterChange", "event.attendance.onRegisterChange"])
     expect(mutations.register).toHaveBeenLastCalledWith(expect.objectContaining({ isSSEConnected: false }))
   })
 
   it("keeps a single stream for a preview outside the subscribed list", async () => {
     await renderSubscription([secondEvent], true, createMockAttendance())
-    expect(requestPaths.sort()).toEqual([
-      "event.attendance.onBulkRegistrationChange",
-      "event.attendance.onRegisterChange",
-    ])
+    expect(requestPaths.sort()).toEqual(["event.attendance.onBulkRegisterChange", "event.attendance.onRegisterChange"])
   })
 
   it("keeps the single stream for a standalone attendance card", async () => {

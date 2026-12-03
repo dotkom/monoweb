@@ -60,7 +60,7 @@ describe("tRPC error reporting", () => {
 
     const response = await fetchRequestHandler({
       endpoint: "/api/trpc",
-      req: new Request("https://rpc.example/api/trpc/onNotificationReceived"),
+      req: new Request("https://rpc.example/api/trpc/onNewNotification"),
       router: notificationRouter,
       createContext: async () => {
         await jwtService.verify("test-token")

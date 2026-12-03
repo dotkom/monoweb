@@ -104,7 +104,7 @@ export function useEventListSubscription({ events, enabled }: UseEventListSubscr
   }
 
   const subscription = useSubscription(
-    trpcClient.event.attendance.onBulkRegistrationChange.subscriptionOptions(
+    trpcClient.event.attendance.onBulkRegisterChange.subscriptionOptions(
       {
         eventIds,
       },

@@ -125,7 +125,7 @@ describe("notification authentication", () => {
         "user.getMe",
         "notification.getMyUnreadCount",
         "notification.getMyNotifications",
-        "notification.onNotificationReceived",
+        "notification.onNewNotification",
       ])
     )
   })

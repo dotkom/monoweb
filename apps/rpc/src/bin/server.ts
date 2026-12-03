@@ -154,7 +154,7 @@ server.addHook("onRequest", async (request, reply) => {
     return
   }
 
-  if (!request.url.includes("notification.onNotificationReceived")) {
+  if (!request.url.includes("notification.onNewNotification")) {
     return
   }
 
