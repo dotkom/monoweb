@@ -379,7 +379,7 @@ const onRegisterChangeProcedure = procedureTraceErrorsOnly
     }
   })
 
-const onBulkRegisterChangeProcedure = procedureTraceErrorsOnly
+const onBulkRegistrationChangeProcedure = procedureTraceErrorsOnly
   .input(z.object({ eventIds: EventSchema.shape.id.array().min(1) }))
   .subscription(async function* ({ input, ctx, signal }) {
     const eventIds = [...new Set(input.eventIds)]
@@ -807,7 +807,7 @@ export const attendanceRouter = t.router({
   getRegistrationAvailability: getRegistrationAvailabilityProcedure,
   registerForEvent: registerForEventProcedure,
   onRegisterChange: onRegisterChangeProcedure,
-  onBulkRegisterChange: onBulkRegisterChangeProcedure,
+  onBulkRegistrationChange: onBulkRegistrationChangeProcedure,
   cancelAttendeePayment: cancelAttendeePaymentProcedure,
   waiveAttendeePayment: waiveAttendeePaymentProcedure,
   syncAttendeePayment: syncAttendeePaymentProcedure,

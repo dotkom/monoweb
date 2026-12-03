@@ -105,7 +105,7 @@ describe("single attendance registration subscription", () => {
 describe("bulk registration subscription", () => {
   it.each([null, "other-user"])("strips private attendee fields for viewer %s", async (currentUserId) => {
     const { context, eventEmitter } = createContext(currentUserId)
-    const subscription = await attendanceRouter.createCaller(context).onBulkRegisterChange({
+    const subscription = await attendanceRouter.createCaller(context).onBulkRegistrationChange({
       eventIds: ["event-one", "event-two"],
     })
     const nextUpdate = subscription.next()
@@ -143,7 +143,9 @@ describe("bulk registration subscription", () => {
 
   it("returns the full attendee only to its authenticated owner", async () => {
     const { context, eventEmitter } = createContext(attendee.userId)
-    const subscription = await attendanceRouter.createCaller(context).onBulkRegisterChange({ eventIds: ["event-one"] })
+    const subscription = await attendanceRouter
+      .createCaller(context)
+      .onBulkRegistrationChange({ eventIds: ["event-one"] })
     const nextUpdate = subscription.next()
     eventEmitter.emit("attendance:register-change", registerChange)
 
@@ -206,7 +208,7 @@ describe("bulk registration subscription", () => {
     ["user-one", true, []],
   ] as const)("checks visibility once and filters updates for viewer %s (committee: %s)", async (currentUserId, isCommitteeMember, excludedVisibilities) => {
     const { context, eventEmitter, findEventSummaries } = createContext(currentUserId, isCommitteeMember)
-    const subscription = await attendanceRouter.createCaller(context).onBulkRegisterChange({
+    const subscription = await attendanceRouter.createCaller(context).onBulkRegistrationChange({
       eventIds: ["event-one", "event-two", "event-one"],
     })
     const nextUpdate = subscription.next()
@@ -233,7 +235,9 @@ describe("bulk registration subscription", () => {
   it("removes the listener if the visibility lookup fails", async () => {
     const { context, eventEmitter, findEventSummaries } = createContext()
     findEventSummaries.mockRejectedValue(new Error("Lookup failed"))
-    const subscription = await attendanceRouter.createCaller(context).onBulkRegisterChange({ eventIds: ["event-one"] })
+    const subscription = await attendanceRouter
+      .createCaller(context)
+      .onBulkRegistrationChange({ eventIds: ["event-one"] })
 
     await expect(subscription.next()).rejects.toThrow("Lookup failed")
     expect(eventEmitter.listenerCount("attendance:register-change")).toBe(0)
@@ -244,7 +248,7 @@ describe("bulk registration subscription", () => {
     const abortController = new AbortController()
     const subscription = await attendanceRouter
       .createCaller(context, { signal: abortController.signal })
-      .onBulkRegisterChange({ eventIds: ["event-one"] })
+      .onBulkRegistrationChange({ eventIds: ["event-one"] })
     const nextUpdate = subscription.next()
     abortController.abort()
 

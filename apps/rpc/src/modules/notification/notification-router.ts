@@ -223,7 +223,10 @@ const markAllAsReadProcedure = procedure
     return await ctx.notificationService.markAllAsRead(ctx.handle, ctx.principal.subject)
   })
 
-const onNewNotificationProcedure = procedure.use(withAuthentication()).subscription(async function* ({ ctx, signal }) {
+const onNotificationReceivedProcedure = procedure.use(withAuthentication()).subscription(async function* ({
+  ctx,
+  signal,
+}) {
   yield* ctx.notificationService.subscribeToNewNotifications(ctx.principal.subject, signal)
 })
 
@@ -599,7 +602,7 @@ export const notificationRouter = t.router({
   getMyUnreadCount: getMyUnreadCountProcedure,
   markAsRead: markAsReadProcedure,
   markAllAsRead: markAllAsReadProcedure,
-  onNewNotification: onNewNotificationProcedure,
+  onNotificationReceived: onNotificationReceivedProcedure,
 
   // Management
   find: findNotificationProcedure,
