@@ -59,7 +59,7 @@ describe("RPC subscription authentication", () => {
       ],
     })
     const onData = vi.fn()
-    const subscription = client.subscription("notification.onNewNotification", undefined, { onData })
+    const subscription = client.subscription("notification.onNotificationReceived", undefined, { onData })
 
     try {
       await vi.waitFor(() => expect(onData).toHaveBeenCalledWith("notification delivered"))
