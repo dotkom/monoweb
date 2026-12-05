@@ -4,7 +4,7 @@ import { addWeeks, set } from "date-fns"
 import { z } from "zod"
 import { CompanySchema } from "../company/company"
 import { FeedbackFormSchema } from "../feedback-form/feedback-form"
-import { GroupSchema, type GroupType } from "../group/group"
+import { canContactGroup, GroupSchema, type GroupType } from "../group/group"
 import { AttendanceSchema, AttendanceSummarySchema, AttendanceViewSchema, buildAttendanceView } from "./attendance"
 import type { UserId } from "../user/user"
 
@@ -305,3 +305,10 @@ export const FeaturedPriorityWriteSchema = z.object({
   eventId: z.string(),
   priority: FeaturedPrioritySettingsSchema.nullable(),
 })
+
+export function getEventContactEmails(event: Pick<Event, "hostingGroups">): string[] {
+  const contactableOrganizers = event.hostingGroups.filter((event) => canContactGroup(event))
+  const contactableOrganizersEmails = contactableOrganizers.map((group) => group.email)
+
+  return [...new Set(contactableOrganizersEmails)]
+}

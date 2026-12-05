@@ -1,13 +1,22 @@
 import type { S3Client } from "@aws-sdk/client-s3"
 import type { PresignedPost } from "@aws-sdk/s3-presigned-post"
 import type { DBHandle } from "@dotkomonline/db"
-import { createS3PresignedPost, getCurrentUTC, slugify } from "@dotkomonline/utils"
+import {
+  createAbsoluteUserProfileUrl,
+  createS3PresignedPost,
+  formatEmailSubject,
+  getCurrentUTC,
+  slugify,
+} from "@dotkomonline/utils"
 import { areIntervalsOverlapping, compareDesc, isAfter, isEqual } from "date-fns"
 import { maxTime } from "date-fns/constants"
 import crypto from "node:crypto"
 import invariant from "tiny-invariant"
 import { FailedPreconditionError, IllegalStateError, InvalidArgumentError, NotFoundError } from "../../error"
 import type { UserId } from "../user/user"
+import type { ContactMessage } from "../email/email"
+import type { EmailService } from "../email/email-service"
+import { emails } from "../email/email-template"
 import type { UserService } from "../user/user-service"
 import {
   type Group,
@@ -31,9 +40,12 @@ import {
   GroupRoleTypeEnum,
   GroupTypeSchema,
   areGroupRolesEqual,
+  canContactGroup,
   canEndInterestGroupMembership,
+  createGroupPageUrl,
   findActiveGroupMembershipIn,
   getDefaultGroupMemberRoles,
+  getGroupDisplayName,
   isGroupMembershipActive,
 } from "./group"
 import type { GroupRepository } from "./group-repository"
@@ -107,8 +119,6 @@ export interface GroupService {
   deleteRole(handle: DBHandle, groupRoleId: GroupRoleId): Promise<void>
   getOrCreateDefaultGroupRole(handle: DBHandle, groupSlug: GroupId): Promise<GroupRole>
 
-  createFileUpload(filename: string, contentType: string, createdByUserId: UserId): Promise<PresignedPost>
-
   createInterestGroupComment(
     handle: DBHandle,
     interestGroupId: GroupId,
@@ -120,13 +130,19 @@ export interface GroupService {
     handle: DBHandle,
     commentId: InterestGroupCommentId
   ): Promise<InterestGroupComment | null>
+
+  sendContactMessage(handle: DBHandle, groupSlug: GroupId, userId: UserId, message: ContactMessage): Promise<void>
+
+  createFileUpload(filename: string, contentType: string, createdByUserId: UserId): Promise<PresignedPost>
 }
 
 export function getGroupService(
   groupRepository: GroupRepository,
   userService: UserService,
+  emailService: EmailService,
   s3Client: S3Client,
-  s3BucketName: string
+  s3BucketName: string,
+  webOrigin: string
 ): GroupService {
   return {
     async create(handle, data) {
@@ -519,19 +535,6 @@ export function getGroupService(
       })
     },
 
-    async createFileUpload(filename, contentType, createdByUserId) {
-      const uuid = crypto.randomUUID()
-      const key = `group/${Date.now()}-${uuid}-${slugify(filename)}`
-
-      return await createS3PresignedPost(s3Client, {
-        bucket: s3BucketName,
-        key,
-        maxSizeKiB: GROUP_IMAGE_MAX_SIZE_KIB,
-        contentType,
-        createdByUserId,
-      })
-    },
-
     async createInterestGroupComment(handle, interestGroupId, data, authorId) {
       const group = await this.getBySlug(handle, interestGroupId)
       if (group.type !== GroupTypeSchema.enum.INTEREST_GROUP) {
@@ -571,6 +574,53 @@ export function getGroupService(
 
     async findInterestGroupCommentById(handle, commentId) {
       return groupRepository.findInterestGroupCommentById(handle, commentId)
+    },
+
+    async sendContactMessage(handle, groupSlug, userId, message) {
+      const user = await userService.getById(handle, userId)
+
+      if (user.email === null) {
+        throw new InvalidArgumentError(`User(ID=${user.id}) does not have an email address`)
+      }
+
+      const group = await this.getBySlug(handle, groupSlug)
+
+      if (!canContactGroup(group)) {
+        throw new InvalidArgumentError(`Group(Slug=${groupSlug}) cannot be contacted`)
+      }
+
+      const recipients = [...new Set([user.email, group.email])]
+      const groupName = getGroupDisplayName(group)
+
+      await emailService.send({
+        to: recipients,
+        replyTo: recipients,
+        subject: formatEmailSubject(`Meldingen din til ${groupName} er sendt!`),
+        definition: emails.CONTACT_MESSAGE,
+        data: {
+          targetName: groupName,
+          targetUrl: new URL(createGroupPageUrl(group), webOrigin).toString(),
+          event: null,
+          firstName: user.name?.trim().split(/\s+/)[0] ?? null,
+          name: user.name,
+          profileUrl: createAbsoluteUserProfileUrl(webOrigin, user.username),
+          title: message.title,
+          body: message.body,
+        },
+      })
+    },
+
+    async createFileUpload(filename, contentType, createdByUserId) {
+      const uuid = crypto.randomUUID()
+      const key = `group/${Date.now()}-${uuid}-${slugify(filename)}`
+
+      return await createS3PresignedPost(s3Client, {
+        bucket: s3BucketName,
+        key,
+        maxSizeKiB: GROUP_IMAGE_MAX_SIZE_KIB,
+        contentType,
+        createdByUserId,
+      })
     },
   }
 }

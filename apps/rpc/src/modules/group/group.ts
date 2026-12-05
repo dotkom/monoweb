@@ -457,3 +457,20 @@ export function getHighestGroupRolePriority(roles: GroupRole[]): number {
 }
 
 export const GROUP_IMAGE_MAX_SIZE_KIB = 5 * 1024
+
+export function canContactGroup<TGroup extends Pick<Group, "type" | "email">>(
+  group: TGroup
+): group is TGroup & { email: string } {
+  switch (group.type) {
+    case "COMMITTEE":
+    case "NODE_COMMITTEE":
+    case "ASSOCIATED": {
+      return z.email().safeParse(group.email).success
+    }
+
+    case "EMAIL_ONLY":
+    case "INTEREST_GROUP": {
+      return false
+    }
+  }
+}

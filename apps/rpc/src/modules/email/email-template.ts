@@ -2,6 +2,7 @@ import * as fsp from "node:fs/promises"
 import * as path from "node:path"
 import { fileURLToPath } from "node:url"
 import { TZDate } from "@date-fns/tz"
+import { capitalizeFirstLetter } from "@dotkomonline/utils"
 import { formatDate } from "date-fns"
 import { nb } from "date-fns/locale"
 import mustache from "mustache"
@@ -27,6 +28,7 @@ export type EmailType =
   | "COMMITTEE_EMAIL_CREATED_2FA_ENFORCED"
   | "BUG_REPORT"
   | "NOTIFICATION"
+  | "CONTACT_MESSAGE"
 
 type TemplateButtons = Record<
   string,
@@ -448,6 +450,38 @@ export const emails = {
       }),
     getTemplate: async () => fsp.readFile(path.join(templates, "bug_report_form.mustache"), "utf-8"),
     getRichText: (data) => ({ body: data.body }),
+  }),
+  CONTACT_MESSAGE: createEmailTemplate({
+    type: "CONTACT_MESSAGE",
+    layout: {
+      title: "Meldingen din er sendt!",
+      preheader: "Du har sendt en melding angående {{ targetName }}.",
+      footerReason: "Du mottar denne e-posten som bekreftelse på meldingen din angående {{ targetName }}.",
+    },
+    getSchema: () =>
+      z.object({
+        targetName: z.string(),
+        targetUrl: z.url(),
+        event: z
+          .object({
+            imageUrl: EventImageUrlSchema,
+            start: z.iso.datetime().transform((start) => {
+              const formattedStart = formatDate(new TZDate(start, "Europe/Oslo"), "eeee dd. MMMM yyyy", { locale: nb })
+
+              return capitalizeFirstLetter(formattedStart)
+            }),
+          })
+          .nullish(),
+        firstName: z.string().nullable(),
+        name: z.string().nullable(),
+        profileUrl: z.url(),
+        title: z.string(),
+        body: z.string(),
+      }),
+    getTemplate: async () => fsp.readFile(path.join(templates, "contact_message.mustache"), "utf-8"),
+    getRichText: (data) => ({
+      body: data.body,
+    }),
   }),
   // biome-ignore lint/suspicious/noExplicitAny: used for type inference only
 } satisfies Record<string, EmailTemplate<any, any>>

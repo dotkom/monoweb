@@ -14,6 +14,7 @@ import {
 } from "../../permissions/group-permissions"
 import { CommitteeGroupSlug } from "../../permissions/principal"
 import { procedure, t } from "../../trpc"
+import { ContactMessageSchema } from "../email/email"
 import {
   GroupByMemberFilterSchema,
   GroupMembershipSchema,
@@ -421,6 +422,19 @@ const findManyInterestGroupCommentsProcedure = procedure
     return ctx.groupService.findManyInterestGroupComments(ctx.prisma, input)
   })
 
+const sendContactMessageProcedure = procedure
+  .input(
+    ContactMessageSchema.extend({
+      id: GroupSchema.shape.slug,
+    })
+  )
+  .use(withAuthentication())
+  .mutation(async ({ input, ctx }) => {
+    const { id, ...message } = input
+
+    await ctx.groupService.sendContactMessage(ctx.prisma, id, ctx.principal.subject, message)
+  })
+
 export const groupRouter = t.router({
   create: createGroupProcedure,
   all: allGroupsProcedure,
@@ -446,4 +460,5 @@ export const groupRouter = t.router({
   endInterestGroupMembership: endInterestGroupMembershipProcedure,
   createInterestGroupComment: createInterestGroupCommentProcedure,
   findManyInterestGroupComments: findManyInterestGroupCommentsProcedure,
+  sendContactMessage: sendContactMessageProcedure,
 })

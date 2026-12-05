@@ -21,13 +21,27 @@ import {
   FeaturedPrioritySettingsSchema,
   type ActiveFeaturedPriority,
   type FeaturedPrioritySettings,
+  getEventContactEmails,
 } from "./event"
 import { COMMITTEE_AFFILIATIONS } from "../authorization-service"
 import type { CompanyId } from "../company/company"
 import type { GroupId } from "../group/group"
 import type { UserId } from "../user/user"
-import { createS3PresignedPost, getCurrentUTC, slugify } from "@dotkomonline/utils"
+import type { ContactMessage } from "../email/email"
+import type { EmailService } from "../email/email-service"
+import { emails } from "../email/email-template"
+import type { UserService } from "../user/user-service"
+import {
+  createAbsoluteEventPageUrl,
+  createAbsoluteUserProfileUrl,
+  createS3PresignedPost,
+  formatEmailSubject,
+  getCurrentUTC,
+  slugify,
+} from "@dotkomonline/utils"
 import { FailedPreconditionError, InvalidArgumentError, NotFoundError } from "../../error"
+import { canViewEvent } from "../../permissions/event-permissions"
+import type { AffiliatedPrincipalWithSubject } from "../../permissions/principal"
 import type { Pageable } from "@dotkomonline/utils"
 import type { EventRepository } from "./event-repository"
 
@@ -98,13 +112,23 @@ export interface EventService {
     updatedByUserId: UserId
   ): Promise<void>
 
+  sendContactMessage(
+    handle: DBHandle,
+    eventId: EventId,
+    principal: AffiliatedPrincipalWithSubject,
+    message: ContactMessage
+  ): Promise<void>
+
   createFileUpload(filename: string, contentType: string, createdByUserId: UserId): Promise<PresignedPost>
 }
 
 export function getEventService(
   eventRepository: EventRepository,
+  userService: UserService,
+  emailService: EmailService,
   s3Client: S3Client,
-  s3BucketName: string
+  s3BucketName: string,
+  webOrigin: string
 ): EventService {
   const _logger = getLogger("EventService")
 
@@ -307,6 +331,48 @@ export function getEventService(
       }
 
       await eventRepository.createFeaturedPriority(handle, eventId, { expiresAt }, updatedByUserId)
+    },
+
+    async sendContactMessage(handle, eventId, principal, message) {
+      const user = await userService.getById(handle, principal.subject)
+
+      if (user.email === null) {
+        throw new InvalidArgumentError(`User(ID=${user.id}) does not have an email address`)
+      }
+
+      const event = await this.getEventById(handle, eventId)
+
+      if (event.status !== "PUBLIC" || !canViewEvent(principal, event.visibility)) {
+        throw new NotFoundError(`Event(ID=${eventId}) not found`)
+      }
+
+      const recipients = getEventContactEmails(event)
+
+      if (recipients.length === 0) {
+        throw new InvalidArgumentError(`Event(ID=${eventId}) has no contact email addresses`)
+      }
+
+      const senderAndRecipients = [...new Set([user.email, ...recipients])]
+
+      await emailService.send({
+        to: senderAndRecipients,
+        replyTo: senderAndRecipients,
+        subject: formatEmailSubject(`Meldingen din angående ${event.title} er sendt!`),
+        definition: emails.CONTACT_MESSAGE,
+        data: {
+          targetName: event.title,
+          targetUrl: createAbsoluteEventPageUrl(webOrigin, event.id, event.title),
+          event: {
+            imageUrl: event.imageUrl,
+            start: event.start.toISOString(),
+          },
+          firstName: user.name?.trim().split(/\s+/)[0] ?? null,
+          name: user.name,
+          profileUrl: createAbsoluteUserProfileUrl(webOrigin, user.username),
+          title: message.title,
+          body: message.body,
+        },
+      })
     },
 
     async createFileUpload(filename, contentType, createdByUserId) {

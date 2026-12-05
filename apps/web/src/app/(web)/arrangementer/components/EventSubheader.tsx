@@ -1,8 +1,9 @@
 import { Link } from "@/components/link"
 import { env } from "@/env"
-import type { Event } from "@dotkomonline/rpc/event"
+import { ContactDialog } from "@/components/molecules/ContactDialog"
+import { getEventContactEmails, type Event } from "@dotkomonline/rpc/event"
 import { Button } from "@dotkomonline/ui"
-import { IconEditFilled } from "@tabler/icons-react"
+import { IconEditFilled, IconMail } from "@tabler/icons-react"
 import { EventCalendarButton } from "./EventCalendarButton"
 import { OrganizerList } from "./OrganizerList"
 
@@ -20,8 +21,21 @@ export function EventSubheader({ event, isCalendarButtonVisible, showAdminLink }
     <div className="flex min-w-0 flex-wrap items-center gap-4">
       <OrganizerList organizers={organizers} />
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         {isCalendarButtonVisible && <EventCalendarButton event={event} />}
+
+        {event.status === "PUBLIC" && getEventContactEmails(event).length > 0 && (
+          <ContactDialog
+            target={{ type: "event", id: event.id }}
+            title="Kontakt arrangørene"
+            description={`Send en melding angående ${event.title}. Du vil få en kopi på e-post.`}
+          >
+            <Button variant="secondary" className="rounded-full bg-transparent text-base pl-2.5" type="button">
+              <IconMail aria-hidden className="size-5" />
+              Kontakt
+            </Button>
+          </ContactDialog>
+        )}
 
         {showAdminLink && (
           <Button
