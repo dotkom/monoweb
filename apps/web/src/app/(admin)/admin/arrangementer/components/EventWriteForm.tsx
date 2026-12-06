@@ -2,15 +2,15 @@
 
 import { useGroupAllQuery } from "@admin/grupper/queries"
 import { useContestFindManyQuery } from "@admin/konkurranser/queries"
-import { CompanySelectField } from "@admin/components/forms/CompanySelectField"
-import { DateTimePickerField } from "@admin/components/forms/DateTimePickerField"
-import { Form } from "@admin/components/forms/Form"
-import { ImageUploadModalField } from "@admin/components/forms/ImageUploadModalField"
-import { MultiSelectField } from "@admin/components/forms/MultiSelectField"
-import { RichTextField } from "@admin/components/forms/RichTextField"
-import { SelectField } from "@admin/components/forms/SelectField"
-import { TextField } from "@admin/components/forms/TextField"
-import { useMentionSearch } from "@admin/components/forms/use-mention-search"
+import { useMentionSearch } from "@admin/lib/use-mention-search"
+import { CompanySelectField } from "@/components/forms/CompanySelectField"
+import { DateTimePickerField } from "@/components/forms/DateTimePickerField"
+import { Form } from "@/components/forms/Form"
+import { ImageUploadModalField } from "@/components/forms/ImageUploadModalField"
+import { MultiSelectField } from "@/components/forms/MultiSelectField"
+import { RichTextField } from "@/components/forms/RichTextField"
+import { SelectField } from "@/components/forms/SelectField"
+import { TextField } from "@/components/forms/TextField"
 import {
   EVENT_IMAGE_MAX_SIZE_KIB,
   type EventStatus,

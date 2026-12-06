@@ -1,21 +1,21 @@
 "use client"
 
 import { useAuthorization } from "@admin/auth/authorization-context"
-import { RichTextField } from "@admin/components/forms/RichTextField"
-import { TextField } from "@admin/components/forms/TextField"
-import { TextareaField } from "@admin/components/forms/TextareaField"
-import { canManageNotification } from "@dotkomonline/rpc/notification-permissions"
 import {
   getNotificationLinkTypeLabel,
   NotificationMessageSchema,
-  type NotificationMessage,
   type NotificationManagement,
+  type NotificationMessage,
 } from "@dotkomonline/rpc/notification"
+import { canManageNotification } from "@dotkomonline/rpc/notification-permissions"
 import { Button, cn, Text } from "@dotkomonline/ui"
 import { formatEmailSubject } from "@dotkomonline/utils"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useEffect } from "react"
 import { useForm, useWatch } from "react-hook-form"
+import { RichTextField } from "@/components/forms/RichTextField"
+import { TextField } from "@/components/forms/TextField"
+import { TextareaField } from "@/components/forms/TextareaField"
 import type { z } from "zod"
 import { useEditNotificationMutation } from "../mutations"
 

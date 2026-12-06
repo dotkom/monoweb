@@ -1,9 +1,4 @@
 import { useOfflineFileUploadMutation, useOfflineImageUploadMutation } from "@admin/offline/mutations"
-import { DateTimePickerField } from "@admin/components/forms/DateTimePickerField"
-import { FileField } from "@admin/components/forms/FileField"
-import { Form } from "@admin/components/forms/Form"
-import { ImageUploadModalField } from "@admin/components/forms/ImageUploadModalField"
-import { TextField } from "@admin/components/forms/TextField"
 import {
   OFFLINE_FILE_MAX_SIZE_KIB,
   OFFLINE_FILE_WARN_SIZE_KIB,
@@ -15,6 +10,11 @@ import { Button } from "@dotkomonline/ui/components/button"
 import { getCurrentUTC } from "@dotkomonline/utils"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
+import { DateTimePickerField } from "@/components/forms/DateTimePickerField"
+import { FileField } from "@/components/forms/FileField"
+import { Form } from "@/components/forms/Form"
+import { ImageUploadModalField } from "@/components/forms/ImageUploadModalField"
+import { TextField } from "@/components/forms/TextField"
 
 const OFFLINE_WRITE_FORM_DEFAULT_VALUES: Partial<OfflineWrite> = {
   publishedAt: getCurrentUTC(),

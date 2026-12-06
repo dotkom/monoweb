@@ -1,13 +1,13 @@
 "use client"
 
-import { Form } from "@admin/components/forms/Form"
-import { SelectField } from "@admin/components/forms/SelectField"
-import { TextField } from "@admin/components/forms/TextField"
 import { getGroupRoleTypeName, GroupRoleTypeEnum, GroupRoleWriteSchema } from "@dotkomonline/rpc/group"
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from "@dotkomonline/ui"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, type UseFormReturn } from "react-hook-form"
-import { CheckboxField } from "src/app/(admin)/admin/components/forms/CheckboxField"
+import { CheckboxField } from "@/components/forms/CheckboxField"
+import { Form } from "@/components/forms/Form"
+import { SelectField } from "@/components/forms/SelectField"
+import { TextField } from "@/components/forms/TextField"
 import type z from "zod"
 
 const FormSchema = GroupRoleWriteSchema.omit({

@@ -1,12 +1,7 @@
 "use client"
 
 import { useAuthorization } from "@admin/auth/authorization-context"
-import { Form } from "@admin/components/forms/Form"
-import { ImageUploadModalField } from "@admin/components/forms/ImageUploadModalField"
-import { SelectField } from "@admin/components/forms/SelectField"
-import { TextField } from "@admin/components/forms/TextField"
-import { TextareaField } from "@admin/components/forms/TextareaField"
-import { canEditUserNameAndEmail } from "@dotkomonline/rpc/user-permissions"
+import type { UserId } from "@dotkomonline/rpc/user"
 import {
   GenderSchema,
   USER_IMAGE_MAX_SIZE_KIB,
@@ -14,12 +9,17 @@ import {
   getGenderName,
   type UserWrite,
 } from "@dotkomonline/rpc/user"
+import { canEditUserNameAndEmail } from "@dotkomonline/rpc/user-permissions"
 import { Button } from "@dotkomonline/ui"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, type UseFormReturn } from "react-hook-form"
+import { Form } from "@/components/forms/Form"
+import { ImageUploadModalField } from "@/components/forms/ImageUploadModalField"
+import { SelectField } from "@/components/forms/SelectField"
+import { TextField } from "@/components/forms/TextField"
+import { TextareaField } from "@/components/forms/TextareaField"
 import type { z } from "zod"
 import { useUserFileUploadMutation } from "../../mutations"
-import type { UserId } from "@dotkomonline/rpc/user"
 
 type FormInput = z.input<typeof UserWriteSchema>
 type FormResult = z.output<typeof UserWriteSchema>

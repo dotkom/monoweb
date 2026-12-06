@@ -1,15 +1,12 @@
 "use client"
 
 import { useDeadlineTick } from "@/utils/use-deadline-tick"
-import { CheckboxField } from "@admin/components/forms/CheckboxField"
-import { Form } from "@admin/components/forms/Form"
-import { SegmentedControlField } from "@admin/components/forms/SegmentedControlField"
 import { useIsMobile } from "@admin/hooks/use-is-mobile"
 import { notifyFail } from "@admin/lib/notifications"
 import {
   type Attendance,
-  type AttendanceView,
   type AttendancePool,
+  type AttendanceView,
   type AttendeeSummary,
   getAttendablePool,
   getQueuedAttendeeCount,
@@ -18,13 +15,13 @@ import {
 import type { Event, EventId } from "@dotkomonline/rpc/event"
 import type { User, UserId } from "@dotkomonline/rpc/user"
 import {
-  DialogBody,
-  DialogHeader,
+  Button,
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
+  DialogHeader,
   DialogTitle,
-  Button,
   Text,
 } from "@dotkomonline/ui"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -32,6 +29,9 @@ import { IconAlertTriangle, IconX } from "@tabler/icons-react"
 import { isAfter } from "date-fns"
 import { useEffect } from "react"
 import { type Control, useForm, type UseFormGetValues, type UseFormSetValue, useWatch } from "react-hook-form"
+import { CheckboxField } from "@/components/forms/CheckboxField"
+import { Form } from "@/components/forms/Form"
+import { SegmentedControlField } from "@/components/forms/SegmentedControlField"
 import { z } from "zod"
 import { useUserQuery } from "../../../../brukere/queries"
 import { useAdminForEventMutation as useAdminRegisterForEventMutation } from "../../../mutations"

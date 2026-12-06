@@ -1,14 +1,23 @@
 "use client"
 
-import { useEventAllQuery, useEventWithAttendancesGetQuery } from "@admin/arrangementer/queries"
-import type { Event, EventFilterQuery, EventId } from "@dotkomonline/rpc/event"
+import { useTRPC } from "@/utils/trpc/client"
+import {
+  EventStatusSchema,
+  type Event,
+  type EventFilterQuery,
+  type EventId,
+  type EventStatus,
+} from "@dotkomonline/rpc/event"
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@dotkomonline/ui"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 
 export type EventSelectOption = {
   label: string
   value: EventId
 }
+
+const DEFAULT_EVENT_SELECT_STATUSES: EventStatus[] = [EventStatusSchema.enum.PUBLIC, EventStatusSchema.enum.DRAFT]
 
 export type EventSelectInputProps = {
   id?: string
@@ -21,6 +30,7 @@ export type EventSelectInputProps = {
   excludeChildEvents?: boolean
   excludeEventIds?: EventId[]
   filters?: EventFilterQuery
+  byStatus?: EventStatus[]
   isEventSelectable?: (event: Event) => boolean
 }
 
@@ -35,8 +45,10 @@ export function EventSelectInput({
   excludeChildEvents = false,
   excludeEventIds,
   filters,
+  byStatus = DEFAULT_EVENT_SELECT_STATUSES,
   isEventSelectable,
 }: EventSelectInputProps) {
+  const trpc = useTRPC()
   const [searchQuery, setSearchQuery] = useState("")
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("")
   const [open, setOpen] = useState(false)
@@ -51,19 +63,26 @@ export function EventSelectInput({
     }
   }, [searchQuery])
 
-  const { events, isFetching } = useEventAllQuery({
-    filter: {
-      bySearchTerm: debouncedSearchQuery,
-      excludingChildEvents: excludeChildEvents,
-      ...filters,
-    },
-    shouldKeepPreviousData: true,
+  const { data, isFetching } = useQuery({
+    ...trpc.event.all.queryOptions({
+      filter: {
+        excludingVisibility: [],
+        ...filters,
+        bySearchTerm: debouncedSearchQuery,
+        excludingChildEvents: excludeChildEvents,
+        byStatus,
+      },
+    }),
+    placeholderData: keepPreviousData,
   })
 
+  const events = useMemo(() => data?.items ?? [], [data])
+
   const selectedEventId = value.length > 0 ? value : null
-  const { data: selectedEvent, isLoading: isSelectedEventLoading } = useEventWithAttendancesGetQuery(
-    selectedEventId ?? "",
-    Boolean(selectedEventId)
+  const { data: selectedEvent, isLoading: isSelectedEventLoading } = useQuery(
+    trpc.event.get.queryOptions(selectedEventId ?? "", {
+      enabled: Boolean(selectedEventId),
+    })
   )
 
   const options = useMemo(() => {

@@ -1,13 +1,13 @@
 import { useGroupAllQuery } from "@admin/grupper/queries"
-import { Form } from "@admin/components/forms/Form"
-import { MultiSelectField } from "@admin/components/forms/MultiSelectField"
-import { SelectField } from "@admin/components/forms/SelectField"
-import { TextField } from "@admin/components/forms/TextField"
 import { getGroupDisplayName, GroupSchema } from "@dotkomonline/rpc/group"
 import { DEFAULT_MARK_DURATION } from "@dotkomonline/rpc/mark"
 import { Button } from "@dotkomonline/ui"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
+import { Form } from "@/components/forms/Form"
+import { MultiSelectField } from "@/components/forms/MultiSelectField"
+import { SelectField } from "@/components/forms/SelectField"
+import { TextField } from "@/components/forms/TextField"
 import z from "zod"
 
 interface MarkWriteFormProps {

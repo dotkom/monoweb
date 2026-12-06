@@ -1,14 +1,14 @@
 "use client"
 
 import { useCompanyFileUploadMutation } from "@admin/bedrifter/mutations"
-import { Form } from "@admin/components/forms/Form"
-import { ImageUploadModalField } from "@admin/components/forms/ImageUploadModalField"
-import { RichTextField } from "@admin/components/forms/RichTextField"
-import { TextField } from "@admin/components/forms/TextField"
 import { COMPANY_IMAGE_MAX_SIZE_KIB, CompanyWriteSchema, type CompanyWrite } from "@dotkomonline/rpc/company"
 import { Button } from "@dotkomonline/ui"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
+import { Form } from "@/components/forms/Form"
+import { ImageUploadModalField } from "@/components/forms/ImageUploadModalField"
+import { RichTextField } from "@/components/forms/RichTextField"
+import { TextField } from "@/components/forms/TextField"
 
 const COMPANY_WRITE_FORM_DEFAULT_VALUES: Partial<CompanyWrite> = {
   imageUrl: null,

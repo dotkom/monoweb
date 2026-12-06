@@ -1,8 +1,8 @@
-import { Form } from "@admin/components/forms/Form"
-import { SearchField } from "@admin/components/forms/SearchField"
 import type { NotificationRecipientFilterQuery } from "@dotkomonline/rpc/notification"
 import { useEffect } from "react"
 import { useForm, useWatch } from "react-hook-form"
+import { Form } from "@/components/forms/Form"
+import { SearchField } from "@/components/forms/SearchField"
 import { useDebounce } from "use-debounce"
 
 interface Props {

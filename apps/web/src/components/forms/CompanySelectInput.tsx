@@ -1,6 +1,6 @@
 "use client"
 
-import { useCompaniesByIdsQuery, useCompanyAllInfiniteQuery } from "@admin/bedrifter/queries"
+import { useTRPC } from "@/utils/trpc/client"
 import type { Company, CompanyId } from "@dotkomonline/rpc/company"
 import {
   Combobox,
@@ -15,7 +15,8 @@ import {
   ComboboxValue,
   useComboboxAnchor,
 } from "@dotkomonline/ui"
-import { useEffect, useState } from "react"
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query"
+import { useEffect, useMemo, useState } from "react"
 
 export type CompanySelectOption = {
   label: string
@@ -53,6 +54,7 @@ export function CompanySelectInput(props: CompanySelectInputProps) {
   const { id, placeholder, disabled, required, invalid, excludeCompanyIds } = props
   const multiple = props.multiple === true
   const selectedIds = multiple ? props.value : props.value.length > 0 ? [props.value] : []
+  const trpc = useTRPC()
 
   const [searchQuery, setSearchQuery] = useState("")
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("")
@@ -69,19 +71,29 @@ export function CompanySelectInput(props: CompanySelectInputProps) {
     }
   }, [searchQuery])
 
-  const { companies, isFetching } = useCompanyAllInfiniteQuery({
-    filter: {
-      bySearchTerm: debouncedSearchQuery,
-    },
-    shouldKeepPreviousData: true,
+  const { data: companiesData, isFetching } = useInfiniteQuery({
+    ...trpc.company.findMany.infiniteQueryOptions({
+      filter: {
+        bySearchTerm: debouncedSearchQuery,
+      },
+    }),
+    select: (data) => data.pages.flatMap((page) => page.items),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
   })
+
+  const companies = useMemo(() => companiesData ?? [], [companiesData])
 
   const newFetchIsPending = isFetching || searchQuery !== debouncedSearchQuery
 
-  const { companies: selectedCompanies, isLoading: isSelectedCompaniesLoading } = useCompaniesByIdsQuery(
-    selectedIds,
-    selectedIds.length > 0
-  )
+  const { data: selectedCompaniesData, isLoading: isSelectedCompaniesLoading } = useQuery({
+    ...trpc.company.findMany.queryOptions({ filter: { byIds: selectedIds }, take: selectedIds.length }),
+    select: (data) => data.items,
+    placeholderData: keepPreviousData,
+    enabled: selectedIds.length > 0,
+  })
+
+  const selectedCompanies = useMemo(() => selectedCompaniesData ?? [], [selectedCompaniesData])
 
   const options = companies.filter((company) => !excludeCompanyIds?.includes(company.id)).map(toOption)
 

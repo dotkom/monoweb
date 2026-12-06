@@ -1,12 +1,12 @@
 "use client"
 
-import { DateTimePickerField } from "@admin/components/forms/DateTimePickerField"
-import { Form } from "@admin/components/forms/Form"
 import { AttendanceWriteSchema } from "@dotkomonline/rpc/attendance"
 import { Button, Text } from "@dotkomonline/ui"
 import { capitalizeFirstLetter } from "@dotkomonline/utils"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, useWatch, type Control } from "react-hook-form"
+import { DateTimePickerField } from "@/components/forms/DateTimePickerField"
+import { Form } from "@/components/forms/Form"
 import type { z } from "zod"
 import { formatEventScheduleDate, formatRegistrationDuration, formatRelativeToEventStart } from "./attendance-dates"
 

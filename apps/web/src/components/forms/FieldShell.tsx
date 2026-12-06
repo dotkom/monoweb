@@ -2,7 +2,7 @@
 
 import { cn, Field, FieldContent, FieldDescription, FieldError, FieldLabel } from "@dotkomonline/ui"
 import type { ReactNode } from "react"
-import { RequiredMark } from "../RequiredMark"
+import { RequiredMark } from "./RequiredMark"
 
 type FieldShellProps = {
   id: string
