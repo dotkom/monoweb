@@ -1,4 +1,5 @@
 import { init } from "@dash0/sdk-web"
+import * as Sentry from "@sentry/nextjs"
 import "core-js/stable"
 
 const endpointUrl = process.env.NEXT_PUBLIC_DASH0_ENDPOINT
@@ -17,6 +18,7 @@ if (
   rpcHost !== undefined &&
   rpcHost !== ""
 ) {
+  console.log("Initializing Dash0 for client-side Next.js...")
   init({
     serviceName: "monoweb-web",
     environment,
@@ -28,3 +30,25 @@ if (
     propagators: [{ type: "traceparent", match: [new RegExp(rpcHost)] }],
   })
 }
+
+if (process.env.NEXT_PUBLIC_SENTRY_DSN !== undefined) {
+  console.info("Initializing Sentry for client-side Next.js...")
+  Sentry.init({
+    dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+    // SENTRY_RELEASE and DOPPLER_ENVIRONMENT are embedded into the Dockerfile
+    release: process.env.NEXT_PUBLIC_SENTRY_RELEASE,
+    environment: process.env.NEXT_PUBLIC_DOPPLER_ENVIRONMENT,
+    tracesSampleRate: 1,
+    sendDefaultPii: false,
+    debug: false,
+    skipOpenTelemetrySetup: true,
+    integrations: [
+      Sentry.thirdPartyErrorFilterIntegration({
+        filterKeys: ["monoweb-web"],
+        behaviour: "drop-error-if-exclusively-contains-third-party-frames",
+      }),
+    ],
+  })
+}
+
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart
