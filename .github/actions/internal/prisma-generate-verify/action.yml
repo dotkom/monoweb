@@ -1,36 +1,15 @@
-# Verifies Prisma generate for one package (monoweb or grades) against a job-level PostgreSQL service container and
+# Verifies Prisma generate for @dotkomonline/db against a job-level PostgreSQL service container and
 # fails if committed generated artifacts are out of date.
 
 name: Verify Prisma generate
-description: Migrate and generate Prisma artifacts for monoweb or grades, then assert generated output matches git.
-inputs:
-  package:
-    description: Which Prisma package to verify; `monoweb` (@dotkomonline/db) or `grades` (@dotkomonline/grades-db)
-    required: true
+description: Migrate and generate Prisma artifacts for @dotkomonline/db, then assert generated output matches git.
 runs:
   using: composite
   steps:
     - name: Configure Prisma verify environment
       shell: bash
-      env:
-        PACKAGE: ${{ inputs.package }}
       run: |
-        case "$PACKAGE" in
-          monoweb)
-            echo "DATABASE_URL=postgresql://ow:owpassword123@localhost:5432/ow" >> "$GITHUB_ENV"
-            echo "PNPM_FILTER=@dotkomonline/db" >> "$GITHUB_ENV"
-            echo "GENERATED_PATH=packages/db/generated" >> "$GITHUB_ENV"
-            ;;
-          grades)
-            echo "DATABASE_URL=postgresql://grades:gradespassword123@localhost:5432/grades" >> "$GITHUB_ENV"
-            echo "PNPM_FILTER=@dotkomonline/grades-db" >> "$GITHUB_ENV"
-            echo "GENERATED_PATH=packages/grades-db/generated" >> "$GITHUB_ENV"
-            ;;
-          *)
-            echo "Unknown package: $PACKAGE (expected monoweb or grades)" >&2
-            exit 1
-            ;;
-        esac
+        echo "DATABASE_URL=postgresql://ow:owpassword123@localhost:5432/ow" >> "$GITHUB_ENV"
 
     - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
       with:
@@ -47,12 +26,12 @@ runs:
 
     - name: Apply database migrations
       shell: bash
-      run: pnpm -F "$PNPM_FILTER" prisma migrate deploy
+      run: pnpm -F @dotkomonline/db prisma migrate deploy
 
     - name: Generate Prisma client and TypedSQL
       shell: bash
-      run: pnpm -F "$PNPM_FILTER" generate
+      run: pnpm -F @dotkomonline/db generate
 
     - name: Fail if generated Prisma artifacts are out of date
       shell: bash
-      run: git diff --exit-code "$GENERATED_PATH"
+      run: git diff --exit-code packages/db/generated
