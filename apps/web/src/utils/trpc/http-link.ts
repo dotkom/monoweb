@@ -1,11 +1,12 @@
 import type { AppRouter } from "@dotkomonline/rpc"
-import { HTTP_REQUEST_SOURCE_HEADER, RpcRequestSource } from "@dotkomonline/utils"
+import { HTTP_REQUEST_SOURCE_HEADER, type RpcRequestSourceValue } from "@dotkomonline/utils"
 import { type TRPCLink, httpBatchLink, httpSubscriptionLink } from "@trpc/client"
 import { EventSource } from "eventsource"
 import superjson from "superjson"
 
-type RpcHttpLinkOptions = {
+export type RpcHttpLinkOptions = {
   url: string
+  source: RpcRequestSourceValue
   getAccessToken: () => Promise<string | undefined>
   onAccessTokenError: (error: unknown) => void
 }
@@ -13,7 +14,7 @@ type RpcHttpLinkOptions = {
 async function getRpcHeaders(options: RpcHttpLinkOptions, requestHeaders?: Record<string, string>) {
   const headers: Record<string, string> = {
     ...requestHeaders,
-    [HTTP_REQUEST_SOURCE_HEADER]: RpcRequestSource.Web,
+    [HTTP_REQUEST_SOURCE_HEADER]: options.source,
   }
 
   try {

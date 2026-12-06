@@ -1,9 +1,8 @@
 "use client"
 
 import { env } from "@/env"
-import { getAccessToken } from "@auth0/nextjs-auth0"
 import type { AppRouter } from "@dotkomonline/rpc"
-import { createClearSessionUrl, isAccessTokenFetchFailure, toAbsoluteUrl } from "@dotkomonline/utils"
+import { RpcRequestSource } from "@dotkomonline/utils"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { type CreateTRPCClientOptions, createTRPCClient, loggerLink, splitLink } from "@trpc/client"
 import { minutesToMilliseconds } from "date-fns"
@@ -16,6 +15,7 @@ import {
   useMemo,
   useState,
 } from "react"
+import { fetchSharedAccessToken, scheduleRecoveryRedirect } from "./access-token"
 import { TRPCProvider } from "./client"
 import { createRpcHttpLink, createRpcSubscriptionLink } from "./http-link"
 
@@ -29,42 +29,6 @@ export interface TRPCSSERegisterChangeConnectionStateContextType {
 
 const TRPCSSERegisterChangeConnectionStateContext =
   createContext<TRPCSSERegisterChangeConnectionStateContextType | null>(null)
-
-// This lock is to prevent the redirect from being triggered multiple times. Next.js usually sends tons of parallel
-// requests, and we only want to redirect once.
-let recoveryRedirectScheduled = false
-
-// Deduplicate parallel client-side access token fetches into one in-flight request.
-let accessTokenRequest: Promise<string> | null = null
-
-function scheduleRecoveryRedirect(error: unknown): void {
-  if (!isAccessTokenFetchFailure(error) || recoveryRedirectScheduled) {
-    return
-  }
-
-  recoveryRedirectScheduled = true
-  window.location.assign(
-    createClearSessionUrl({
-      returnTo: toAbsoluteUrl(window.location.origin, `${window.location.pathname}${window.location.search}`),
-    })
-  )
-}
-
-async function fetchSharedAccessToken(): Promise<string | undefined> {
-  if (accessTokenRequest === null) {
-    accessTokenRequest = getAccessToken().finally(() => {
-      accessTokenRequest = null
-    })
-  }
-
-  const token = await accessTokenRequest
-
-  if (typeof token === "string" && token !== "") {
-    return token
-  }
-
-  return undefined
-}
 
 export const useTRPCSSERegisterChangeConnectionState = () => {
   const context = useContext(TRPCSSERegisterChangeConnectionStateContext)
@@ -81,6 +45,7 @@ export const QueryProvider = ({ children }: PropsWithChildren) => {
   const trpcConfig: CreateTRPCClientOptions<AppRouter> = useMemo(() => {
     const linkOptions = {
       url: `${env.NEXT_PUBLIC_RPC_HOST}/api/trpc`,
+      source: RpcRequestSource.Web,
       getAccessToken: fetchSharedAccessToken,
       onAccessTokenError: scheduleRecoveryRedirect,
     }

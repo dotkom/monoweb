@@ -1,4 +1,4 @@
-import { useTRPC } from "@admin/lib/trpc-client"
+import { useTRPC } from "@/utils/trpc/client"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 
