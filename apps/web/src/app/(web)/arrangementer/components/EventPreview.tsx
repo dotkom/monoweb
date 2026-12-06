@@ -18,11 +18,12 @@ import {
   Title,
   cn,
 } from "@dotkomonline/ui"
-import { createAbsoluteEventPageUrl, createEventPageUrl } from "@dotkomonline/utils"
+import { createAbsoluteEventPageUrl, createEventPageUrl, createEventSlug } from "@dotkomonline/utils"
 import { IconCheck, IconChevronsRight, IconCopy, IconMaximize } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
-import { type PropsWithChildren, useCallback, useEffect, useRef, useState } from "react"
+import { useSearchParams } from "next/navigation"
+import { type PropsWithChildren, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { AttendanceCard } from "./AttendanceCard/AttendanceCard"
 import { EventDescription } from "./EventDescription"
 import { EventDetailsFooter } from "./EventDetailsFooter"
@@ -33,6 +34,39 @@ import { TimeBox } from "./TimeLocationBox/TimeBox"
 import { EventTurnstileProvider } from "./EventTurnstileProvider"
 import type { EventListSubscription } from "../hooks/useEventListSubscription"
 
+const eventPreviewSearchKeys = ["event", "id"] as const
+
+// Filter changes scroll the list back under the sticky toolbar. The preview params are not a filter change.
+export function eventListScrollKey(search: string) {
+  const params = new URLSearchParams(search)
+
+  for (const key of eventPreviewSearchKeys) {
+    params.delete(key)
+  }
+
+  return params.toString()
+}
+
+function writeEventPreviewSearch(event: PreviewEvent) {
+  const url = new URL(window.location.href)
+  const slug = event.title !== "" ? createEventSlug(event.title) : "arrangement"
+
+  url.searchParams.set("event", slug)
+  url.searchParams.set("id", event.id)
+
+  window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`)
+}
+
+function removeEventPreviewSearch() {
+  const url = new URL(window.location.href)
+
+  for (const key of eventPreviewSearchKeys) {
+    url.searchParams.delete(key)
+  }
+
+  window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`)
+}
+
 export function EventPreview({
   children,
   className,
@@ -41,44 +75,69 @@ export function EventPreview({
   className?: string
   listSubscription?: EventListSubscription | null
 }>) {
-  const [selectedEvent, setSelectedEvent] = useState<PreviewEvent | null>(null)
-  const [open, setOpen] = useState(false)
+  const searchParams = useSearchParams()
+  const selectedEventId = searchParams.get("id")
+  const [displayedEvent, setDisplayedEvent] = useState<PreviewEvent | null>(null)
+  const [isPreviewClosing, setIsPreviewClosing] = useState(false)
+  const [isDesktop, setIsDesktop] = useState(false)
 
   const { icon, copy } = useCopyToClipboard()
 
   const triggerRef = useRef<HTMLAnchorElement | null>(null)
   const drawerRef = useRef<HTMLDivElement | null>(null)
 
+  const isPreviewOpen =
+    isDesktop &&
+    isPreviewClosing === false &&
+    displayedEvent !== null &&
+    selectedEventId !== null &&
+    displayedEvent.id === selectedEventId
+
+  const showFetchedPreview = useCallback((event: PreviewEvent) => {
+    setDisplayedEvent(event)
+    setIsPreviewClosing(false)
+  }, [])
+
   const openPreview = useCallback((event: PreviewEvent, trigger: HTMLAnchorElement) => {
     if (trigger.closest('[data-slot="drawer-content"]') === null) {
       triggerRef.current = trigger
     }
 
-    setSelectedEvent(event)
-    setOpen(true)
+    writeEventPreviewSearch(event)
+    setDisplayedEvent(event)
+    setIsPreviewClosing(false)
   }, [])
 
   useEffect(() => {
-    if (open === false) {
+    if (selectedEventId === null) {
+      setIsPreviewClosing(false)
+    }
+  }, [selectedEventId])
+
+  useLayoutEffect(() => {
+    const desktop = window.matchMedia("(min-width: 768px)")
+
+    const update = () => {
+      setIsDesktop(desktop.matches)
+    }
+
+    update()
+
+    desktop.addEventListener("change", update)
+
+    return () => {
+      desktop.removeEventListener("change", update)
+    }
+  }, [])
+
+  function handlePreviewOpenChange(open: boolean) {
+    if (open) {
       return
     }
 
-    const desktop = window.matchMedia("(min-width: 768px)")
-
-    const closeOnMobile = () => {
-      if (desktop.matches === false) {
-        setOpen(false)
-      }
-    }
-
-    closeOnMobile()
-
-    desktop.addEventListener("change", closeOnMobile)
-
-    return () => {
-      desktop.removeEventListener("change", closeOnMobile)
-    }
-  }, [open])
+    setIsPreviewClosing(true)
+    removeEventPreviewSearch()
+  }
 
   function getFinalFocus() {
     const activeElement = document.activeElement
@@ -92,16 +151,38 @@ export function EventPreview({
     return triggerRef.current
   }
 
+  const needsPreviewFromUrl =
+    selectedEventId !== null && (displayedEvent === null || displayedEvent.id !== selectedEventId)
+
   return (
-    <EventTurnstileProvider backgroundEnabled={open === false}>
+    <EventTurnstileProvider backgroundEnabled={isPreviewOpen === false}>
       <EventPreviewContext.Provider value={openPreview}>
         <div className={className}>{children}</div>
-        <Drawer swipeDirection="right" open={open} onOpenChange={setOpen}>
+        {needsPreviewFromUrl && <EventPreviewFromUrl eventId={selectedEventId} onLoaded={showFetchedPreview} />}
+        <Drawer
+          swipeDirection="right"
+          open={isPreviewOpen}
+          onOpenChange={handlePreviewOpenChange}
+          onOpenChangeComplete={(open) => {
+            if (open) {
+              return
+            }
+
+            setDisplayedEvent((current) => {
+              // A newer preview can open before the previous close animation finishes.
+              if (current !== null && new URL(window.location.href).searchParams.get("id") === current.id) {
+                return current
+              }
+
+              return null
+            })
+          }}
+        >
           <DrawerContent
             ref={drawerRef}
             aria-describedby={undefined}
-            showOverlay={open}
-            style={open ? undefined : { pointerEvents: "none" }}
+            showOverlay={isPreviewOpen}
+            style={isPreviewOpen ? undefined : { pointerEvents: "none" }}
             overlayClassName="bg-black/20 dark:bg-black/50 supports-backdrop-filter:backdrop-blur-none"
             className={cn(
               "overflow-hidden border border-field-border shadow-xl text-base [--drawer-inset:1rem]",
@@ -114,7 +195,7 @@ export function EventPreview({
             finalFocus={getFinalFocus}
           >
             <DrawerHeader className="shrink-0 border-b border-field-border">
-              <DrawerTitle className="sr-only">{selectedEvent?.title ?? "Arrangement"}</DrawerTitle>
+              <DrawerTitle className="sr-only">{displayedEvent?.title ?? "Arrangement"}</DrawerTitle>
 
               <div className="flex flex-row items-center gap-5">
                 <DrawerClose render={<Button variant="ghost" size="icon" aria-label="Lukk arrangement" />}>
@@ -122,13 +203,13 @@ export function EventPreview({
                 </DrawerClose>
 
                 <div className="flex flex-row items-center gap-2">
-                  {selectedEvent !== null && (
+                  {displayedEvent !== null && (
                     <Button
                       onClick={() => {
                         const eventUrl = createAbsoluteEventPageUrl(
                           env.NEXT_PUBLIC_ORIGIN,
-                          selectedEvent.id,
-                          selectedEvent.title
+                          displayedEvent.id,
+                          displayedEvent.title
                         )
 
                         void copy(eventUrl)
@@ -139,8 +220,8 @@ export function EventPreview({
                     </Button>
                   )}
 
-                  {selectedEvent !== null && (
-                    <Button element={Link} href={createEventPageUrl(selectedEvent.id, selectedEvent.title)}>
+                  {displayedEvent !== null && (
+                    <Button element={Link} href={createEventPageUrl(displayedEvent.id, displayedEvent.title)}>
                       <IconMaximize className="size-4" />
                       Åpne arrangementsiden
                     </Button>
@@ -150,17 +231,17 @@ export function EventPreview({
             </DrawerHeader>
 
             <ScrollArea.Root
-              key={selectedEvent?.id}
+              key={displayedEvent?.id}
               data-base-ui-swipe-ignore
               className="relative min-h-0 min-w-0 flex-1 overflow-hidden"
             >
               <ScrollArea.Viewport className="absolute inset-0 overscroll-contain">
                 <ScrollArea.Content style={{ minWidth: 0 }} className="w-full max-w-full p-4">
-                  {selectedEvent !== null && (
+                  {displayedEvent !== null && (
                     <EventPreviewDetails
-                      key={selectedEvent.id}
-                      eventId={selectedEvent.id}
-                      enableTurnstile={open}
+                      key={displayedEvent.id}
+                      eventId={displayedEvent.id}
+                      enableTurnstile={isPreviewOpen}
                       listSubscription={listSubscription}
                     />
                   )}
@@ -176,6 +257,22 @@ export function EventPreview({
       </EventPreviewContext.Provider>
     </EventTurnstileProvider>
   )
+}
+
+function EventPreviewFromUrl({ eventId, onLoaded }: { eventId: string; onLoaded: (event: PreviewEvent) => void }) {
+  const trpc = useTRPC()
+  const eventQuery = useQuery(trpc.event.find.queryOptions(eventId))
+  const event = eventQuery.data?.event
+
+  useEffect(() => {
+    if (event == null || event.id !== eventId) {
+      return
+    }
+
+    onLoaded({ id: event.id, title: event.title })
+  }, [event, eventId, onLoaded])
+
+  return null
 }
 
 function EventPreviewDetails({
