@@ -35,8 +35,7 @@ jobs:
         with:
           path: |
             packages/db/tsconfig.tsbuildinfo
-            packages/grades-db/tsconfig.tsbuildinfo
-          key: tsbuildinfo-${{ hashFiles('packages/db/src/**', 'packages/db/generated/**', 'packages/grades-db/src/**', 'packages/grades-db/generated/**') }}
+          key: tsbuildinfo-${{ hashFiles('packages/db/src/**', 'packages/db/generated/**') }}
           restore-keys: tsbuildinfo-
       - run: pnpm install --frozen-lockfile
         name: Install dependencies from pnpm lockfile
@@ -96,33 +95,6 @@ jobs:
         with:
           fetch-depth: 1
       - uses: ./.github/actions/internal/prisma-generate-verify
-        with:
-          package: monoweb
-
-  verify-grades-prisma-generate:
-    name: Verify Grades Prisma generate
-    runs-on: ubuntu-24.04-arm
-    services:
-      postgres:
-        image: postgres:16-alpine@sha256:b7587f3cb74f4f4b2a4f9d67f052edbf95eb93f4fec7c5ada3792546caaf7383
-        env:
-          POSTGRES_USER: grades
-          POSTGRES_PASSWORD: gradespassword123
-          POSTGRES_DB: grades
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U grades -d grades"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
-        with:
-          fetch-depth: 1
-      - uses: ./.github/actions/internal/prisma-generate-verify
-        with:
-          package: grades
 
   build-rpc:
     name: rpc
@@ -151,38 +123,6 @@ jobs:
           sparse-checkout: '.github'
           sparse-checkout-cone-mode: true
       - uses: ./.github/actions/build-web
-        with:
-          deploy: false
-          environment: prd
-          git-hash: ${{ github.sha }}
-
-  build-grades-backend:
-    name: grades-backend
-    runs-on: ubuntu-24.04-arm
-    steps:
-      - name: Install local GitHub Actions
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
-        with:
-          fetch-depth: 1
-          sparse-checkout: '.github'
-          sparse-checkout-cone-mode: true
-      - uses: ./.github/actions/build-grades-backend
-        with:
-          deploy: false
-          environment: prd
-          git-hash: ${{ github.sha }}
-
-  build-grades-frontend:
-    name: grades-frontend
-    runs-on: ubuntu-24.04-arm
-    steps:
-      - name: Install local GitHub Actions
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
-        with:
-          fetch-depth: 1
-          sparse-checkout: '.github'
-          sparse-checkout-cone-mode: true
-      - uses: ./.github/actions/build-grades-frontend
         with:
           deploy: false
           environment: prd
