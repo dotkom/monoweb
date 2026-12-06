@@ -1,5 +1,5 @@
 import { useQueryGenericMutationNotification, useQueryNotification } from "@admin/lib/notifications"
-import { useTRPC } from "@admin/lib/trpc-client"
+import { useTRPC } from "@/utils/trpc/client"
 
 import { env } from "@admin/lib/env"
 import type { UserId } from "@dotkomonline/rpc/user"

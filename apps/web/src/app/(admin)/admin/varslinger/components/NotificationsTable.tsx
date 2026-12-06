@@ -3,7 +3,7 @@
 import { useAuthorization } from "@admin/auth/authorization-context"
 import { DateTooltip } from "@admin/components/DateTooltip"
 import { EditableRowIndicator } from "@admin/components/EditableRowIndicator"
-import { useTRPC } from "@admin/lib/trpc-client"
+import { useTRPC } from "@/utils/trpc/client"
 import { getGroupDisplayName } from "@dotkomonline/rpc/group"
 import { canManageNotification } from "@dotkomonline/rpc/notification-permissions"
 import {

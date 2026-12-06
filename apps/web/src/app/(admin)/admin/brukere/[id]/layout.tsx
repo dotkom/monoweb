@@ -8,7 +8,7 @@ import {
 } from "@admin/components/ResourceDetailLayout/ResourceDetailLayout"
 import { breadcrumbPath, useBreadcrumbLabel } from "@admin/lib/breadcrumb-context"
 import { env } from "@admin/lib/env"
-import { useTRPC } from "@admin/lib/trpc-client"
+import { useTRPC } from "@/utils/trpc/client"
 import { canAccessAuditLog } from "@dotkomonline/rpc/audit-log-permissions"
 import { findActiveMembership, getMembershipTypeName } from "@dotkomonline/rpc/user"
 import { canEditUserProfile, canManageUserMemberships } from "@dotkomonline/rpc/user-permissions"

@@ -1,7 +1,7 @@
 "use client"
 
 import { isTrpcErrorCode } from "@admin/lib/trpc-errors"
-import { useTRPC } from "@admin/lib/trpc-client"
+import { useTRPC } from "@/utils/trpc/client"
 import { useUser } from "@auth0/nextjs-auth0/client"
 import { useQuery } from "@tanstack/react-query"
 

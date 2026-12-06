@@ -1,5 +1,5 @@
 import { useAuthorization } from "@admin/auth/authorization-context"
-import { useTRPC } from "@admin/lib/trpc-client"
+import { useTRPC } from "@/utils/trpc/client"
 import { tz } from "@date-fns/tz"
 import { createGroupPageUrl, getGroupDisplayName } from "@dotkomonline/rpc/group"
 import { canListUsers } from "@dotkomonline/rpc/user-permissions"

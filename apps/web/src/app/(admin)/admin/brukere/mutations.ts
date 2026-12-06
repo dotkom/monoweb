@@ -1,6 +1,6 @@
 import { env } from "@admin/lib/env"
 import { useQueryGenericMutationNotification } from "@admin/lib/notifications"
-import { useTRPC } from "@admin/lib/trpc-client"
+import { useTRPC } from "@/utils/trpc/client"
 import { uploadFileToS3PresignedPost } from "@dotkomonline/utils"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 

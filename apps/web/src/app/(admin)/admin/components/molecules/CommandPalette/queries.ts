@@ -1,5 +1,5 @@
 import { useAuthorization } from "@admin/auth/authorization-context"
-import { useTRPC } from "@admin/lib/trpc-client"
+import { useTRPC } from "@/utils/trpc/client"
 import { canManageFadderuker } from "@dotkomonline/rpc/fadderuke-permissions"
 import { canManageOfflines } from "@dotkomonline/rpc/offline-permissions"
 import { keepPreviousData, useQueries } from "@tanstack/react-query"
