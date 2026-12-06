@@ -31,6 +31,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("next/link", () => ({ default: (props: ComponentProps<"a">) => <a {...props} /> }))
 
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}))
+
 vi.mock("@/env", () => ({ env: { NEXT_PUBLIC_ORIGIN: "https://online.test" } }))
 
 vi.mock("@/utils/use-copy-to-clipboard", () => ({ useCopyToClipboard: () => ({ icon: "copy", copy: mocks.copy }) }))
@@ -198,6 +202,7 @@ beforeEach(() => {
   mocks.query.mockImplementation(({ queryKey }: { queryKey: string[] }) =>
     queryKey[0] === "event" ? { ...eventQuery, refetch: mocks.refetch } : { data: null }
   )
+  window.history.replaceState(null, "", "/arrangementer")
   container = document.createElement("div")
   document.body.append(container)
   root = createRoot(container)
@@ -615,6 +620,35 @@ describe("desktop event preview", () => {
     const retry = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Prøv igjen")
     await act(async () => retry?.click())
     expect(mocks.refetch).toHaveBeenCalledOnce()
+  })
+
+  it("opens the drawer from the event id in the url", async () => {
+    window.history.replaceState(null, "", "/arrangementer?q=konsert&event=testevent&id=event-one")
+    await renderPreview()
+
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull()
+    expect(document.querySelector('[data-slot="drawer-title"]')?.textContent).toBe("Testevent")
+    expect(mocks.query).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ["event", "event-one"] }))
+  })
+
+  it("writes the event id to the url when the drawer opens and removes it on close", async () => {
+    window.history.replaceState(null, "", "/arrangementer?q=konsert")
+    const link = await renderPreview()
+    await act(async () => link.click())
+
+    const opened = new URLSearchParams(window.location.search)
+    expect(opened.get("id")).toBe("event-one")
+    expect(opened.get("event")).toBe("Testevent")
+    expect(opened.get("q")).toBe("konsert")
+
+    const close = document.querySelector<HTMLButtonElement>('button[aria-label="Lukk arrangement"]')
+    await act(async () => close?.click())
+
+    const closed = new URLSearchParams(window.location.search)
+    expect(closed.get("id")).toBeNull()
+    expect(closed.get("event")).toBeNull()
+    expect(closed.get("q")).toBe("konsert")
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
   })
 
   it("copies the selected event's full page URL", async () => {

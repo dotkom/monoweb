@@ -2,6 +2,7 @@
 
 import { EventListItem } from "@/components/molecules/EventListItem/EventListItem"
 import { EventPreviewContext, type PreviewEvent } from "@/components/molecules/EventListItem/EventPreviewLink"
+import type { EventWithAttendanceView } from "@dotkomonline/rpc/event"
 import { env } from "@/env"
 import { useTRPC } from "@/utils/trpc/client"
 import { useAuthenticatedUser } from "@/utils/use-authenticated-user"
@@ -18,11 +19,12 @@ import {
   Title,
   cn,
 } from "@dotkomonline/ui"
-import { createAbsoluteEventPageUrl, createEventPageUrl } from "@dotkomonline/utils"
+import { createAbsoluteEventPageUrl, createEventPageUrl, createEventSlug } from "@dotkomonline/utils"
 import { IconCheck, IconChevronsRight, IconCopy, IconMaximize } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
-import { type PropsWithChildren, useCallback, useEffect, useRef, useState } from "react"
+import { useSearchParams } from "next/navigation"
+import { type PropsWithChildren, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { AttendanceCard } from "./AttendanceCard/AttendanceCard"
 import { EventDescription } from "./EventDescription"
 import { EventDetailsFooter } from "./EventDetailsFooter"
@@ -33,52 +35,104 @@ import { TimeBox } from "./TimeLocationBox/TimeBox"
 import { EventTurnstileProvider } from "./EventTurnstileProvider"
 import type { EventListSubscription } from "../hooks/useEventListSubscription"
 
-export function EventPreview({
-  children,
-  className,
-  listSubscription = null,
-}: PropsWithChildren<{
+const eventPreviewSearchKeys = ["event", "id"] as const
+
+// Filter changes scroll the list back under the sticky toolbar. The preview params are not a filter change.
+export function eventListScrollKey(search: string) {
+  const params = new URLSearchParams(search)
+
+  for (const key of eventPreviewSearchKeys) {
+    params.delete(key)
+  }
+
+  return params.toString()
+}
+
+function writeEventPreviewSearch(event: PreviewEvent) {
+  const url = new URL(window.location.href)
+  const slug = event.title !== "" ? createEventSlug(event.title) : "arrangement"
+
+  url.searchParams.set("event", slug)
+  url.searchParams.set("id", event.id)
+
+  window.history.replaceState(null, "", url.toString())
+}
+
+function removeEventPreviewSearch() {
+  const url = new URL(window.location.href)
+
+  for (const key of eventPreviewSearchKeys) {
+    url.searchParams.delete(key)
+  }
+
+  window.history.replaceState(null, "", url.toString())
+}
+
+type EventPreviewProps = PropsWithChildren<{
+  findListEvent?: (eventId: string) => PreviewEvent | null
   className?: string
   listSubscription?: EventListSubscription | null
-}>) {
-  const [selectedEvent, setSelectedEvent] = useState<PreviewEvent | null>(null)
-  const [open, setOpen] = useState(false)
+}>
 
-  const { icon, copy } = useCopyToClipboard()
+export function EventPreview({ children, className, findListEvent, listSubscription = null }: EventPreviewProps) {
+  const searchParams = useSearchParams()
+  const selectedEventId = searchParams.get("id")
+  const [clickedEvent, setClickedEvent] = useState<PreviewEvent | null>(null)
+  const [isPreviewClosing, setIsPreviewClosing] = useState(false)
+  const [isDesktop, setIsDesktop] = useState(false)
 
   const triggerRef = useRef<HTMLAnchorElement | null>(null)
   const drawerRef = useRef<HTMLDivElement | null>(null)
+
+  const isPreviewOpen = isDesktop && !isPreviewClosing && selectedEventId !== null
+
+  // Keep the outgoing event visible until the drawer finishes closing.
+  const [displayedEventId, setDisplayedEventId] = useState(selectedEventId)
+
+  if (selectedEventId !== null && displayedEventId !== selectedEventId) {
+    setDisplayedEventId(selectedEventId)
+  }
 
   const openPreview = useCallback((event: PreviewEvent, trigger: HTMLAnchorElement) => {
     if (trigger.closest('[data-slot="drawer-content"]') === null) {
       triggerRef.current = trigger
     }
 
-    setSelectedEvent(event)
-    setOpen(true)
+    writeEventPreviewSearch(event)
+    setClickedEvent(event)
+    setIsPreviewClosing(false)
   }, [])
 
   useEffect(() => {
-    if (open === false) {
+    if (selectedEventId === null) {
+      setIsPreviewClosing(false)
+    }
+  }, [selectedEventId])
+
+  useLayoutEffect(() => {
+    const desktop = window.matchMedia("(min-width: 768px)")
+
+    const update = () => {
+      setIsDesktop(desktop.matches)
+    }
+
+    update()
+
+    desktop.addEventListener("change", update)
+
+    return () => {
+      desktop.removeEventListener("change", update)
+    }
+  }, [])
+
+  function handlePreviewOpenChange(open: boolean) {
+    if (open) {
       return
     }
 
-    const desktop = window.matchMedia("(min-width: 768px)")
-
-    const closeOnMobile = () => {
-      if (desktop.matches === false) {
-        setOpen(false)
-      }
-    }
-
-    closeOnMobile()
-
-    desktop.addEventListener("change", closeOnMobile)
-
-    return () => {
-      desktop.removeEventListener("change", closeOnMobile)
-    }
-  }, [open])
+    setIsPreviewClosing(true)
+    removeEventPreviewSearch()
+  }
 
   function getFinalFocus() {
     const activeElement = document.activeElement
@@ -92,16 +146,18 @@ export function EventPreview({
     return triggerRef.current
   }
 
+  const clickedTitle = clickedEvent?.id === displayedEventId ? clickedEvent.title : undefined
+
   return (
-    <EventTurnstileProvider backgroundEnabled={open === false}>
+    <EventTurnstileProvider backgroundEnabled={isPreviewOpen === false}>
       <EventPreviewContext.Provider value={openPreview}>
         <div className={className}>{children}</div>
-        <Drawer swipeDirection="right" open={open} onOpenChange={setOpen}>
+        <Drawer swipeDirection="right" open={isPreviewOpen} onOpenChange={handlePreviewOpenChange}>
           <DrawerContent
             ref={drawerRef}
             aria-describedby={undefined}
-            showOverlay={open}
-            style={open ? undefined : { pointerEvents: "none" }}
+            showOverlay={isPreviewOpen}
+            style={isPreviewOpen ? undefined : { pointerEvents: "none" }}
             overlayClassName="bg-black/20 dark:bg-black/50 supports-backdrop-filter:backdrop-blur-none"
             className={cn(
               "overflow-hidden border border-field-border shadow-xl text-base [--drawer-inset:1rem]",
@@ -113,64 +169,15 @@ export function EventPreview({
             )}
             finalFocus={getFinalFocus}
           >
-            <DrawerHeader className="shrink-0 border-b border-field-border">
-              <DrawerTitle className="sr-only">{selectedEvent?.title ?? "Arrangement"}</DrawerTitle>
-
-              <div className="flex flex-row items-center gap-5">
-                <DrawerClose render={<Button variant="ghost" size="icon" aria-label="Lukk arrangement" />}>
-                  <IconChevronsRight className="size-5" />
-                </DrawerClose>
-
-                <div className="flex flex-row items-center gap-2">
-                  {selectedEvent !== null && (
-                    <Button
-                      onClick={() => {
-                        const eventUrl = createAbsoluteEventPageUrl(
-                          env.NEXT_PUBLIC_ORIGIN,
-                          selectedEvent.id,
-                          selectedEvent.title
-                        )
-
-                        void copy(eventUrl)
-                      }}
-                    >
-                      {icon === "check" ? <IconCheck className="size-4" /> : <IconCopy className="size-4" />}
-                      Kopier lenke
-                    </Button>
-                  )}
-
-                  {selectedEvent !== null && (
-                    <Button element={Link} href={createEventPageUrl(selectedEvent.id, selectedEvent.title)}>
-                      <IconMaximize className="size-4" />
-                      Åpne arrangementsiden
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </DrawerHeader>
-
-            <ScrollArea.Root
-              key={selectedEvent?.id}
-              data-base-ui-swipe-ignore
-              className="relative min-h-0 min-w-0 flex-1 overflow-hidden"
-            >
-              <ScrollArea.Viewport className="absolute inset-0 overscroll-contain">
-                <ScrollArea.Content style={{ minWidth: 0 }} className="w-full max-w-full p-4">
-                  {selectedEvent !== null && (
-                    <EventPreviewDetails
-                      key={selectedEvent.id}
-                      eventId={selectedEvent.id}
-                      enableTurnstile={open}
-                      listSubscription={listSubscription}
-                    />
-                  )}
-                </ScrollArea.Content>
-              </ScrollArea.Viewport>
-
-              <ScrollArea.Scrollbar orientation="vertical" className="w-2.5 p-0.5">
-                <ScrollArea.Thumb className="w-full rounded-full bg-gray-400/30 hover:bg-gray-400 dark:bg-stone-700 dark:hover:bg-stone-500 transition-colors" />
-              </ScrollArea.Scrollbar>
-            </ScrollArea.Root>
+            {displayedEventId !== null && (
+              <EventPreviewContent
+                key={displayedEventId}
+                eventId={displayedEventId}
+                knownTitle={clickedTitle ?? findListEvent?.(displayedEventId)?.title}
+                enableTurnstile={isPreviewOpen}
+                listSubscription={listSubscription}
+              />
+            )}
           </DrawerContent>
         </Drawer>
       </EventPreviewContext.Provider>
@@ -178,19 +185,117 @@ export function EventPreview({
   )
 }
 
-function EventPreviewDetails({
+function EventPreviewContent({
   eventId,
+  knownTitle,
   enableTurnstile,
   listSubscription,
 }: {
   eventId: string
+  knownTitle?: string
+  enableTurnstile: boolean
+  listSubscription: EventListSubscription | null
+}) {
+  const trpc = useTRPC()
+  const { icon, copy } = useCopyToClipboard()
+  const eventQuery = useQuery(trpc.event.find.queryOptions(eventId))
+  const eventTitle = knownTitle ?? eventQuery.data?.event.title
+
+  const eventDetail = eventQuery.data ?? null
+
+  const getContent = () => {
+    if (eventQuery.isLoading) {
+      return <SkeletonEventHeader />
+    }
+
+    if (eventQuery.isError) {
+      return (
+        <div role="alert" className="flex flex-col items-start gap-3">
+          <Text>Kunne ikke laste arrangementet.</Text>
+          <Button variant="outline" onClick={() => void eventQuery.refetch()}>
+            Prøv igjen
+          </Button>
+        </div>
+      )
+    }
+
+    if (eventDetail === null) {
+      return <Text>Arrangementet finnes ikke eller er ikke tilgjengelig.</Text>
+    }
+
+    return (
+      <EventPreviewDetails
+        eventDetail={eventDetail}
+        enableTurnstile={enableTurnstile}
+        listSubscription={listSubscription}
+      />
+    )
+  }
+
+  const content = getContent()
+
+  return (
+    <>
+      <DrawerHeader className="shrink-0 border-b border-field-border">
+        <DrawerTitle className="sr-only">{eventTitle ?? "Arrangement"}</DrawerTitle>
+
+        <div className="flex flex-row items-center gap-5">
+          <DrawerClose render={<Button variant="ghost" size="icon" aria-label="Lukk arrangement" />}>
+            <IconChevronsRight className="size-5" />
+          </DrawerClose>
+
+          <div className="flex flex-row items-center gap-2">
+            {eventTitle !== undefined && (
+              <Button
+                onClick={() => {
+                  const eventUrl = createAbsoluteEventPageUrl(env.NEXT_PUBLIC_ORIGIN, eventId, eventTitle)
+
+                  void copy(eventUrl)
+                }}
+              >
+                {icon === "check" ? <IconCheck className="size-4" /> : <IconCopy className="size-4" />}
+                Kopier lenke
+              </Button>
+            )}
+
+            {eventTitle !== undefined && (
+              <Button element={Link} href={createEventPageUrl(eventId, eventTitle)}>
+                <IconMaximize className="size-4" />
+                Åpne arrangementsiden
+              </Button>
+            )}
+          </div>
+        </div>
+      </DrawerHeader>
+
+      <ScrollArea.Root data-base-ui-swipe-ignore className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+        <ScrollArea.Viewport className="absolute inset-0 overscroll-contain">
+          <ScrollArea.Content style={{ minWidth: 0 }} className="w-full max-w-full p-4">
+            {content}
+          </ScrollArea.Content>
+        </ScrollArea.Viewport>
+
+        <ScrollArea.Scrollbar orientation="vertical" className="w-2.5 p-0.5">
+          <ScrollArea.Thumb className="w-full rounded-full bg-gray-400/30 hover:bg-gray-400 dark:bg-stone-700 dark:hover:bg-stone-500 transition-colors" />
+        </ScrollArea.Scrollbar>
+      </ScrollArea.Root>
+    </>
+  )
+}
+
+function EventPreviewDetails({
+  eventDetail,
+  enableTurnstile,
+  listSubscription,
+}: {
+  eventDetail: EventWithAttendanceView
   enableTurnstile: boolean
   listSubscription: EventListSubscription | null
 }) {
   const trpc = useTRPC()
   const { dbUser } = useAuthenticatedUser()
-
-  const eventQuery = useQuery(trpc.event.find.queryOptions(eventId))
+  const { event, attendance } = eventDetail
+  const eventId = event.id
 
   const { data: parent = null } = useQuery(trpc.event.findParentEvent.queryOptions({ eventId }))
 
@@ -203,29 +308,6 @@ function EventPreviewDetails({
     ...trpc.user.isAdmin.queryOptions(),
     enabled: dbUser !== null,
   })
-
-  if (eventQuery.isLoading === true) {
-    return <SkeletonEventHeader />
-  }
-
-  if (eventQuery.isError === true) {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-3">
-        <Text>Kunne ikke laste arrangementet.</Text>
-        <Button variant="outline" onClick={() => void eventQuery.refetch()}>
-          Prøv igjen
-        </Button>
-      </div>
-    )
-  }
-
-  const eventDetail = eventQuery.data ?? null
-
-  if (eventDetail === null) {
-    return <Text>Arrangementet finnes ikke eller er ikke tilgjengelig.</Text>
-  }
-
-  const { event, attendance } = eventDetail
 
   const bulkSubscription =
     attendance !== null && listSubscription?.attendanceIds.includes(attendance.id) ? listSubscription : undefined
