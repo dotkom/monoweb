@@ -1,7 +1,6 @@
 "use client"
 
-import { getFieldErrorMessage } from "@admin/components/forms/FieldShell"
-import { TextField } from "@admin/components/forms/TextField"
+import { templates } from "@admin/arrangementer/[id]/valg/templates"
 import {
   Button,
   DropdownMenu,
@@ -14,8 +13,9 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { IconChevronDown, IconPlus, IconTrash } from "@tabler/icons-react"
 import type { FC } from "react"
 import { useFieldArray, useForm } from "react-hook-form"
+import { getFieldErrorMessage } from "@/components/forms/FieldShell"
+import { TextField } from "@/components/forms/TextField"
 import { z } from "zod"
-import { templates } from "@admin/arrangementer/[id]/valg/templates"
 
 type TemplateKey = keyof typeof templates
 

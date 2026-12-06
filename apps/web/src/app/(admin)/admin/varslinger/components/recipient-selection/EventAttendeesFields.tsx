@@ -5,11 +5,11 @@ import {
   useEventWithAttendancesGetQuery,
 } from "@admin/arrangementer/queries"
 import { useAuthorization } from "@admin/auth/authorization-context"
-import { EventSelectInput } from "@admin/components/forms/EventSelectInput"
 import type { Event } from "@dotkomonline/rpc/event"
 import { canTargetEventAttendees } from "@dotkomonline/rpc/notification-permissions"
 import { Label, Text } from "@dotkomonline/ui"
 import { useEffect, useId, useMemo } from "react"
+import { EventSelectInput } from "@/components/forms/EventSelectInput"
 import { EventAttendeeRecipientFilters } from "../EventAttendeeRecipientFilters"
 import type { RecipientRuleDraft } from "./recipient-selection-draft"
 

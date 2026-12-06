@@ -6,8 +6,6 @@ import {
   useEventParentQuery,
   useEventWithAttendancesGetQuery,
 } from "@admin/arrangementer/queries"
-import { EventSelectInput } from "@admin/components/forms/EventSelectInput"
-import { FieldShell } from "@admin/components/forms/FieldShell"
 import type { Event, EventId } from "@dotkomonline/rpc/event"
 import { mapEventTypeToLabel } from "@dotkomonline/rpc/event"
 import { Badge, Button, Text, Title } from "@dotkomonline/ui"
@@ -16,6 +14,8 @@ import { formatDate, isPast } from "date-fns"
 import { nb } from "date-fns/locale"
 import Link from "next/link"
 import type { FC } from "react"
+import { EventSelectInput } from "@/components/forms/EventSelectInput"
+import { FieldShell } from "@/components/forms/FieldShell"
 import classes from "./parent-event-card.module.css"
 
 interface ParentEventCardProps {

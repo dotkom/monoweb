@@ -1,13 +1,13 @@
 "use client"
 
-import { EventSelectField } from "@admin/components/forms/EventSelectField"
-import { Form } from "@admin/components/forms/Form"
-import { TextField } from "@admin/components/forms/TextField"
 import { FadderukeWriteSchema, type FadderukeWrite } from "@dotkomonline/rpc/fadderuke"
 import { Button } from "@dotkomonline/ui"
 import { getCurrentUTC } from "@dotkomonline/utils"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
+import { EventSelectField } from "@/components/forms/EventSelectField"
+import { Form } from "@/components/forms/Form"
+import { TextField } from "@/components/forms/TextField"
 import { z } from "zod"
 
 const FadderukeFormSchema = FadderukeWriteSchema.extend({

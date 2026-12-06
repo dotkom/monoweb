@@ -1,14 +1,14 @@
 "use client"
 
 import { useGroupGetQuery } from "@admin/grupper/queries"
-import { DateTimePickerField } from "@admin/components/forms/DateTimePickerField"
-import { Form } from "@admin/components/forms/Form"
-import { MultiSelectField } from "@admin/components/forms/MultiSelectField"
 import { type GroupId, GroupMembershipWriteSchema, GroupRoleSchema } from "@dotkomonline/rpc/group"
 import { Button, Text } from "@dotkomonline/ui"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { isBefore, isFuture } from "date-fns"
 import { useForm } from "react-hook-form"
+import { DateTimePickerField } from "@/components/forms/DateTimePickerField"
+import { Form } from "@/components/forms/Form"
+import { MultiSelectField } from "@/components/forms/MultiSelectField"
 import type z from "zod"
 
 const FormSchema = GroupMembershipWriteSchema.pick({

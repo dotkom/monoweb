@@ -1,16 +1,16 @@
 "use client"
 
-import { CheckboxGroupField } from "@admin/components/forms/CheckboxGroupField"
-import { TextField } from "@admin/components/forms/TextField"
-import { FieldShell, getFieldErrorMessage } from "@admin/components/forms/FieldShell"
 import { notifyFail } from "@admin/lib/notifications"
 import { MAX_MERGE_DELAY_HOURS } from "@dotkomonline/rpc/attendance"
-import { createPoolName } from "@dotkomonline/utils"
 import { Button, TextInput } from "@dotkomonline/ui"
+import { createPoolName } from "@dotkomonline/utils"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { IconRestore } from "@tabler/icons-react"
 import { type FC, useEffect, useMemo, useState } from "react"
 import { type Control, Controller, type UseFormSetValue, useForm, useWatch } from "react-hook-form"
+import { CheckboxGroupField } from "@/components/forms/CheckboxGroupField"
+import { FieldShell, getFieldErrorMessage } from "@/components/forms/FieldShell"
+import { TextField } from "@/components/forms/TextField"
 import { z } from "zod"
 
 const yearEntries = [

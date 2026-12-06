@@ -1,9 +1,5 @@
 "use client"
 
-import { DateTimePickerField } from "@admin/components/forms/DateTimePickerField"
-import { combineFieldDisabled, FieldShell, getFieldErrorMessage } from "@admin/components/forms/FieldShell"
-import { Form } from "@admin/components/forms/Form"
-import { SelectField } from "@admin/components/forms/SelectField"
 import {
   getMembershipTypeName,
   getSpecializationName,
@@ -25,6 +21,10 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { IconArrowLeft, IconArrowRight, IconX } from "@tabler/icons-react"
 import { isBefore } from "date-fns"
 import { useController, useForm, useFormContext, useWatch, type Control } from "react-hook-form"
+import { DateTimePickerField } from "@/components/forms/DateTimePickerField"
+import { combineFieldDisabled, FieldShell, getFieldErrorMessage } from "@/components/forms/FieldShell"
+import { Form } from "@/components/forms/Form"
+import { SelectField } from "@/components/forms/SelectField"
 import type z from "zod"
 
 const BACHELOR_SEMESTERS = 6

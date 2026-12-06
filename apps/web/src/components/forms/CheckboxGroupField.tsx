@@ -13,8 +13,8 @@ import {
 } from "@dotkomonline/ui"
 import type { Control, FieldValues, Path } from "react-hook-form"
 import { useController } from "react-hook-form"
-import { RequiredMark } from "../RequiredMark"
 import { combineFieldDisabled, getFieldErrorMessage } from "./FieldShell"
+import { RequiredMark } from "./RequiredMark"
 
 export type CheckboxGroupFieldOption<T extends string | number = string | number> = {
   value: T

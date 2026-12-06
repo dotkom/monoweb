@@ -1,6 +1,6 @@
 "use client"
 
-import type { EventFilterQuery, EventId } from "@dotkomonline/rpc/event"
+import type { EventFilterQuery, EventId, EventStatus } from "@dotkomonline/rpc/event"
 import type { Control, FieldValues, Path } from "react-hook-form"
 import { useController } from "react-hook-form"
 import { EventSelectInput } from "./EventSelectInput"
@@ -18,6 +18,7 @@ type EventSelectFieldProps<TFieldValues extends FieldValues> = {
   excludeEventIds?: EventId[]
   fixedWidth?: boolean
   filters?: EventFilterQuery
+  byStatus?: EventStatus[]
 }
 
 export function EventSelectField<TFieldValues extends FieldValues>({
@@ -32,6 +33,7 @@ export function EventSelectField<TFieldValues extends FieldValues>({
   excludeEventIds,
   fixedWidth = false,
   filters,
+  byStatus,
 }: EventSelectFieldProps<TFieldValues>) {
   const { field, fieldState } = useController({ control, name })
   const error = getFieldErrorMessage(fieldState.error?.message)
@@ -59,6 +61,7 @@ export function EventSelectField<TFieldValues extends FieldValues>({
         excludeChildEvents={excludeChildEvents}
         excludeEventIds={excludeEventIds}
         filters={filters}
+        byStatus={byStatus}
       />
     </FieldShell>
   )

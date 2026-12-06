@@ -1,12 +1,12 @@
 "use client"
 
-import { EventSelectInput } from "@admin/components/forms/EventSelectInput"
-import { FieldShell } from "@admin/components/forms/FieldShell"
 import { type EventId, getDefaultFeedbackAnswerDeadline } from "@dotkomonline/rpc/event"
 import type { FeedbackFormId, FeedbackFormWrite, FeedbackQuestionWrite } from "@dotkomonline/rpc/feedback-form"
 import { Button, Text, Title } from "@dotkomonline/ui"
 import { getCurrentUTC } from "@dotkomonline/utils"
 import { useEffect, useRef, useState } from "react"
+import { EventSelectInput } from "@/components/forms/EventSelectInput"
+import { FieldShell } from "@/components/forms/FieldShell"
 import {
   useCreateFeedbackFormCopyMutation,
   useCreateFeedbackFormMutation,

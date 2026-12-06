@@ -1,13 +1,6 @@
 "use client"
 
 import { useAuthorization } from "@admin/auth/authorization-context"
-import { CheckboxField } from "@admin/components/forms/CheckboxField"
-import { Form } from "@admin/components/forms/Form"
-import { ImageUploadModalField } from "@admin/components/forms/ImageUploadModalField"
-import { RichTextField } from "@admin/components/forms/RichTextField"
-import { SegmentedControlField } from "@admin/components/forms/SegmentedControlField"
-import { SelectField } from "@admin/components/forms/SelectField"
-import { TextField } from "@admin/components/forms/TextField"
 import {
   getGroupDisplayName,
   getGroupMemberVisibilityName,
@@ -27,6 +20,13 @@ import { getCurrentUTC } from "@dotkomonline/utils"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMemo } from "react"
 import { useForm, type UseFormReturn, useWatch } from "react-hook-form"
+import { CheckboxField } from "@/components/forms/CheckboxField"
+import { Form } from "@/components/forms/Form"
+import { ImageUploadModalField } from "@/components/forms/ImageUploadModalField"
+import { RichTextField } from "@/components/forms/RichTextField"
+import { SegmentedControlField } from "@/components/forms/SegmentedControlField"
+import { SelectField } from "@/components/forms/SelectField"
+import { TextField } from "@/components/forms/TextField"
 import z from "zod"
 import { useGroupFileUploadMutation } from "../mutations"
 
