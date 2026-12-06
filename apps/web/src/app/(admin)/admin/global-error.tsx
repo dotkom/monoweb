@@ -1,6 +1,7 @@
 "use client"
 
 import { reportError } from "@dash0/sdk-web"
+import * as Sentry from "@sentry/nextjs"
 import NextError from "next/error"
 import { useEffect } from "react"
 
@@ -11,6 +12,7 @@ export type GlobalErrorProps = {
 export default function GlobalError({ error }: GlobalErrorProps) {
   useEffect(() => {
     reportError(error)
+    Sentry.captureException(error)
   }, [error])
 
   return (

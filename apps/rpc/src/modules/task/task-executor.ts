@@ -4,6 +4,7 @@ import { addMinutes } from "date-fns"
 import type { PaymentWorkflowService } from "../payment/payment-workflow-service"
 import { getCurrentUTC } from "@dotkomonline/utils"
 import { SpanStatusCode, trace } from "@opentelemetry/api"
+import { captureException } from "@sentry/node"
 import { clearInterval, type setInterval } from "node:timers"
 import PQueue from "p-queue"
 import type { Configuration } from "../../configuration"
@@ -166,6 +167,7 @@ export function getLocalTaskExecutor(
         if (error instanceof Error) {
           span.setStatus({ code: SpanStatusCode.ERROR })
           span.recordException(error)
+          captureException(error)
         }
 
         if (claimedAt !== null) {
