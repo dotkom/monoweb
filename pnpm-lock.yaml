@@ -139,8 +139,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/config
       '@faker-js/faker':
-        specifier: 9.9.0
-        version: 9.9.0
+        specifier: 10.5.0
+        version: 10.5.0
       '@testcontainers/postgresql':
         specifier: 11.14.0
         version: 11.14.0
@@ -182,7 +182,7 @@ importers:
     dependencies:
       '@auth0/nextjs-auth0':
         specifier: ^4.20.0
-        version: 4.33.0(next@16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 4.33.0(next@16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@aws-sdk/client-s3':
         specifier: ^3.821.0
         version: 3.1178.0
@@ -245,10 +245,10 @@ importers:
         version: 1.4.0(@types/react-dom@19.2.7(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@sentry/nextjs':
         specifier: ^10.52.0
-        version: 10.78.0(@opentelemetry/core@3.1.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(next@16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(webpack@5.113.0(lightningcss@1.30.2)(postcss@8.5.34))
+        version: 10.78.0(@opentelemetry/core@3.1.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(next@16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(webpack@5.113.0(lightningcss@1.30.2)(postcss@8.5.34))
       '@splinetool/react-spline':
         specifier: ^4.0.0
-        version: 4.2.0(@splinetool/runtime@1.12.98)(next@16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 4.2.0(@splinetool/runtime@1.12.98)(next@16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@splinetool/runtime':
         specifier: ^1.9.98
         version: 1.12.98
@@ -284,7 +284,7 @@ importers:
         version: 11.8.1(@trpc/server@11.8.1(typescript@7.0.2))(typescript@7.0.2)
       '@trpc/next':
         specifier: 11.8.1
-        version: 11.8.1(@tanstack/react-query@5.108.4(@types/react@19.2.18)(react@19.2.8))(@trpc/client@11.8.1(@trpc/server@11.8.1(typescript@7.0.2))(typescript@7.0.2))(@trpc/server@11.8.1(typescript@7.0.2))(next@16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2)
+        version: 11.8.1(@tanstack/react-query@5.108.4(@types/react@19.2.18)(react@19.2.8))(@trpc/client@11.8.1(@trpc/server@11.8.1(typescript@7.0.2))(typescript@7.0.2))(@trpc/server@11.8.1(typescript@7.0.2))(next@16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2)
       '@trpc/server':
         specifier: 11.8.1
         version: 11.8.1(typescript@7.0.2)
@@ -332,10 +332,10 @@ importers:
         version: 11.5.4
       next:
         specifier: 16.4.6
-        version: 16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       next-plausible:
         specifier: ^3.12.4
-        version: 3.12.5(next@16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 3.12.5(next@16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       next-themes:
         specifier: ^0.4.6
         version: 0.4.6(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -1628,9 +1628,9 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@faker-js/faker@9.9.0':
-    resolution: {integrity: sha512-OEl393iCOoo/z8bMezRlJu+GlRGlsKbUAN7jKB6LhnKoqKve5DXRpalbItIIcwnCjs1k/FOPjFzcA6Qn+H+YbA==}
-    engines: {node: '>=18.0.0', npm: '>=9.0.0'}
+  '@faker-js/faker@10.5.0':
+    resolution: {integrity: sha512-bsxD8WLS5lIj7aaoCx1YJkktqYj5vlBUE6HWzu2Q51ksrGJ0H737ECCKlFU7Yf8Br45z9t99frBp/J7kzbMPAg==}
+    engines: {node: ^20.19.0 || ^22.13.0 || ^23.5.0 || >=24.0.0, npm: '>=10'}
 
   '@fastify/ajv-compiler@4.0.7':
     resolution: {integrity: sha512-VP0yIfwlc1ohj733keYDqyHm1VWeP9VQxYomunhr90jkC4aNNibbkrRiaNgPgqj1ORxUenILR4qzA/ppYBNAtQ==}
@@ -8407,12 +8407,12 @@ snapshots:
 
   '@asamuzakjp/nwsapi@2.3.9': {}
 
-  '@auth0/nextjs-auth0@4.33.0(next@16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@auth0/nextjs-auth0@4.33.0(next@16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@edge-runtime/cookies': 5.0.2
       '@panva/hkdf': 1.2.1
       jose: 6.2.19
-      next: 16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      next: 16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       oauth4webapi: 3.8.9
       openid-client: 6.8.8
       react: 19.2.8
@@ -9241,7 +9241,7 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@faker-js/faker@9.9.0': {}
+  '@faker-js/faker@10.5.0': {}
 
   '@fastify/ajv-compiler@4.0.7':
     dependencies:
@@ -10774,7 +10774,7 @@ snapshots:
     dependencies:
       '@sentry/core': 10.78.0
 
-  '@sentry/nextjs@10.78.0(@opentelemetry/core@3.1.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(next@16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(webpack@5.113.0(lightningcss@1.30.2)(postcss@8.5.34))':
+  '@sentry/nextjs@10.78.0(@opentelemetry/core@3.1.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(next@16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(webpack@5.113.0(lightningcss@1.30.2)(postcss@8.5.34))':
     dependencies:
       '@opentelemetry/api': 1.9.1
       '@rollup/plugin-commonjs': 28.0.1(rollup@4.67.2)
@@ -10788,7 +10788,7 @@ snapshots:
       '@sentry/server-utils': 10.78.0
       '@sentry/vercel-edge': 10.78.0
       '@sentry/webpack-plugin': 5.4.1(rollup@4.67.2)(webpack@5.113.0(lightningcss@1.30.2)(postcss@8.5.34))
-      next: 16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      next: 16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       rollup: 4.67.2
       stacktrace-parser: 0.1.11
     transitivePeerDependencies:
@@ -10978,7 +10978,7 @@ snapshots:
       color: 5.0.3
       text-hex: 1.0.0
 
-  '@splinetool/react-spline@4.2.0(@splinetool/runtime@1.12.98)(next@16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@splinetool/react-spline@4.2.0(@splinetool/runtime@1.12.98)(next@16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@splinetool/runtime': 1.12.98
       blurhash: 2.0.5
@@ -10988,7 +10988,7 @@ snapshots:
       react-merge-refs: 2.1.1
       thumbhash: 0.1.1
     optionalDependencies:
-      next: 16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      next: 16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
 
   '@splinetool/runtime@1.12.98':
     dependencies:
@@ -11367,11 +11367,11 @@ snapshots:
       '@trpc/server': 11.8.1(typescript@7.0.2)
       typescript: 7.0.2
 
-  '@trpc/next@11.8.1(@tanstack/react-query@5.108.4(@types/react@19.2.18)(react@19.2.8))(@trpc/client@11.8.1(@trpc/server@11.8.1(typescript@7.0.2))(typescript@7.0.2))(@trpc/server@11.8.1(typescript@7.0.2))(next@16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2)':
+  '@trpc/next@11.8.1(@tanstack/react-query@5.108.4(@types/react@19.2.18)(react@19.2.8))(@trpc/client@11.8.1(@trpc/server@11.8.1(typescript@7.0.2))(typescript@7.0.2))(@trpc/server@11.8.1(typescript@7.0.2))(next@16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2)':
     dependencies:
       '@trpc/client': 11.8.1(@trpc/server@11.8.1(typescript@7.0.2))(typescript@7.0.2)
       '@trpc/server': 11.8.1(typescript@7.0.2)
-      next: 16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      next: 16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
       typescript: 7.0.2
@@ -14422,9 +14422,9 @@ snapshots:
 
   negotiator@0.6.3: {}
 
-  next-plausible@3.12.5(next@16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+  next-plausible@3.12.5(next@16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
-      next: 16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      next: 16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
 
@@ -14459,7 +14459,7 @@ snapshots:
       - '@types/node'
       - babel-plugin-macros
 
-  next@16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+  next@16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
       '@next/env': 16.4.6
       '@swc/helpers': 0.5.23
@@ -14468,7 +14468,7 @@ snapshots:
       postcss: 8.5.23
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
-      styled-jsx: 5.1.6(@babel/core@7.29.16)(react@19.2.8)
+      styled-jsx: 5.1.6(@babel/core@7.29.7)(react@19.2.8)
     optionalDependencies:
       '@next/swc-darwin-arm64': 16.4.6
       '@next/swc-darwin-x64': 16.4.6
@@ -15730,6 +15730,13 @@ snapshots:
       react: 19.2.8
     optionalDependencies:
       '@babel/core': 7.29.16
+
+  styled-jsx@5.1.6(@babel/core@7.29.7)(react@19.2.8):
+    dependencies:
+      client-only: 0.0.1
+      react: 19.2.8
+    optionalDependencies:
+      '@babel/core': 7.29.7
 
   superjson@2.2.7:
     dependencies:
