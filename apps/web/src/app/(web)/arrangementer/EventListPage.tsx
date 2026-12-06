@@ -53,6 +53,13 @@ export const EventListPage = ({ initialListViewMode, groups }: EventListPageProp
   const queryFilter = useMemo(() => toEventFilterQuery(filters, timeZone), [filters, timeZone])
   const eventListData = useEventListData({ filters, queryFilter, enabled: isListView })
 
+  function findListEvent(eventId: string) {
+    const futureEventsResult = eventListData.futureEvents.find(({ event }) => event.id === eventId)
+    const pastEventsResult = eventListData.pastEvents.find(({ event }) => event.id === eventId)
+
+    return futureEventsResult?.event ?? pastEventsResult?.event ?? null
+  }
+
   // Keep filtered results below the sticky toolbar when the URL changes.
   const searchParams = useSearchParams()
   const { sentinelRef, barRef, isStuck, isSettled } = useStickyBar(eventListScrollKey(searchParams.toString()))
@@ -111,7 +118,7 @@ export const EventListPage = ({ initialListViewMode, groups }: EventListPageProp
   const displayMode = view === "cards" ? "cards" : "list"
 
   return (
-    <EventPreview listSubscription={eventListData.subscription}>
+    <EventPreview findListEvent={findListEvent} listSubscription={eventListData.subscription}>
       <Popover open={isPanelOpen} onOpenChange={handlePanelOpenChange}>
         <div ref={rootRef} className={cn("flex flex-col", layoutVariables)}>
           <Title element="h1" size="xl">
