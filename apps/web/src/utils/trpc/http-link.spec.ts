@@ -1,11 +1,14 @@
 import type { AppRouter } from "@dotkomonline/rpc"
-import { HTTP_REQUEST_SOURCE_HEADER, RpcRequestSource } from "@dotkomonline/utils"
+import { HTTP_REQUEST_SOURCE_HEADER, RpcRequestSource, type RpcRequestSourceValue } from "@dotkomonline/utils"
 import { createTRPCUntypedClient } from "@trpc/client"
 import superjson from "superjson"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createRpcHttpLink, createRpcSubscriptionLink } from "./http-link"
 
-function createTestClient(getAccessToken: () => Promise<string | undefined>) {
+function createTestClient(
+  getAccessToken: () => Promise<string | undefined>,
+  source: RpcRequestSourceValue = RpcRequestSource.Web
+) {
   const fetchRequest = vi.fn<typeof fetch>().mockImplementation(async () => {
     return new Response(JSON.stringify([{ result: { data: superjson.serialize(0) } }]))
   })
@@ -16,6 +19,7 @@ function createTestClient(getAccessToken: () => Promise<string | undefined>) {
     links: [
       createRpcHttpLink({
         url: "https://rpc.example.com/api/trpc",
+        source,
         getAccessToken,
         onAccessTokenError,
       }),
@@ -53,6 +57,7 @@ describe("RPC subscription authentication", () => {
       links: [
         createRpcSubscriptionLink({
           url: "https://rpc.example.com/api/trpc",
+          source: RpcRequestSource.Web,
           getAccessToken,
           onAccessTokenError: vi.fn(),
         }),
@@ -93,6 +98,15 @@ describe("RPC HTTP authentication", () => {
     expect(headers.get("Authorization")).toBe("Bearer access-token")
     expect(headers.get(HTTP_REQUEST_SOURCE_HEADER)).toBe(RpcRequestSource.Web)
     expect(requestOptions?.credentials).toBe("include")
+  })
+
+  it("attaches the admin request source when configured", async () => {
+    const { client, fetchRequest } = createTestClient(async () => "access-token", RpcRequestSource.Admin)
+
+    await expect(client.query("event.allSummaries")).resolves.toBe(0)
+
+    const headers = new Headers(fetchRequest.mock.calls[0]?.[1]?.headers)
+    expect(headers.get(HTTP_REQUEST_SOURCE_HEADER)).toBe(RpcRequestSource.Admin)
   })
 
   it.each([undefined, ""])("omits the bearer header when no token is available (%s)", async (accessToken) => {

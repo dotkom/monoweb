@@ -7,7 +7,7 @@ import type { UserId } from "@dotkomonline/rpc/user"
 import { keepPreviousData, skipToken, type SkipToken, useInfiniteQuery, useQuery } from "@tanstack/react-query"
 
 import { useAuthorization } from "@admin/auth/authorization-context"
-import { useTRPC } from "@admin/lib/trpc-client"
+import { useTRPC } from "@/utils/trpc/client"
 import type { Pageable } from "@dotkomonline/utils"
 import { isAfter } from "date-fns"
 import { useMemo } from "react"

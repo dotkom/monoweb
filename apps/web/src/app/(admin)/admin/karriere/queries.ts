@@ -1,4 +1,4 @@
-import { useTRPC } from "@admin/lib/trpc-client"
+import { useTRPC } from "@/utils/trpc/client"
 import type { JobListingFilterQuery } from "@dotkomonline/rpc/job-listing"
 import type { Pageable } from "@dotkomonline/utils"
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"

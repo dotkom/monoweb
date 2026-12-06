@@ -8,7 +8,7 @@ import {
 } from "@admin/components/ResourceDetailLayout/ResourceDetailLayout"
 import { breadcrumbPath, useBreadcrumbLabel } from "@admin/lib/breadcrumb-context"
 import { env } from "@admin/lib/env"
-import { useTRPC } from "@admin/lib/trpc-client"
+import { useTRPC } from "@/utils/trpc/client"
 import { canManageJobListings } from "@dotkomonline/rpc/job-listing-permissions"
 import { createAbsoluteJobListingPageUrl } from "@dotkomonline/utils"
 import { IconBuildingWarehouse } from "@tabler/icons-react"
