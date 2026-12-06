@@ -1,8 +1,10 @@
 import { EventList } from "@/app/arrangementer/components/EventList"
 import { getServerSession } from "@/auth"
+import { ContactDialog } from "@/components/molecules/ContactDialog"
 import { GroupLogoAvatar } from "@/components/atoms/GroupLogo"
 import { server } from "@/utils/trpc/server"
 import {
+  canContactGroup,
   type GroupMember,
   GroupRoleTypeEnum,
   findActiveGroupMembership,
@@ -35,6 +37,7 @@ import {
 import { createUserProfileUrl, getCurrentUTC } from "@dotkomonline/utils"
 import {
   IconArrowUpRight,
+  IconMail,
   IconQuestionMark,
   IconRosetteDiscountCheckFilled,
   IconUser,
@@ -174,9 +177,26 @@ export const GroupPage = async ({ params }: CommitteePageProps) => {
           <RichText content={group.description || "Ingen beskrivelse"} />
 
           <div className="flex flex-row gap-4 items-center text-sm text-gray-500 dark:text-stone-400 flex-wrap">
-            <Text>Kontakt:</Text>
-
-            {group.email && <GroupEmailLink email={group.email} />}
+            {session !== null && canContactGroup(group) ? (
+              <ContactDialog
+                target={{ type: "group", id: group.slug }}
+                title={`Kontakt ${displayName}`}
+                description={`Send en melding til ${displayName}. Du vil få en kopi på e-post.`}
+              >
+                <Button variant="secondary" className="w-fit" type="button">
+                  <IconMail aria-hidden className="size-5" />
+                  Kontakt
+                </Button>
+              </ContactDialog>
+            ) : (
+              group.email !== null &&
+              group.email !== "" && (
+                <>
+                  <Text>Kontakt:</Text>
+                  <GroupEmailLink email={group.email} />
+                </>
+              )
+            )}
 
             {group.contactUrl && (
               <Link

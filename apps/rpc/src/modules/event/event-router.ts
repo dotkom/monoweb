@@ -24,6 +24,7 @@ import { isCommitteeAffiliation } from "../../permissions/principal"
 import { ActiveFeaturedPrioritySchema, FeaturedPriorityWriteSchema } from "./event"
 import { procedure, t } from "../../trpc"
 import { CompanySchema } from "../company/company"
+import { ContactMessageSchema } from "../email/email"
 import { feedbackRouter } from "../feedback-form/feedback-router"
 import { GroupSchema } from "../group/group"
 import { UserSchema } from "../user/user"
@@ -624,6 +625,19 @@ const listFeaturedPrioritiesProcedure = procedure
     return ctx.eventService.listFeaturedPriorities(ctx.prisma)
   })
 
+const sendContactMessageProcedure = procedure
+  .input(
+    ContactMessageSchema.extend({
+      id: EventSchema.shape.id,
+    })
+  )
+  .use(withAuthentication())
+  .mutation(async ({ input, ctx }) => {
+    const { id, ...message } = input
+
+    await ctx.eventService.sendContactMessage(ctx.prisma, id, ctx.principal, message)
+  })
+
 const createFileUploadProcedure = procedure
   .input(z.object({ filename: z.string(), contentType: z.string() }))
   .output(z.custom<PresignedPost>())
@@ -658,4 +672,5 @@ export const eventRouter = t.router({
   listFeaturedPriorities: listFeaturedPrioritiesProcedure,
   setFeaturedPriority: setFeaturedPriorityProcedure,
   createFileUpload: createFileUploadProcedure,
+  sendContactMessage: sendContactMessageProcedure,
 })

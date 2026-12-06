@@ -24,6 +24,10 @@
       "import": "./src/modules/company/company.ts",
       "types": "./src/modules/company/company.ts"
     },
+    "./email": {
+      "import": "./src/modules/email/email.ts",
+      "types": "./src/modules/email/email.ts"
+    },
     "./offline": {
       "import": "./src/modules/offline/offline.ts",
       "types": "./src/modules/offline/offline.ts"

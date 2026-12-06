@@ -1,0 +1,40 @@
+<tr>
+  <td class="text-primary" style="color: #000000; font-size: 16px; line-height: 25px; overflow-wrap: anywhere; word-wrap: break-word;">
+    <p style="margin: 0 0 16px;">Hei{{# firstName }}, {{ firstName }}{{/ firstName }}!</p>
+    <p style="margin: 0;">Dette er en bekreftelse på at du har sendt følgende melding angående <a href="{{ targetUrl }}" style="color: inherit; text-decoration: underline;">{{ targetName }}</a>. Mottakerne kan svare deg direkte på denne e-posten.</p>
+  </td>
+</tr>
+{{# event }}
+<tr>
+  <td style="padding: 28px 0 0;">
+    <a class="text-primary" href="{{ targetUrl }}" style="display: block; color: #000000; font-size: 16px; line-height: 24px; overflow-wrap: anywhere; word-wrap: break-word; text-decoration: none;">
+      <img class="event-image" src="{{# imageUrl }}{{ imageUrl }}{{/ imageUrl }}{{^ imageUrl }}https://online.ntnu.no/email-icons/event-placeholder.png{{/ imageUrl }}" alt="" width="140" height="70" style="display: inline-block; width: 140px; height: 70px; object-fit: cover; vertical-align: middle; background-color: #e5e7eb; border: 0; border-radius: 8px; margin-right: 12px;" />
+      <span style="display: inline-block; vertical-align: middle; max-width: 45%; max-width: calc(100% - 160px);">
+        <span style="display: block; font-weight: 600;">{{ targetName }}<img class="button-icon-light" src="https://online.ntnu.no/email-icons/arrow-up-right-black.png" alt="" width="20" height="20" style="display: inline-block; width: 20px; height: 20px; margin-left: 2px; border: 0; vertical-align: -5px;" /><!--[if !mso]><!--><img class="button-icon-dark" src="https://online.ntnu.no/email-icons/arrow-up-right-white.png" alt="" width="20" height="20" style="display: none; width: 20px; height: 20px; max-height: 0; overflow: hidden; margin-left: 2px; border: 0; vertical-align: -5px; mso-hide: all;" /><!--<![endif]--></span>
+        {{# start }}
+        <span class="text-secondary" style="display: block; color: #4b5563; font-size: 14px; line-height: 22px;">{{ start }}</span>
+        {{/ start }}
+      </span>
+    </a>
+  </td>
+</tr>
+{{/ event }}
+<tr>
+  <td style="padding: {{# event }}16{{/ event }}{{^ event }}24{{/ event }}px 0 0;">
+    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="table-layout: fixed;">
+      <tbody>
+        <tr>
+          <td class="card-message" bgcolor="#f3f4f6" style="padding: 16px; background-color: #f3f4f6; border-radius: 8px;">
+            <p class="text-primary" style="margin: 0 0 8px; color: #000000; font-size: 16px; line-height: 25px; font-weight: 600; overflow-wrap: anywhere; word-wrap: break-word;">{{ title }}</p>
+            <div class="text-primary" style="color: #000000; font-size: 16px; line-height: 25px; overflow-wrap: anywhere; word-wrap: break-word;">{{{ richText.body }}}</div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </td>
+</tr>
+<tr>
+  <td class="text-muted" style="padding: 8px 0 0; color: #6b7280; font-size: 12px; line-height: 18px; overflow-wrap: anywhere; word-wrap: break-word;">
+    <p style="margin: 0;">Sendt av <a href="{{ profileUrl }}" style="color: inherit; text-decoration: underline;">{{# name }}{{ name }}{{/ name }}{{^ name }}brukeren{{/ name }}</a>.</p>
+  </td>
+</tr>

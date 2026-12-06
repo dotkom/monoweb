@@ -216,7 +216,14 @@ export async function createServiceLayer(
     emailService,
     configuration.WEB_PUBLIC_ORIGIN
   )
-  const groupService = getGroupService(groupRepository, userService, clients.s3Client, configuration.AWS_S3_BUCKET)
+  const groupService = getGroupService(
+    groupRepository,
+    userService,
+    emailService,
+    clients.s3Client,
+    configuration.AWS_S3_BUCKET,
+    configuration.WEB_PUBLIC_ORIGIN
+  )
   const jobListingService = getJobListingService(jobListingRepository)
   const markService = getMarkService(markRepository)
   const personalMarkService = getPersonalMarkService(personalMarkRepository, markService, userService, emailService)
@@ -229,7 +236,14 @@ export async function createServiceLayer(
   const attendancePaymentService = getAttendancePaymentService(paymentRepository, paymentLedgerService)
   const paymentWebhookService = getPaymentWebhookService(clients.stripe, configuration.STRIPE_WEBHOOK_SECRET)
   const auditLogService = getAuditLogService(auditLogRepository)
-  const eventService = getEventService(eventRepository, clients.s3Client, configuration.AWS_S3_BUCKET)
+  const eventService = getEventService(
+    eventRepository,
+    userService,
+    emailService,
+    clients.s3Client,
+    configuration.AWS_S3_BUCKET,
+    configuration.WEB_PUBLIC_ORIGIN
+  )
   const feedbackFormService = getFeedbackFormService(
     feedbackFormRepository,
     feedbackFormAnswerRepository,

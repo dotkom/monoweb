@@ -120,6 +120,19 @@ const sampleData = {
     title: "Påmeldingsknappen mangler",
     body: "<p>Påmeldingsknappen vises ikke på arrangementssiden.</p><p>Det er ingen påmeldingsknapp på arrangementssiden bro.</p><p>Fiks det greiene der så jeg kan melde meg på</p>",
   },
+  CONTACT_MESSAGE: {
+    targetName: "ITEX",
+    targetUrl: "https://online.ntnu.no/arrangementer/itex/123",
+    event: {
+      imageUrl: eventData.eventImageUrl,
+      start: "2027-02-17T09:00:00Z",
+    },
+    firstName: "Ola",
+    name: "Ola Nordmann",
+    profileUrl: "https://online.ntnu.no/profil/ola",
+    title: "Spørsmål om arrangementet",
+    body: "Hei! Når starter arrangementet?",
+  },
 } satisfies { [TemplateType in keyof typeof emails]: InferEmailData<(typeof emails)[TemplateType]> }
 
 await mkdir(outputDirectory, { recursive: true })
@@ -165,6 +178,39 @@ await writePreview("event_message_queued.html", queuedMessageHtml)
 previews.push({
   filename: "event_message_queued.html",
   label: "EVENT_MESSAGE (queued)",
+})
+
+const groupContactData = emails.CONTACT_MESSAGE.getSchema().parse({
+  ...sampleData.CONTACT_MESSAGE,
+  targetName: "Fagkom",
+  targetUrl: "https://online.ntnu.no/grupper/fagkom",
+  event: null,
+  title: "Spørsmål om kurs",
+  body: "Hei! Har dere planer om å arrangere flere kurs dette semesteret?",
+})
+const groupContactHtml = await renderEmailTemplate(emails.CONTACT_MESSAGE, groupContactData)
+
+await writePreview("contact_message_group.html", groupContactHtml)
+
+previews.push({
+  filename: "contact_message_group.html",
+  label: "CONTACT_MESSAGE (group)",
+})
+
+const contactWithoutImageData = emails.CONTACT_MESSAGE.getSchema().parse({
+  ...sampleData.CONTACT_MESSAGE,
+  event: {
+    ...sampleData.CONTACT_MESSAGE.event,
+    imageUrl: null,
+  },
+})
+const contactWithoutImageHtml = await renderEmailTemplate(emails.CONTACT_MESSAGE, contactWithoutImageData)
+
+await writePreview("contact_message_no_image.html", contactWithoutImageHtml)
+
+previews.push({
+  filename: "contact_message_no_image.html",
+  label: "CONTACT_MESSAGE (event without image)",
 })
 
 // Generate both versions of the suspension email
