@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { EventList, EventListSkeleton } from "./components/EventList"
 import { EventListOptionButtons } from "./components/EventListOptionsMenu"
-import { EventPreview } from "./components/EventPreview"
+import { EventPreview, eventListScrollKey } from "./components/EventPreview"
 import { CalendarMonthNavigation } from "./components/calendar/EventMonthCalendar/CalendarMonthNavigation"
 import { EventMonthCalendar } from "./components/calendar/EventMonthCalendar/EventMonthCalendar"
 import { CalendarWeekNavigation } from "./components/calendar/EventWeekCalendar/CalendarWeekNavigation"
@@ -53,9 +53,16 @@ export const EventListPage = ({ initialListViewMode, groups }: EventListPageProp
   const queryFilter = useMemo(() => toEventFilterQuery(filters, timeZone), [filters, timeZone])
   const eventListData = useEventListData({ filters, queryFilter, enabled: isListView })
 
+  function findListEvent(eventId: string) {
+    const futureEventsResult = eventListData.futureEvents.find(({ event }) => event.id === eventId)
+    const pastEventsResult = eventListData.pastEvents.find(({ event }) => event.id === eventId)
+
+    return futureEventsResult?.event ?? pastEventsResult?.event ?? null
+  }
+
   // Keep filtered results below the sticky toolbar when the URL changes.
   const searchParams = useSearchParams()
-  const { sentinelRef, barRef, isStuck, isSettled } = useStickyBar(searchParams.toString())
+  const { sentinelRef, barRef, isStuck, isSettled } = useStickyBar(eventListScrollKey(searchParams.toString()))
 
   const [isPanelOpen, setIsPanelOpen] = useState(false)
   const [dateFilterHeight, setDateFilterHeight] = useState(0)
@@ -111,7 +118,7 @@ export const EventListPage = ({ initialListViewMode, groups }: EventListPageProp
   const displayMode = view === "cards" ? "cards" : "list"
 
   return (
-    <EventPreview listSubscription={eventListData.subscription}>
+    <EventPreview findListEvent={findListEvent} listSubscription={eventListData.subscription}>
       <Popover open={isPanelOpen} onOpenChange={handlePanelOpenChange}>
         <div ref={rootRef} className={cn("flex flex-col", layoutVariables)}>
           <Title element="h1" size="xl">
