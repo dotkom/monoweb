@@ -79,6 +79,7 @@ describe("UserMergingService", () => {
       "http://localhost:3000"
     )
 
+    const committeeApplications = { reassignUser: vi.fn() }
     const userMergingService = getUserMergingService(
       userService,
       userRepository,
@@ -86,11 +87,13 @@ describe("UserMergingService", () => {
       mockDeep(),
       mockDeep(),
       attendanceService,
+      committeeApplications,
       managementClient,
       webManagementClient
     )
 
     return {
+      committeeApplications,
       userRepository,
       managementClient,
       userMergingService,
@@ -103,7 +106,7 @@ describe("UserMergingService", () => {
   })
 
   it("syncs the FEIDE name immediately after merging linked identities", async () => {
-    const { userRepository, managementClient, userMergingService } = createService()
+    const { committeeApplications, userRepository, managementClient, userMergingService } = createService()
     const survivorUser = makeUser({
       id: "auth0|primary-user",
       name: "Original Name",
@@ -144,6 +147,8 @@ describe("UserMergingService", () => {
 
     const result = await userMergingService.merge(handle, survivorUser.id, consumedUser.id)
 
+    expect(committeeApplications.reassignUser).toHaveBeenCalledExactlyOnceWith(handle, consumedUser.id, survivorUser.id)
+
     expect(mergeUsersMock).toHaveBeenCalledWith(handle, expect.anything(), survivorUser, consumedUser)
     expect(userRepository.update).toHaveBeenCalledWith(handle, survivorUser.id, { name: "FEIDE Name" })
     expect(managementClient.users.update).toHaveBeenNthCalledWith(
@@ -156,7 +161,7 @@ describe("UserMergingService", () => {
   })
 
   it("does not overwrite manual names when FEIDE is linked during merge", async () => {
-    const { userRepository, managementClient, userMergingService } = createService()
+    const { committeeApplications, userRepository, managementClient, userMergingService } = createService()
     const survivorUser = makeUser({
       id: "auth0|primary-user",
       name: "Admin Override",
@@ -195,6 +200,8 @@ describe("UserMergingService", () => {
 
     const result = await userMergingService.merge(handle, survivorUser.id, consumedUser.id)
 
+    expect(committeeApplications.reassignUser).toHaveBeenCalledExactlyOnceWith(handle, consumedUser.id, survivorUser.id)
+
     expect(userRepository.update).not.toHaveBeenCalled()
     expect(managementClient.users.update).toHaveBeenNthCalledWith(
       1,
@@ -211,7 +218,7 @@ describe("UserMergingService", () => {
 
   it("keeps the current user's database data and makes Username-Password the Auth0 primary", async () => {
     const transactionHandle = mockDeep<DBHandle>()
-    const { userRepository, managementClient, userMergingService } = createService()
+    const { committeeApplications, userRepository, managementClient, userMergingService } = createService()
     const feideUser = makeUser({
       id: "oauth2|FEIDE|feide-user",
       name: "FEIDE Name",
@@ -270,6 +277,10 @@ describe("UserMergingService", () => {
     const result = await userMergingService.mergeAndLinkIdentities(transactionHandle, feideUser.id, passwordUser.id)
 
     expect(mergeUsersMock).toHaveBeenCalledWith(transactionHandle, expect.anything(), feideUser, passwordUser)
+    expect(committeeApplications.reassignUser.mock.calls).toEqual([
+      [transactionHandle, passwordUser.id, feideUser.id],
+      [transactionHandle, feideUser.id, passwordUser.id],
+    ])
     expect(userRepository.reassignId).toHaveBeenCalledExactlyOnceWith(transactionHandle, feideUser.id, passwordUser.id)
     expect(managementClient.users.link).toHaveBeenCalledWith(
       { id: passwordUser.id },
@@ -287,7 +298,7 @@ describe("UserMergingService", () => {
 
   it("does not reassign the user id when the current user is already Username-Password", async () => {
     const transactionHandle = mockDeep<DBHandle>()
-    const { userRepository, managementClient, userMergingService } = createService()
+    const { committeeApplications, userRepository, managementClient, userMergingService } = createService()
     const passwordUser = makeUser({
       id: "auth0|password-user",
       name: "Password Name",
@@ -349,6 +360,11 @@ describe("UserMergingService", () => {
     const result = await userMergingService.mergeAndLinkIdentities(transactionHandle, passwordUser.id, feideUser.id)
 
     expect(mergeUsersMock).toHaveBeenCalledWith(transactionHandle, expect.anything(), passwordUser, feideUser)
+    expect(committeeApplications.reassignUser).toHaveBeenCalledExactlyOnceWith(
+      transactionHandle,
+      feideUser.id,
+      passwordUser.id
+    )
     expect(userRepository.reassignId).not.toHaveBeenCalled()
     expect(managementClient.users.link).toHaveBeenCalledWith(
       { id: passwordUser.id },

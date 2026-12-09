@@ -440,7 +440,6 @@ export const ModelName = {
   CommitteeApplication: 'CommitteeApplication',
   CommitteeApplicationGroupSelection: 'CommitteeApplicationGroupSelection',
   CommitteeApplicationInterviewAttendee: 'CommitteeApplicationInterviewAttendee',
-  CommitteeApplicationAvailability: 'CommitteeApplicationAvailability',
   CommitteeApplicationInterviewBlock: 'CommitteeApplicationInterviewBlock',
   CommitteeApplicationInterview: 'CommitteeApplicationInterview'
 } as const
@@ -458,7 +457,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "membership" | "user" | "company" | "group" | "groupMembership" | "groupMembershipRole" | "groupRole" | "interestGroupComment" | "attendance" | "attendancePool" | "attendee" | "event" | "eventFeaturedPriority" | "eventCompany" | "mark" | "markGroup" | "personalMark" | "privacyPermissions" | "notificationPermissions" | "eventHostingGroup" | "jobListing" | "jobListingLocation" | "offline" | "article" | "articleTag" | "articleTagLink" | "task" | "recurringTask" | "feedbackForm" | "feedbackQuestion" | "feedbackQuestionOption" | "feedbackQuestionAnswer" | "feedbackQuestionAnswerOptionLink" | "feedbackFormAnswer" | "auditTransaction" | "auditLog" | "deregisterReason" | "notificationRecipient" | "notification" | "contest" | "fadderuke" | "contestant" | "contestTeam" | "userFlag" | "userFlagLink" | "payment" | "paymentAttempt" | "paymentRefund" | "sidequest" | "sidequestRegistration" | "sidequestRequest" | "committeeApplicationPeriod" | "committeeApplicationGroup" | "committeeApplication" | "committeeApplicationGroupSelection" | "committeeApplicationInterviewAttendee" | "committeeApplicationAvailability" | "committeeApplicationInterviewBlock" | "committeeApplicationInterview"
+    modelProps: "membership" | "user" | "company" | "group" | "groupMembership" | "groupMembershipRole" | "groupRole" | "interestGroupComment" | "attendance" | "attendancePool" | "attendee" | "event" | "eventFeaturedPriority" | "eventCompany" | "mark" | "markGroup" | "personalMark" | "privacyPermissions" | "notificationPermissions" | "eventHostingGroup" | "jobListing" | "jobListingLocation" | "offline" | "article" | "articleTag" | "articleTagLink" | "task" | "recurringTask" | "feedbackForm" | "feedbackQuestion" | "feedbackQuestionOption" | "feedbackQuestionAnswer" | "feedbackQuestionAnswerOptionLink" | "feedbackFormAnswer" | "auditTransaction" | "auditLog" | "deregisterReason" | "notificationRecipient" | "notification" | "contest" | "fadderuke" | "contestant" | "contestTeam" | "userFlag" | "userFlagLink" | "payment" | "paymentAttempt" | "paymentRefund" | "sidequest" | "sidequestRegistration" | "sidequestRequest" | "committeeApplicationPeriod" | "committeeApplicationGroup" | "committeeApplication" | "committeeApplicationGroupSelection" | "committeeApplicationInterviewAttendee" | "committeeApplicationInterviewBlock" | "committeeApplicationInterview"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4606,80 +4605,6 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
-    CommitteeApplicationAvailability: {
-      payload: Prisma.$CommitteeApplicationAvailabilityPayload<ExtArgs>
-      fields: Prisma.CommitteeApplicationAvailabilityFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.CommitteeApplicationAvailabilityFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationAvailabilityPayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.CommitteeApplicationAvailabilityFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationAvailabilityPayload>
-        }
-        findFirst: {
-          args: Prisma.CommitteeApplicationAvailabilityFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationAvailabilityPayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.CommitteeApplicationAvailabilityFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationAvailabilityPayload>
-        }
-        findMany: {
-          args: Prisma.CommitteeApplicationAvailabilityFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationAvailabilityPayload>[]
-        }
-        create: {
-          args: Prisma.CommitteeApplicationAvailabilityCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationAvailabilityPayload>
-        }
-        createMany: {
-          args: Prisma.CommitteeApplicationAvailabilityCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.CommitteeApplicationAvailabilityCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationAvailabilityPayload>[]
-        }
-        delete: {
-          args: Prisma.CommitteeApplicationAvailabilityDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationAvailabilityPayload>
-        }
-        update: {
-          args: Prisma.CommitteeApplicationAvailabilityUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationAvailabilityPayload>
-        }
-        deleteMany: {
-          args: Prisma.CommitteeApplicationAvailabilityDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.CommitteeApplicationAvailabilityUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.CommitteeApplicationAvailabilityUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationAvailabilityPayload>[]
-        }
-        upsert: {
-          args: Prisma.CommitteeApplicationAvailabilityUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationAvailabilityPayload>
-        }
-        aggregate: {
-          args: Prisma.CommitteeApplicationAvailabilityAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateCommitteeApplicationAvailability>
-        }
-        groupBy: {
-          args: Prisma.CommitteeApplicationAvailabilityGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.CommitteeApplicationAvailabilityGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.CommitteeApplicationAvailabilityCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.CommitteeApplicationAvailabilityCountAggregateOutputType> | number
-        }
-      }
-    }
     CommitteeApplicationInterviewBlock: {
       payload: Prisma.$CommitteeApplicationInterviewBlockPayload<ExtArgs>
       fields: Prisma.CommitteeApplicationInterviewBlockFieldRefs
@@ -5590,6 +5515,8 @@ export type SidequestRequestScalarFieldEnum = (typeof SidequestRequestScalarFiel
 
 export const CommitteeApplicationPeriodScalarFieldEnum = {
   id: 'id',
+  encryptedKey: 'encryptedKey',
+  organizerIds: 'organizerIds',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   interviewsPublishedAt: 'interviewsPublishedAt',
@@ -5614,7 +5541,8 @@ export const CommitteeApplicationGroupScalarFieldEnum = {
   interviewDuration: 'interviewDuration',
   type: 'type',
   groupId: 'groupId',
-  applicationPeriodId: 'applicationPeriodId'
+  applicationPeriodId: 'applicationPeriodId',
+  publishedApplications: 'publishedApplications'
 } as const
 
 export type CommitteeApplicationGroupScalarFieldEnum = (typeof CommitteeApplicationGroupScalarFieldEnum)[keyof typeof CommitteeApplicationGroupScalarFieldEnum]
@@ -5622,11 +5550,9 @@ export type CommitteeApplicationGroupScalarFieldEnum = (typeof CommitteeApplicat
 
 export const CommitteeApplicationScalarFieldEnum = {
   id: 'id',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  aboutMe: 'aboutMe',
-  studyYear: 'studyYear',
-  userId: 'userId',
+  submissionHour: 'submissionHour',
+  submission: 'submission',
+  ownerLookup: 'ownerLookup',
   applicationPeriodId: 'applicationPeriodId'
 } as const
 
@@ -5635,36 +5561,20 @@ export type CommitteeApplicationScalarFieldEnum = (typeof CommitteeApplicationSc
 
 export const CommitteeApplicationGroupSelectionScalarFieldEnum = {
   id: 'id',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  rank: 'rank',
-  applicationId: 'applicationId',
-  applicationGroupId: 'applicationGroupId',
-  applicationPeriodId: 'applicationPeriodId'
+  applicationId: 'applicationId'
 } as const
 
 export type CommitteeApplicationGroupSelectionScalarFieldEnum = (typeof CommitteeApplicationGroupSelectionScalarFieldEnum)[keyof typeof CommitteeApplicationGroupSelectionScalarFieldEnum]
 
 
 export const CommitteeApplicationInterviewAttendeeScalarFieldEnum = {
+  id: 'id',
   createdAt: 'createdAt',
-  groupSelectionId: 'groupSelectionId',
-  userId: 'userId'
+  attendee: 'attendee',
+  groupSelectionId: 'groupSelectionId'
 } as const
 
 export type CommitteeApplicationInterviewAttendeeScalarFieldEnum = (typeof CommitteeApplicationInterviewAttendeeScalarFieldEnum)[keyof typeof CommitteeApplicationInterviewAttendeeScalarFieldEnum]
-
-
-export const CommitteeApplicationAvailabilityScalarFieldEnum = {
-  id: 'id',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  startsAt: 'startsAt',
-  endsAt: 'endsAt',
-  applicationId: 'applicationId'
-} as const
-
-export type CommitteeApplicationAvailabilityScalarFieldEnum = (typeof CommitteeApplicationAvailabilityScalarFieldEnum)[keyof typeof CommitteeApplicationAvailabilityScalarFieldEnum]
 
 
 export const CommitteeApplicationInterviewBlockScalarFieldEnum = {
@@ -5685,11 +5595,9 @@ export const CommitteeApplicationInterviewScalarFieldEnum = {
   id: 'id',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  startsAt: 'startsAt',
-  endsAt: 'endsAt',
-  groupSelectionId: 'groupSelectionId',
-  applicationGroupId: 'applicationGroupId',
-  interviewBlockId: 'interviewBlockId'
+  assignment: 'assignment',
+  slotLookup: 'slotLookup',
+  groupSelectionId: 'groupSelectionId'
 } as const
 
 export type CommitteeApplicationInterviewScalarFieldEnum = (typeof CommitteeApplicationInterviewScalarFieldEnum)[keyof typeof CommitteeApplicationInterviewScalarFieldEnum]
@@ -6397,7 +6305,6 @@ export type GlobalOmitConfig = {
   committeeApplication?: Prisma.CommitteeApplicationOmit
   committeeApplicationGroupSelection?: Prisma.CommitteeApplicationGroupSelectionOmit
   committeeApplicationInterviewAttendee?: Prisma.CommitteeApplicationInterviewAttendeeOmit
-  committeeApplicationAvailability?: Prisma.CommitteeApplicationAvailabilityOmit
   committeeApplicationInterviewBlock?: Prisma.CommitteeApplicationInterviewBlockOmit
   committeeApplicationInterview?: Prisma.CommitteeApplicationInterviewOmit
 }

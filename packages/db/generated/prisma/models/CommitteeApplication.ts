@@ -14,93 +14,63 @@ import type * as Prisma from "../internal/prismaNamespace"
 
 /**
  * Model CommitteeApplication
- * One user's application to an application period, shared across their selected groups.
+ * One applicant's submission, shared across the committees they chose.
  */
 export type CommitteeApplicationModel = runtime.Types.Result.DefaultSelection<Prisma.$CommitteeApplicationPayload>
 
 export type AggregateCommitteeApplication = {
   _count: CommitteeApplicationCountAggregateOutputType | null
-  _avg: CommitteeApplicationAvgAggregateOutputType | null
-  _sum: CommitteeApplicationSumAggregateOutputType | null
   _min: CommitteeApplicationMinAggregateOutputType | null
   _max: CommitteeApplicationMaxAggregateOutputType | null
 }
 
-export type CommitteeApplicationAvgAggregateOutputType = {
-  studyYear: number | null
-}
-
-export type CommitteeApplicationSumAggregateOutputType = {
-  studyYear: number | null
-}
-
 export type CommitteeApplicationMinAggregateOutputType = {
   id: string | null
-  createdAt: Date | null
-  updatedAt: Date | null
-  aboutMe: string | null
-  studyYear: number | null
-  userId: string | null
+  submissionHour: Date | null
+  submission: string | null
+  ownerLookup: string | null
   applicationPeriodId: string | null
 }
 
 export type CommitteeApplicationMaxAggregateOutputType = {
   id: string | null
-  createdAt: Date | null
-  updatedAt: Date | null
-  aboutMe: string | null
-  studyYear: number | null
-  userId: string | null
+  submissionHour: Date | null
+  submission: string | null
+  ownerLookup: string | null
   applicationPeriodId: string | null
 }
 
 export type CommitteeApplicationCountAggregateOutputType = {
   id: number
-  createdAt: number
-  updatedAt: number
-  aboutMe: number
-  studyYear: number
-  userId: number
+  submissionHour: number
+  submission: number
+  ownerLookup: number
   applicationPeriodId: number
   _all: number
 }
 
 
-export type CommitteeApplicationAvgAggregateInputType = {
-  studyYear?: true
-}
-
-export type CommitteeApplicationSumAggregateInputType = {
-  studyYear?: true
-}
-
 export type CommitteeApplicationMinAggregateInputType = {
   id?: true
-  createdAt?: true
-  updatedAt?: true
-  aboutMe?: true
-  studyYear?: true
-  userId?: true
+  submissionHour?: true
+  submission?: true
+  ownerLookup?: true
   applicationPeriodId?: true
 }
 
 export type CommitteeApplicationMaxAggregateInputType = {
   id?: true
-  createdAt?: true
-  updatedAt?: true
-  aboutMe?: true
-  studyYear?: true
-  userId?: true
+  submissionHour?: true
+  submission?: true
+  ownerLookup?: true
   applicationPeriodId?: true
 }
 
 export type CommitteeApplicationCountAggregateInputType = {
   id?: true
-  createdAt?: true
-  updatedAt?: true
-  aboutMe?: true
-  studyYear?: true
-  userId?: true
+  submissionHour?: true
+  submission?: true
+  ownerLookup?: true
   applicationPeriodId?: true
   _all?: true
 }
@@ -143,18 +113,6 @@ export type CommitteeApplicationAggregateArgs<ExtArgs extends runtime.Types.Exte
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
-   * Select which fields to average
-  **/
-  _avg?: CommitteeApplicationAvgAggregateInputType
-  /**
-   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-   * 
-   * Select which fields to sum
-  **/
-  _sum?: CommitteeApplicationSumAggregateInputType
-  /**
-   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-   * 
    * Select which fields to find the minimum value
   **/
   _min?: CommitteeApplicationMinAggregateInputType
@@ -185,23 +143,17 @@ export type CommitteeApplicationGroupByArgs<ExtArgs extends runtime.Types.Extens
   take?: number
   skip?: number
   _count?: CommitteeApplicationCountAggregateInputType | true
-  _avg?: CommitteeApplicationAvgAggregateInputType
-  _sum?: CommitteeApplicationSumAggregateInputType
   _min?: CommitteeApplicationMinAggregateInputType
   _max?: CommitteeApplicationMaxAggregateInputType
 }
 
 export type CommitteeApplicationGroupByOutputType = {
   id: string
-  createdAt: Date
-  updatedAt: Date
-  aboutMe: string
-  studyYear: number | null
-  userId: string
+  submissionHour: Date
+  submission: string
+  ownerLookup: string
   applicationPeriodId: string
   _count: CommitteeApplicationCountAggregateOutputType | null
-  _avg: CommitteeApplicationAvgAggregateOutputType | null
-  _sum: CommitteeApplicationSumAggregateOutputType | null
   _min: CommitteeApplicationMinAggregateOutputType | null
   _max: CommitteeApplicationMaxAggregateOutputType | null
 }
@@ -226,64 +178,47 @@ export type CommitteeApplicationWhereInput = {
   OR?: Prisma.CommitteeApplicationWhereInput[]
   NOT?: Prisma.CommitteeApplicationWhereInput | Prisma.CommitteeApplicationWhereInput[]
   id?: Prisma.StringFilter<"CommitteeApplication"> | string
-  createdAt?: Prisma.DateTimeFilter<"CommitteeApplication"> | Date | string
-  updatedAt?: Prisma.DateTimeFilter<"CommitteeApplication"> | Date | string
-  aboutMe?: Prisma.StringFilter<"CommitteeApplication"> | string
-  studyYear?: Prisma.IntNullableFilter<"CommitteeApplication"> | number | null
-  userId?: Prisma.StringFilter<"CommitteeApplication"> | string
+  submissionHour?: Prisma.DateTimeFilter<"CommitteeApplication"> | Date | string
+  submission?: Prisma.StringFilter<"CommitteeApplication"> | string
+  ownerLookup?: Prisma.StringFilter<"CommitteeApplication"> | string
   applicationPeriodId?: Prisma.StringFilter<"CommitteeApplication"> | string
-  user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   applicationPeriod?: Prisma.XOR<Prisma.CommitteeApplicationPeriodScalarRelationFilter, Prisma.CommitteeApplicationPeriodWhereInput>
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionListRelationFilter
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityListRelationFilter
 }
 
 export type CommitteeApplicationOrderByWithRelationInput = {
   id?: Prisma.SortOrder
-  createdAt?: Prisma.SortOrder
-  updatedAt?: Prisma.SortOrder
-  aboutMe?: Prisma.SortOrder
-  studyYear?: Prisma.SortOrderInput | Prisma.SortOrder
-  userId?: Prisma.SortOrder
+  submissionHour?: Prisma.SortOrder
+  submission?: Prisma.SortOrder
+  ownerLookup?: Prisma.SortOrder
   applicationPeriodId?: Prisma.SortOrder
-  user?: Prisma.UserOrderByWithRelationInput
   applicationPeriod?: Prisma.CommitteeApplicationPeriodOrderByWithRelationInput
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionOrderByRelationAggregateInput
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityOrderByRelationAggregateInput
 }
 
 export type CommitteeApplicationWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  userId_applicationPeriodId?: Prisma.CommitteeApplicationUserIdApplicationPeriodIdCompoundUniqueInput
-  id_applicationPeriodId?: Prisma.CommitteeApplicationIdApplicationPeriodIdCompoundUniqueInput
+  applicationPeriodId_ownerLookup?: Prisma.CommitteeApplicationApplicationPeriodIdOwnerLookupCompoundUniqueInput
   AND?: Prisma.CommitteeApplicationWhereInput | Prisma.CommitteeApplicationWhereInput[]
   OR?: Prisma.CommitteeApplicationWhereInput[]
   NOT?: Prisma.CommitteeApplicationWhereInput | Prisma.CommitteeApplicationWhereInput[]
-  createdAt?: Prisma.DateTimeFilter<"CommitteeApplication"> | Date | string
-  updatedAt?: Prisma.DateTimeFilter<"CommitteeApplication"> | Date | string
-  aboutMe?: Prisma.StringFilter<"CommitteeApplication"> | string
-  studyYear?: Prisma.IntNullableFilter<"CommitteeApplication"> | number | null
-  userId?: Prisma.StringFilter<"CommitteeApplication"> | string
+  submissionHour?: Prisma.DateTimeFilter<"CommitteeApplication"> | Date | string
+  submission?: Prisma.StringFilter<"CommitteeApplication"> | string
+  ownerLookup?: Prisma.StringFilter<"CommitteeApplication"> | string
   applicationPeriodId?: Prisma.StringFilter<"CommitteeApplication"> | string
-  user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   applicationPeriod?: Prisma.XOR<Prisma.CommitteeApplicationPeriodScalarRelationFilter, Prisma.CommitteeApplicationPeriodWhereInput>
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionListRelationFilter
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityListRelationFilter
-}, "id" | "userId_applicationPeriodId" | "id_applicationPeriodId">
+}, "id" | "applicationPeriodId_ownerLookup">
 
 export type CommitteeApplicationOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
-  createdAt?: Prisma.SortOrder
-  updatedAt?: Prisma.SortOrder
-  aboutMe?: Prisma.SortOrder
-  studyYear?: Prisma.SortOrderInput | Prisma.SortOrder
-  userId?: Prisma.SortOrder
+  submissionHour?: Prisma.SortOrder
+  submission?: Prisma.SortOrder
+  ownerLookup?: Prisma.SortOrder
   applicationPeriodId?: Prisma.SortOrder
   _count?: Prisma.CommitteeApplicationCountOrderByAggregateInput
-  _avg?: Prisma.CommitteeApplicationAvgOrderByAggregateInput
   _max?: Prisma.CommitteeApplicationMaxOrderByAggregateInput
   _min?: Prisma.CommitteeApplicationMinOrderByAggregateInput
-  _sum?: Prisma.CommitteeApplicationSumOrderByAggregateInput
 }
 
 export type CommitteeApplicationScalarWhereWithAggregatesInput = {
@@ -291,87 +226,68 @@ export type CommitteeApplicationScalarWhereWithAggregatesInput = {
   OR?: Prisma.CommitteeApplicationScalarWhereWithAggregatesInput[]
   NOT?: Prisma.CommitteeApplicationScalarWhereWithAggregatesInput | Prisma.CommitteeApplicationScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"CommitteeApplication"> | string
-  createdAt?: Prisma.DateTimeWithAggregatesFilter<"CommitteeApplication"> | Date | string
-  updatedAt?: Prisma.DateTimeWithAggregatesFilter<"CommitteeApplication"> | Date | string
-  aboutMe?: Prisma.StringWithAggregatesFilter<"CommitteeApplication"> | string
-  studyYear?: Prisma.IntNullableWithAggregatesFilter<"CommitteeApplication"> | number | null
-  userId?: Prisma.StringWithAggregatesFilter<"CommitteeApplication"> | string
+  submissionHour?: Prisma.DateTimeWithAggregatesFilter<"CommitteeApplication"> | Date | string
+  submission?: Prisma.StringWithAggregatesFilter<"CommitteeApplication"> | string
+  ownerLookup?: Prisma.StringWithAggregatesFilter<"CommitteeApplication"> | string
   applicationPeriodId?: Prisma.StringWithAggregatesFilter<"CommitteeApplication"> | string
 }
 
 export type CommitteeApplicationCreateInput = {
   id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  aboutMe: string
-  studyYear?: number | null
-  user: Prisma.UserCreateNestedOneWithoutCommitteeApplicationsInput
+  submissionHour: Date | string
+  submission: string
+  ownerLookup: string
   applicationPeriod: Prisma.CommitteeApplicationPeriodCreateNestedOneWithoutApplicationsInput
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionCreateNestedManyWithoutApplicationInput
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityCreateNestedManyWithoutApplicationInput
 }
 
 export type CommitteeApplicationUncheckedCreateInput = {
   id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  aboutMe: string
-  studyYear?: number | null
-  userId: string
+  submissionHour: Date | string
+  submission: string
+  ownerLookup: string
   applicationPeriodId: string
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionUncheckedCreateNestedManyWithoutApplicationInput
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityUncheckedCreateNestedManyWithoutApplicationInput
 }
 
 export type CommitteeApplicationUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  aboutMe?: Prisma.StringFieldUpdateOperationsInput | string
-  studyYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  user?: Prisma.UserUpdateOneRequiredWithoutCommitteeApplicationsNestedInput
+  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submission?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
   applicationPeriod?: Prisma.CommitteeApplicationPeriodUpdateOneRequiredWithoutApplicationsNestedInput
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionUpdateManyWithoutApplicationNestedInput
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityUpdateManyWithoutApplicationNestedInput
 }
 
 export type CommitteeApplicationUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  aboutMe?: Prisma.StringFieldUpdateOperationsInput | string
-  studyYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submission?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
   applicationPeriodId?: Prisma.StringFieldUpdateOperationsInput | string
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionUncheckedUpdateManyWithoutApplicationNestedInput
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityUncheckedUpdateManyWithoutApplicationNestedInput
 }
 
 export type CommitteeApplicationCreateManyInput = {
   id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  aboutMe: string
-  studyYear?: number | null
-  userId: string
+  submissionHour: Date | string
+  submission: string
+  ownerLookup: string
   applicationPeriodId: string
 }
 
 export type CommitteeApplicationUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  aboutMe?: Prisma.StringFieldUpdateOperationsInput | string
-  studyYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submission?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 export type CommitteeApplicationUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  aboutMe?: Prisma.StringFieldUpdateOperationsInput | string
-  studyYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submission?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
   applicationPeriodId?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
@@ -385,99 +301,38 @@ export type CommitteeApplicationOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
-export type CommitteeApplicationUserIdApplicationPeriodIdCompoundUniqueInput = {
-  userId: string
+export type CommitteeApplicationApplicationPeriodIdOwnerLookupCompoundUniqueInput = {
   applicationPeriodId: string
-}
-
-export type CommitteeApplicationIdApplicationPeriodIdCompoundUniqueInput = {
-  id: string
-  applicationPeriodId: string
+  ownerLookup: string
 }
 
 export type CommitteeApplicationCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  createdAt?: Prisma.SortOrder
-  updatedAt?: Prisma.SortOrder
-  aboutMe?: Prisma.SortOrder
-  studyYear?: Prisma.SortOrder
-  userId?: Prisma.SortOrder
+  submissionHour?: Prisma.SortOrder
+  submission?: Prisma.SortOrder
+  ownerLookup?: Prisma.SortOrder
   applicationPeriodId?: Prisma.SortOrder
-}
-
-export type CommitteeApplicationAvgOrderByAggregateInput = {
-  studyYear?: Prisma.SortOrder
 }
 
 export type CommitteeApplicationMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  createdAt?: Prisma.SortOrder
-  updatedAt?: Prisma.SortOrder
-  aboutMe?: Prisma.SortOrder
-  studyYear?: Prisma.SortOrder
-  userId?: Prisma.SortOrder
+  submissionHour?: Prisma.SortOrder
+  submission?: Prisma.SortOrder
+  ownerLookup?: Prisma.SortOrder
   applicationPeriodId?: Prisma.SortOrder
 }
 
 export type CommitteeApplicationMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  createdAt?: Prisma.SortOrder
-  updatedAt?: Prisma.SortOrder
-  aboutMe?: Prisma.SortOrder
-  studyYear?: Prisma.SortOrder
-  userId?: Prisma.SortOrder
+  submissionHour?: Prisma.SortOrder
+  submission?: Prisma.SortOrder
+  ownerLookup?: Prisma.SortOrder
   applicationPeriodId?: Prisma.SortOrder
-}
-
-export type CommitteeApplicationSumOrderByAggregateInput = {
-  studyYear?: Prisma.SortOrder
 }
 
 export type CommitteeApplicationScalarRelationFilter = {
   is?: Prisma.CommitteeApplicationWhereInput
   isNot?: Prisma.CommitteeApplicationWhereInput
-}
-
-export type CommitteeApplicationCreateNestedManyWithoutUserInput = {
-  create?: Prisma.XOR<Prisma.CommitteeApplicationCreateWithoutUserInput, Prisma.CommitteeApplicationUncheckedCreateWithoutUserInput> | Prisma.CommitteeApplicationCreateWithoutUserInput[] | Prisma.CommitteeApplicationUncheckedCreateWithoutUserInput[]
-  connectOrCreate?: Prisma.CommitteeApplicationCreateOrConnectWithoutUserInput | Prisma.CommitteeApplicationCreateOrConnectWithoutUserInput[]
-  createMany?: Prisma.CommitteeApplicationCreateManyUserInputEnvelope
-  connect?: Prisma.CommitteeApplicationWhereUniqueInput | Prisma.CommitteeApplicationWhereUniqueInput[]
-}
-
-export type CommitteeApplicationUncheckedCreateNestedManyWithoutUserInput = {
-  create?: Prisma.XOR<Prisma.CommitteeApplicationCreateWithoutUserInput, Prisma.CommitteeApplicationUncheckedCreateWithoutUserInput> | Prisma.CommitteeApplicationCreateWithoutUserInput[] | Prisma.CommitteeApplicationUncheckedCreateWithoutUserInput[]
-  connectOrCreate?: Prisma.CommitteeApplicationCreateOrConnectWithoutUserInput | Prisma.CommitteeApplicationCreateOrConnectWithoutUserInput[]
-  createMany?: Prisma.CommitteeApplicationCreateManyUserInputEnvelope
-  connect?: Prisma.CommitteeApplicationWhereUniqueInput | Prisma.CommitteeApplicationWhereUniqueInput[]
-}
-
-export type CommitteeApplicationUpdateManyWithoutUserNestedInput = {
-  create?: Prisma.XOR<Prisma.CommitteeApplicationCreateWithoutUserInput, Prisma.CommitteeApplicationUncheckedCreateWithoutUserInput> | Prisma.CommitteeApplicationCreateWithoutUserInput[] | Prisma.CommitteeApplicationUncheckedCreateWithoutUserInput[]
-  connectOrCreate?: Prisma.CommitteeApplicationCreateOrConnectWithoutUserInput | Prisma.CommitteeApplicationCreateOrConnectWithoutUserInput[]
-  upsert?: Prisma.CommitteeApplicationUpsertWithWhereUniqueWithoutUserInput | Prisma.CommitteeApplicationUpsertWithWhereUniqueWithoutUserInput[]
-  createMany?: Prisma.CommitteeApplicationCreateManyUserInputEnvelope
-  set?: Prisma.CommitteeApplicationWhereUniqueInput | Prisma.CommitteeApplicationWhereUniqueInput[]
-  disconnect?: Prisma.CommitteeApplicationWhereUniqueInput | Prisma.CommitteeApplicationWhereUniqueInput[]
-  delete?: Prisma.CommitteeApplicationWhereUniqueInput | Prisma.CommitteeApplicationWhereUniqueInput[]
-  connect?: Prisma.CommitteeApplicationWhereUniqueInput | Prisma.CommitteeApplicationWhereUniqueInput[]
-  update?: Prisma.CommitteeApplicationUpdateWithWhereUniqueWithoutUserInput | Prisma.CommitteeApplicationUpdateWithWhereUniqueWithoutUserInput[]
-  updateMany?: Prisma.CommitteeApplicationUpdateManyWithWhereWithoutUserInput | Prisma.CommitteeApplicationUpdateManyWithWhereWithoutUserInput[]
-  deleteMany?: Prisma.CommitteeApplicationScalarWhereInput | Prisma.CommitteeApplicationScalarWhereInput[]
-}
-
-export type CommitteeApplicationUncheckedUpdateManyWithoutUserNestedInput = {
-  create?: Prisma.XOR<Prisma.CommitteeApplicationCreateWithoutUserInput, Prisma.CommitteeApplicationUncheckedCreateWithoutUserInput> | Prisma.CommitteeApplicationCreateWithoutUserInput[] | Prisma.CommitteeApplicationUncheckedCreateWithoutUserInput[]
-  connectOrCreate?: Prisma.CommitteeApplicationCreateOrConnectWithoutUserInput | Prisma.CommitteeApplicationCreateOrConnectWithoutUserInput[]
-  upsert?: Prisma.CommitteeApplicationUpsertWithWhereUniqueWithoutUserInput | Prisma.CommitteeApplicationUpsertWithWhereUniqueWithoutUserInput[]
-  createMany?: Prisma.CommitteeApplicationCreateManyUserInputEnvelope
-  set?: Prisma.CommitteeApplicationWhereUniqueInput | Prisma.CommitteeApplicationWhereUniqueInput[]
-  disconnect?: Prisma.CommitteeApplicationWhereUniqueInput | Prisma.CommitteeApplicationWhereUniqueInput[]
-  delete?: Prisma.CommitteeApplicationWhereUniqueInput | Prisma.CommitteeApplicationWhereUniqueInput[]
-  connect?: Prisma.CommitteeApplicationWhereUniqueInput | Prisma.CommitteeApplicationWhereUniqueInput[]
-  update?: Prisma.CommitteeApplicationUpdateWithWhereUniqueWithoutUserInput | Prisma.CommitteeApplicationUpdateWithWhereUniqueWithoutUserInput[]
-  updateMany?: Prisma.CommitteeApplicationUpdateManyWithWhereWithoutUserInput | Prisma.CommitteeApplicationUpdateManyWithWhereWithoutUserInput[]
-  deleteMany?: Prisma.CommitteeApplicationScalarWhereInput | Prisma.CommitteeApplicationScalarWhereInput[]
 }
 
 export type CommitteeApplicationCreateNestedManyWithoutApplicationPeriodInput = {
@@ -536,101 +391,20 @@ export type CommitteeApplicationUpdateOneRequiredWithoutGroupSelectionsNestedInp
   update?: Prisma.XOR<Prisma.XOR<Prisma.CommitteeApplicationUpdateToOneWithWhereWithoutGroupSelectionsInput, Prisma.CommitteeApplicationUpdateWithoutGroupSelectionsInput>, Prisma.CommitteeApplicationUncheckedUpdateWithoutGroupSelectionsInput>
 }
 
-export type CommitteeApplicationCreateNestedOneWithoutAvailabilityBlocksInput = {
-  create?: Prisma.XOR<Prisma.CommitteeApplicationCreateWithoutAvailabilityBlocksInput, Prisma.CommitteeApplicationUncheckedCreateWithoutAvailabilityBlocksInput>
-  connectOrCreate?: Prisma.CommitteeApplicationCreateOrConnectWithoutAvailabilityBlocksInput
-  connect?: Prisma.CommitteeApplicationWhereUniqueInput
-}
-
-export type CommitteeApplicationUpdateOneRequiredWithoutAvailabilityBlocksNestedInput = {
-  create?: Prisma.XOR<Prisma.CommitteeApplicationCreateWithoutAvailabilityBlocksInput, Prisma.CommitteeApplicationUncheckedCreateWithoutAvailabilityBlocksInput>
-  connectOrCreate?: Prisma.CommitteeApplicationCreateOrConnectWithoutAvailabilityBlocksInput
-  upsert?: Prisma.CommitteeApplicationUpsertWithoutAvailabilityBlocksInput
-  connect?: Prisma.CommitteeApplicationWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.CommitteeApplicationUpdateToOneWithWhereWithoutAvailabilityBlocksInput, Prisma.CommitteeApplicationUpdateWithoutAvailabilityBlocksInput>, Prisma.CommitteeApplicationUncheckedUpdateWithoutAvailabilityBlocksInput>
-}
-
-export type CommitteeApplicationCreateWithoutUserInput = {
-  id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  aboutMe: string
-  studyYear?: number | null
-  applicationPeriod: Prisma.CommitteeApplicationPeriodCreateNestedOneWithoutApplicationsInput
-  groupSelections?: Prisma.CommitteeApplicationGroupSelectionCreateNestedManyWithoutApplicationInput
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityCreateNestedManyWithoutApplicationInput
-}
-
-export type CommitteeApplicationUncheckedCreateWithoutUserInput = {
-  id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  aboutMe: string
-  studyYear?: number | null
-  applicationPeriodId: string
-  groupSelections?: Prisma.CommitteeApplicationGroupSelectionUncheckedCreateNestedManyWithoutApplicationInput
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityUncheckedCreateNestedManyWithoutApplicationInput
-}
-
-export type CommitteeApplicationCreateOrConnectWithoutUserInput = {
-  where: Prisma.CommitteeApplicationWhereUniqueInput
-  create: Prisma.XOR<Prisma.CommitteeApplicationCreateWithoutUserInput, Prisma.CommitteeApplicationUncheckedCreateWithoutUserInput>
-}
-
-export type CommitteeApplicationCreateManyUserInputEnvelope = {
-  data: Prisma.CommitteeApplicationCreateManyUserInput | Prisma.CommitteeApplicationCreateManyUserInput[]
-  skipDuplicates?: boolean
-}
-
-export type CommitteeApplicationUpsertWithWhereUniqueWithoutUserInput = {
-  where: Prisma.CommitteeApplicationWhereUniqueInput
-  update: Prisma.XOR<Prisma.CommitteeApplicationUpdateWithoutUserInput, Prisma.CommitteeApplicationUncheckedUpdateWithoutUserInput>
-  create: Prisma.XOR<Prisma.CommitteeApplicationCreateWithoutUserInput, Prisma.CommitteeApplicationUncheckedCreateWithoutUserInput>
-}
-
-export type CommitteeApplicationUpdateWithWhereUniqueWithoutUserInput = {
-  where: Prisma.CommitteeApplicationWhereUniqueInput
-  data: Prisma.XOR<Prisma.CommitteeApplicationUpdateWithoutUserInput, Prisma.CommitteeApplicationUncheckedUpdateWithoutUserInput>
-}
-
-export type CommitteeApplicationUpdateManyWithWhereWithoutUserInput = {
-  where: Prisma.CommitteeApplicationScalarWhereInput
-  data: Prisma.XOR<Prisma.CommitteeApplicationUpdateManyMutationInput, Prisma.CommitteeApplicationUncheckedUpdateManyWithoutUserInput>
-}
-
-export type CommitteeApplicationScalarWhereInput = {
-  AND?: Prisma.CommitteeApplicationScalarWhereInput | Prisma.CommitteeApplicationScalarWhereInput[]
-  OR?: Prisma.CommitteeApplicationScalarWhereInput[]
-  NOT?: Prisma.CommitteeApplicationScalarWhereInput | Prisma.CommitteeApplicationScalarWhereInput[]
-  id?: Prisma.StringFilter<"CommitteeApplication"> | string
-  createdAt?: Prisma.DateTimeFilter<"CommitteeApplication"> | Date | string
-  updatedAt?: Prisma.DateTimeFilter<"CommitteeApplication"> | Date | string
-  aboutMe?: Prisma.StringFilter<"CommitteeApplication"> | string
-  studyYear?: Prisma.IntNullableFilter<"CommitteeApplication"> | number | null
-  userId?: Prisma.StringFilter<"CommitteeApplication"> | string
-  applicationPeriodId?: Prisma.StringFilter<"CommitteeApplication"> | string
-}
-
 export type CommitteeApplicationCreateWithoutApplicationPeriodInput = {
   id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  aboutMe: string
-  studyYear?: number | null
-  user: Prisma.UserCreateNestedOneWithoutCommitteeApplicationsInput
+  submissionHour: Date | string
+  submission: string
+  ownerLookup: string
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionCreateNestedManyWithoutApplicationInput
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityCreateNestedManyWithoutApplicationInput
 }
 
 export type CommitteeApplicationUncheckedCreateWithoutApplicationPeriodInput = {
   id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  aboutMe: string
-  studyYear?: number | null
-  userId: string
+  submissionHour: Date | string
+  submission: string
+  ownerLookup: string
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionUncheckedCreateNestedManyWithoutApplicationInput
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityUncheckedCreateNestedManyWithoutApplicationInput
 }
 
 export type CommitteeApplicationCreateOrConnectWithoutApplicationPeriodInput = {
@@ -659,26 +433,31 @@ export type CommitteeApplicationUpdateManyWithWhereWithoutApplicationPeriodInput
   data: Prisma.XOR<Prisma.CommitteeApplicationUpdateManyMutationInput, Prisma.CommitteeApplicationUncheckedUpdateManyWithoutApplicationPeriodInput>
 }
 
+export type CommitteeApplicationScalarWhereInput = {
+  AND?: Prisma.CommitteeApplicationScalarWhereInput | Prisma.CommitteeApplicationScalarWhereInput[]
+  OR?: Prisma.CommitteeApplicationScalarWhereInput[]
+  NOT?: Prisma.CommitteeApplicationScalarWhereInput | Prisma.CommitteeApplicationScalarWhereInput[]
+  id?: Prisma.StringFilter<"CommitteeApplication"> | string
+  submissionHour?: Prisma.DateTimeFilter<"CommitteeApplication"> | Date | string
+  submission?: Prisma.StringFilter<"CommitteeApplication"> | string
+  ownerLookup?: Prisma.StringFilter<"CommitteeApplication"> | string
+  applicationPeriodId?: Prisma.StringFilter<"CommitteeApplication"> | string
+}
+
 export type CommitteeApplicationCreateWithoutGroupSelectionsInput = {
   id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  aboutMe: string
-  studyYear?: number | null
-  user: Prisma.UserCreateNestedOneWithoutCommitteeApplicationsInput
+  submissionHour: Date | string
+  submission: string
+  ownerLookup: string
   applicationPeriod: Prisma.CommitteeApplicationPeriodCreateNestedOneWithoutApplicationsInput
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityCreateNestedManyWithoutApplicationInput
 }
 
 export type CommitteeApplicationUncheckedCreateWithoutGroupSelectionsInput = {
   id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  aboutMe: string
-  studyYear?: number | null
-  userId: string
+  submissionHour: Date | string
+  submission: string
+  ownerLookup: string
   applicationPeriodId: string
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityUncheckedCreateNestedManyWithoutApplicationInput
 }
 
 export type CommitteeApplicationCreateOrConnectWithoutGroupSelectionsInput = {
@@ -699,164 +478,48 @@ export type CommitteeApplicationUpdateToOneWithWhereWithoutGroupSelectionsInput 
 
 export type CommitteeApplicationUpdateWithoutGroupSelectionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  aboutMe?: Prisma.StringFieldUpdateOperationsInput | string
-  studyYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  user?: Prisma.UserUpdateOneRequiredWithoutCommitteeApplicationsNestedInput
+  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submission?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
   applicationPeriod?: Prisma.CommitteeApplicationPeriodUpdateOneRequiredWithoutApplicationsNestedInput
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityUpdateManyWithoutApplicationNestedInput
 }
 
 export type CommitteeApplicationUncheckedUpdateWithoutGroupSelectionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  aboutMe?: Prisma.StringFieldUpdateOperationsInput | string
-  studyYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  userId?: Prisma.StringFieldUpdateOperationsInput | string
-  applicationPeriodId?: Prisma.StringFieldUpdateOperationsInput | string
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityUncheckedUpdateManyWithoutApplicationNestedInput
-}
-
-export type CommitteeApplicationCreateWithoutAvailabilityBlocksInput = {
-  id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  aboutMe: string
-  studyYear?: number | null
-  user: Prisma.UserCreateNestedOneWithoutCommitteeApplicationsInput
-  applicationPeriod: Prisma.CommitteeApplicationPeriodCreateNestedOneWithoutApplicationsInput
-  groupSelections?: Prisma.CommitteeApplicationGroupSelectionCreateNestedManyWithoutApplicationInput
-}
-
-export type CommitteeApplicationUncheckedCreateWithoutAvailabilityBlocksInput = {
-  id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  aboutMe: string
-  studyYear?: number | null
-  userId: string
-  applicationPeriodId: string
-  groupSelections?: Prisma.CommitteeApplicationGroupSelectionUncheckedCreateNestedManyWithoutApplicationInput
-}
-
-export type CommitteeApplicationCreateOrConnectWithoutAvailabilityBlocksInput = {
-  where: Prisma.CommitteeApplicationWhereUniqueInput
-  create: Prisma.XOR<Prisma.CommitteeApplicationCreateWithoutAvailabilityBlocksInput, Prisma.CommitteeApplicationUncheckedCreateWithoutAvailabilityBlocksInput>
-}
-
-export type CommitteeApplicationUpsertWithoutAvailabilityBlocksInput = {
-  update: Prisma.XOR<Prisma.CommitteeApplicationUpdateWithoutAvailabilityBlocksInput, Prisma.CommitteeApplicationUncheckedUpdateWithoutAvailabilityBlocksInput>
-  create: Prisma.XOR<Prisma.CommitteeApplicationCreateWithoutAvailabilityBlocksInput, Prisma.CommitteeApplicationUncheckedCreateWithoutAvailabilityBlocksInput>
-  where?: Prisma.CommitteeApplicationWhereInput
-}
-
-export type CommitteeApplicationUpdateToOneWithWhereWithoutAvailabilityBlocksInput = {
-  where?: Prisma.CommitteeApplicationWhereInput
-  data: Prisma.XOR<Prisma.CommitteeApplicationUpdateWithoutAvailabilityBlocksInput, Prisma.CommitteeApplicationUncheckedUpdateWithoutAvailabilityBlocksInput>
-}
-
-export type CommitteeApplicationUpdateWithoutAvailabilityBlocksInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  aboutMe?: Prisma.StringFieldUpdateOperationsInput | string
-  studyYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  user?: Prisma.UserUpdateOneRequiredWithoutCommitteeApplicationsNestedInput
-  applicationPeriod?: Prisma.CommitteeApplicationPeriodUpdateOneRequiredWithoutApplicationsNestedInput
-  groupSelections?: Prisma.CommitteeApplicationGroupSelectionUpdateManyWithoutApplicationNestedInput
-}
-
-export type CommitteeApplicationUncheckedUpdateWithoutAvailabilityBlocksInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  aboutMe?: Prisma.StringFieldUpdateOperationsInput | string
-  studyYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  userId?: Prisma.StringFieldUpdateOperationsInput | string
-  applicationPeriodId?: Prisma.StringFieldUpdateOperationsInput | string
-  groupSelections?: Prisma.CommitteeApplicationGroupSelectionUncheckedUpdateManyWithoutApplicationNestedInput
-}
-
-export type CommitteeApplicationCreateManyUserInput = {
-  id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  aboutMe: string
-  studyYear?: number | null
-  applicationPeriodId: string
-}
-
-export type CommitteeApplicationUpdateWithoutUserInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  aboutMe?: Prisma.StringFieldUpdateOperationsInput | string
-  studyYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  applicationPeriod?: Prisma.CommitteeApplicationPeriodUpdateOneRequiredWithoutApplicationsNestedInput
-  groupSelections?: Prisma.CommitteeApplicationGroupSelectionUpdateManyWithoutApplicationNestedInput
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityUpdateManyWithoutApplicationNestedInput
-}
-
-export type CommitteeApplicationUncheckedUpdateWithoutUserInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  aboutMe?: Prisma.StringFieldUpdateOperationsInput | string
-  studyYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  applicationPeriodId?: Prisma.StringFieldUpdateOperationsInput | string
-  groupSelections?: Prisma.CommitteeApplicationGroupSelectionUncheckedUpdateManyWithoutApplicationNestedInput
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityUncheckedUpdateManyWithoutApplicationNestedInput
-}
-
-export type CommitteeApplicationUncheckedUpdateManyWithoutUserInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  aboutMe?: Prisma.StringFieldUpdateOperationsInput | string
-  studyYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submission?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
   applicationPeriodId?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 export type CommitteeApplicationCreateManyApplicationPeriodInput = {
   id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  aboutMe: string
-  studyYear?: number | null
-  userId: string
+  submissionHour: Date | string
+  submission: string
+  ownerLookup: string
 }
 
 export type CommitteeApplicationUpdateWithoutApplicationPeriodInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  aboutMe?: Prisma.StringFieldUpdateOperationsInput | string
-  studyYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  user?: Prisma.UserUpdateOneRequiredWithoutCommitteeApplicationsNestedInput
+  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submission?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionUpdateManyWithoutApplicationNestedInput
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityUpdateManyWithoutApplicationNestedInput
 }
 
 export type CommitteeApplicationUncheckedUpdateWithoutApplicationPeriodInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  aboutMe?: Prisma.StringFieldUpdateOperationsInput | string
-  studyYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submission?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionUncheckedUpdateManyWithoutApplicationNestedInput
-  availabilityBlocks?: Prisma.CommitteeApplicationAvailabilityUncheckedUpdateManyWithoutApplicationNestedInput
 }
 
 export type CommitteeApplicationUncheckedUpdateManyWithoutApplicationPeriodInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  aboutMe?: Prisma.StringFieldUpdateOperationsInput | string
-  studyYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submission?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 
@@ -866,12 +529,10 @@ export type CommitteeApplicationUncheckedUpdateManyWithoutApplicationPeriodInput
 
 export type CommitteeApplicationCountOutputType = {
   groupSelections: number
-  availabilityBlocks: number
 }
 
 export type CommitteeApplicationCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   groupSelections?: boolean | CommitteeApplicationCountOutputTypeCountGroupSelectionsArgs
-  availabilityBlocks?: boolean | CommitteeApplicationCountOutputTypeCountAvailabilityBlocksArgs
 }
 
 /**
@@ -891,95 +552,71 @@ export type CommitteeApplicationCountOutputTypeCountGroupSelectionsArgs<ExtArgs 
   where?: Prisma.CommitteeApplicationGroupSelectionWhereInput
 }
 
-/**
- * CommitteeApplicationCountOutputType without action
- */
-export type CommitteeApplicationCountOutputTypeCountAvailabilityBlocksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.CommitteeApplicationAvailabilityWhereInput
-}
-
 
 export type CommitteeApplicationSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  createdAt?: boolean
-  updatedAt?: boolean
-  aboutMe?: boolean
-  studyYear?: boolean
-  userId?: boolean
+  submissionHour?: boolean
+  submission?: boolean
+  ownerLookup?: boolean
   applicationPeriodId?: boolean
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   applicationPeriod?: boolean | Prisma.CommitteeApplicationPeriodDefaultArgs<ExtArgs>
   groupSelections?: boolean | Prisma.CommitteeApplication$groupSelectionsArgs<ExtArgs>
-  availabilityBlocks?: boolean | Prisma.CommitteeApplication$availabilityBlocksArgs<ExtArgs>
   _count?: boolean | Prisma.CommitteeApplicationCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["committeeApplication"]>
 
 export type CommitteeApplicationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  createdAt?: boolean
-  updatedAt?: boolean
-  aboutMe?: boolean
-  studyYear?: boolean
-  userId?: boolean
+  submissionHour?: boolean
+  submission?: boolean
+  ownerLookup?: boolean
   applicationPeriodId?: boolean
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   applicationPeriod?: boolean | Prisma.CommitteeApplicationPeriodDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["committeeApplication"]>
 
 export type CommitteeApplicationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  createdAt?: boolean
-  updatedAt?: boolean
-  aboutMe?: boolean
-  studyYear?: boolean
-  userId?: boolean
+  submissionHour?: boolean
+  submission?: boolean
+  ownerLookup?: boolean
   applicationPeriodId?: boolean
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   applicationPeriod?: boolean | Prisma.CommitteeApplicationPeriodDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["committeeApplication"]>
 
 export type CommitteeApplicationSelectScalar = {
   id?: boolean
-  createdAt?: boolean
-  updatedAt?: boolean
-  aboutMe?: boolean
-  studyYear?: boolean
-  userId?: boolean
+  submissionHour?: boolean
+  submission?: boolean
+  ownerLookup?: boolean
   applicationPeriodId?: boolean
 }
 
-export type CommitteeApplicationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "aboutMe" | "studyYear" | "userId" | "applicationPeriodId", ExtArgs["result"]["committeeApplication"]>
+export type CommitteeApplicationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "submissionHour" | "submission" | "ownerLookup" | "applicationPeriodId", ExtArgs["result"]["committeeApplication"]>
 export type CommitteeApplicationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   applicationPeriod?: boolean | Prisma.CommitteeApplicationPeriodDefaultArgs<ExtArgs>
   groupSelections?: boolean | Prisma.CommitteeApplication$groupSelectionsArgs<ExtArgs>
-  availabilityBlocks?: boolean | Prisma.CommitteeApplication$availabilityBlocksArgs<ExtArgs>
   _count?: boolean | Prisma.CommitteeApplicationCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CommitteeApplicationIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   applicationPeriod?: boolean | Prisma.CommitteeApplicationPeriodDefaultArgs<ExtArgs>
 }
 export type CommitteeApplicationIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   applicationPeriod?: boolean | Prisma.CommitteeApplicationPeriodDefaultArgs<ExtArgs>
 }
 
 export type $CommitteeApplicationPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "CommitteeApplication"
   objects: {
-    user: Prisma.$UserPayload<ExtArgs>
     applicationPeriod: Prisma.$CommitteeApplicationPeriodPayload<ExtArgs>
     groupSelections: Prisma.$CommitteeApplicationGroupSelectionPayload<ExtArgs>[]
-    availabilityBlocks: Prisma.$CommitteeApplicationAvailabilityPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
-    createdAt: Date
-    updatedAt: Date
-    aboutMe: string
-    studyYear: number | null
-    userId: string
+    submissionHour: Date
+    /**
+     * The period key opens the applicant's answers, choices, availability and Onlineweb user ID.
+     */
+    submission: string
+    ownerLookup: string
     applicationPeriodId: string
   }, ExtArgs["result"]["committeeApplication"]>
   composites: {}
@@ -1375,10 +1012,8 @@ readonly fields: CommitteeApplicationFieldRefs;
  */
 export interface Prisma__CommitteeApplicationClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
-  user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   applicationPeriod<T extends Prisma.CommitteeApplicationPeriodDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CommitteeApplicationPeriodDefaultArgs<ExtArgs>>): Prisma.Prisma__CommitteeApplicationPeriodClient<runtime.Types.Result.GetResult<Prisma.$CommitteeApplicationPeriodPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   groupSelections<T extends Prisma.CommitteeApplication$groupSelectionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CommitteeApplication$groupSelectionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommitteeApplicationGroupSelectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  availabilityBlocks<T extends Prisma.CommitteeApplication$availabilityBlocksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CommitteeApplication$availabilityBlocksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommitteeApplicationAvailabilityPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1409,11 +1044,9 @@ export interface Prisma__CommitteeApplicationClient<T, Null = never, ExtArgs ext
  */
 export interface CommitteeApplicationFieldRefs {
   readonly id: Prisma.FieldRef<"CommitteeApplication", 'String'>
-  readonly createdAt: Prisma.FieldRef<"CommitteeApplication", 'DateTime'>
-  readonly updatedAt: Prisma.FieldRef<"CommitteeApplication", 'DateTime'>
-  readonly aboutMe: Prisma.FieldRef<"CommitteeApplication", 'String'>
-  readonly studyYear: Prisma.FieldRef<"CommitteeApplication", 'Int'>
-  readonly userId: Prisma.FieldRef<"CommitteeApplication", 'String'>
+  readonly submissionHour: Prisma.FieldRef<"CommitteeApplication", 'DateTime'>
+  readonly submission: Prisma.FieldRef<"CommitteeApplication", 'String'>
+  readonly ownerLookup: Prisma.FieldRef<"CommitteeApplication", 'String'>
   readonly applicationPeriodId: Prisma.FieldRef<"CommitteeApplication", 'String'>
 }
     
@@ -1846,30 +1479,6 @@ export type CommitteeApplication$groupSelectionsArgs<ExtArgs extends runtime.Typ
   take?: number
   skip?: number
   distinct?: Prisma.CommitteeApplicationGroupSelectionScalarFieldEnum | Prisma.CommitteeApplicationGroupSelectionScalarFieldEnum[]
-}
-
-/**
- * CommitteeApplication.availabilityBlocks
- */
-export type CommitteeApplication$availabilityBlocksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the CommitteeApplicationAvailability
-   */
-  select?: Prisma.CommitteeApplicationAvailabilitySelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the CommitteeApplicationAvailability
-   */
-  omit?: Prisma.CommitteeApplicationAvailabilityOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.CommitteeApplicationAvailabilityInclude<ExtArgs> | null
-  where?: Prisma.CommitteeApplicationAvailabilityWhereInput
-  orderBy?: Prisma.CommitteeApplicationAvailabilityOrderByWithRelationInput | Prisma.CommitteeApplicationAvailabilityOrderByWithRelationInput[]
-  cursor?: Prisma.CommitteeApplicationAvailabilityWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.CommitteeApplicationAvailabilityScalarFieldEnum | Prisma.CommitteeApplicationAvailabilityScalarFieldEnum[]
 }
 
 /**

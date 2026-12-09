@@ -105,3 +105,5 @@ scoring rules used during the publication check.
   worker and task pair in its [assignment problem example](https://developers.google.com/optimization/assignment/assignment_example).
 - For the reasoning behind our sequence of passes, Gurobi explains how a solver preserves higher-priority goals in its
   [guide to hierarchical objectives](https://docs.gurobi.com/projects/optimizer/en/current/features/multiobjective.html).
+- For details on how we store submissions and publish each committee’s applicant list, see the
+  [committee application encryption guide](../ENCRYPTION.md).

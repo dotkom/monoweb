@@ -4,8 +4,8 @@ import { tz } from "@date-fns/tz"
 import { addDays, addHours, addMinutes, differenceInMinutes, format, getTime, isAfter, isSameDay } from "date-fns"
 import { nb } from "date-fns/locale"
 import { COMMITTEE_APPLICATION_INTERVIEW_DURATION_MINUTES } from "../modules/committee-application/committee-application"
-import { matchCommitteeApplicationInterviews } from "../modules/committee-application/committee-application-interview-matching"
-import { createInterviewMatchingFixture } from "../modules/committee-application/committee-application-interview-matching.fixture"
+import { matchCommitteeApplicationInterviews } from "../modules/committee-application/matcher/committee-application-interview-matching"
+import { createInterviewMatchingFixture } from "../modules/committee-application/matcher/committee-application-interview-matching.fixture"
 
 /*
   This is a script to visualize the interview matching results.

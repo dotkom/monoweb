@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest"
 import {
   type CommitteeApplicationInterviewMatchingInput,
   matchCommitteeApplicationInterviews,
-} from "./committee-application-interview-matching"
-import { createInterviewMatchingFixture } from "./committee-application-interview-matching.fixture"
+} from "../matcher/committee-application-interview-matching"
+import { createInterviewMatchingFixture } from "../matcher/committee-application-interview-matching.fixture"
 
 function emptyInput(): CommitteeApplicationInterviewMatchingInput {
   return {
