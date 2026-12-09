@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto"
+import type { KMS } from "@aws-sdk/client-kms"
 import type { S3Client } from "@aws-sdk/client-s3"
 import type { SESClient } from "@aws-sdk/client-ses"
 import type { SQSClient } from "@aws-sdk/client-sqs"
@@ -12,6 +14,8 @@ import type { Configuration } from "./src/configuration"
 import type { Auth0JwtService } from "./src/lib/auth0-jwt"
 import { createServiceLayer } from "./src/modules/core"
 
+export const TEST_ENCRYPTION_ROOT_KEY = randomBytes(32).toString("base64")
+
 faker.seed(69)
 
 async function createServiceLayerForTesting() {
@@ -23,6 +27,10 @@ async function createServiceLayerForTesting() {
   configuration = mockDeep<Configuration>({
     AWS_S3_BUCKET: "no.online.ntnu.mock-bucket",
     AWS_REGION: "eu-north-1",
+    encryption: {
+      kmsKeyArn: null,
+      localRootKey: TEST_ENCRYPTION_ROOT_KEY,
+    },
     ALLOWED_ORIGINS: "",
     STRIPE_SECRET_KEY: "fake-key",
     WEB_PUBLIC_ORIGIN: "https://online.ntnu.no",
@@ -44,6 +52,7 @@ async function createServiceLayerForTesting() {
   return await createServiceLayer(
     {
       prisma: dbClient,
+      kms: mockDeep<KMS>(),
       s3Client,
       sqsClient,
       sesClient,
