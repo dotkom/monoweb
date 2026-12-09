@@ -72,6 +72,7 @@ export interface GroupService {
   findMany(handle: DBHandle, filter?: { includeEmailGroups?: boolean }): Promise<Group[]>
   findManyByType(handle: DBHandle, groupType: GroupType): Promise<Group[]>
   findManyByGroupSlugs(handle: DBHandle, groupSlugs: GroupId[]): Promise<Group[]>
+  findActiveGroupIdsByUserId(handle: DBHandle, userId: UserId): Promise<GroupId[]>
   findManyByMemberUserId(handle: DBHandle, userId: UserId, filter?: GroupByMemberFilter): Promise<Group[]>
 
   getMember(handle: DBHandle, groupSlug: GroupId, userId: UserId): Promise<GroupMember>
@@ -244,6 +245,10 @@ export function getGroupService(
       }
 
       return groups
+    },
+
+    async findActiveGroupIdsByUserId(handle, userId) {
+      return groupRepository.findActiveGroupIdsByUserId(handle, userId)
     },
 
     async findManyByMemberUserId(handle, userId, filter) {

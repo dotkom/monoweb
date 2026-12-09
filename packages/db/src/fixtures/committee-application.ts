@@ -17,12 +17,49 @@ const exclusiveGroupSlugs = ["appkom", "arrkom", "bedkom", "dotkom", "fagkom", "
 const additiveGroupSlugs = ["backlog", "dotdagene", "feminit"]
 
 type ApplicationGroupFixture = Prisma.CommitteeApplicationGroupCreateManyInput & { id: string }
-type GroupSelectionFixture = Prisma.CommitteeApplicationGroupSelectionCreateManyInput & { id: string }
-type InterviewFixture = Prisma.CommitteeApplicationInterviewCreateManyInput & { startsAt: Date; endsAt: Date }
 type InterviewBlockFixture = Prisma.CommitteeApplicationInterviewBlockCreateManyInput & {
   id: string
   startsAt: Date
   endsAt: Date
+}
+
+export type ApplicationFixture = {
+  id: string
+  applicationPeriodId: string
+  userId: string
+  aboutMe: string
+  studyYear?: number
+  createdAt: Date
+  updatedAt: Date
+}
+
+export type GroupSelectionFixture = {
+  id: string
+  applicationId: string
+  applicationPeriodId: string
+  applicationGroupId: string
+  rank: number | null
+}
+
+export type AvailabilityFixture = {
+  id: string
+  applicationId: string
+  startsAt: Date
+  endsAt: Date
+}
+
+export type InterviewFixture = {
+  id: string
+  groupSelectionId: string
+  applicationGroupId: string
+  interviewBlockId: string
+  startsAt: Date
+  endsAt: Date
+}
+
+export type AttendeeFixture = {
+  groupSelectionId: string
+  userId: string
 }
 
 function selectGroups(groups: ApplicationGroupFixture[], count: number, popularity: Map<string, number>) {
@@ -80,7 +117,7 @@ export function getCommitteeApplicationFixtures(
   const applicantCount = faker.number.int({ min: 0, max: users.length })
   const applicants = faker.helpers.arrayElements(users, applicantCount)
 
-  const applications: (Prisma.CommitteeApplicationCreateManyInput & { id: string })[] = []
+  const applications: ApplicationFixture[] = []
   const groupSelections: GroupSelectionFixture[] = []
 
   for (const applicant of applicants) {
@@ -221,7 +258,7 @@ export function getCommitteeApplicationFixtures(
     interviewDays.push(lastInterviewDay)
   }
 
-  const availabilityBlocks: Prisma.CommitteeApplicationAvailabilityCreateManyInput[] = []
+  const availabilityBlocks: AvailabilityFixture[] = []
 
   for (const application of applications) {
     const bookedInterviews = applicantInterviews.get(application.id) ?? []
@@ -267,8 +304,10 @@ export function getCommitteeApplicationFixtures(
     applicationsCloseAt: new Date(applicationsCloseAt),
     interviewsStartDate: toDateOnly(firstInterviewDay),
     interviewsEndDate: toDateOnly(lastInterviewDay),
+    interviewsStartTime: "09:00",
+    interviewsEndTime: "17:00",
     interviewsPublishedAt: null,
-  } satisfies Prisma.CommitteeApplicationPeriodCreateManyInput
+  }
 
   return {
     applicationPeriod,

@@ -1,20 +1,31 @@
+import { getUserRepository } from "../../user/user-repository"
 import { randomUUID } from "node:crypto"
+import { getCommitteeApplicationFixtures } from "@dotkomonline/db/fixtures/committee-application"
+import { getGroupFixtures } from "@dotkomonline/db/fixtures/group"
+import { getUserFixtures } from "@dotkomonline/db/fixtures/user"
+import { faker } from "@faker-js/faker"
+import { writeApplicationFixtures } from "../../../bin/fixtures/write-application-fixtures"
+import { getLocalKeyProvider } from "../../encryption/encryption-service"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { dbClient } from "../../../vitest-integration.setup"
-import { AlreadyExistsError, FailedPreconditionError, InvalidArgumentError, NotFoundError } from "../../error"
-import type { CommitteeApplicationSubmit } from "./committee-application"
-import { getCommitteeApplicationRepository } from "./committee-application-repository"
-import { getCommitteeApplicationService } from "./committee-application-service"
+import { core, dbClient, TEST_ENCRYPTION_ROOT_KEY } from "../../../../vitest-integration.setup"
+import type { ServiceLayer } from "../../core"
+import { createTrpcContext } from "../../../trpc"
+import { committeeApplicationRouter } from "../committee-application-router"
+import { AlreadyExistsError, FailedPreconditionError, InvalidArgumentError, NotFoundError } from "../../../error"
+import type { CommitteeApplicationSubmit } from "../committee-application"
+import { getCommitteeApplicationRepository } from "../committee-application-repository"
+import { getCommitteeApplicationService } from "../committee-application-service"
 import {
   type CommitteeApplicationInterviewMatcher,
   matchCommitteeApplicationInterviews,
-} from "./committee-application-interview-matching"
+} from "../matcher/committee-application-interview-matching"
 
 const openTime = new Date("2026-10-06T12:00:00Z")
 const closedTime = new Date("2026-10-11T23:00:00Z")
 const interviewStartsAt = new Date("2026-10-12T09:00:00Z")
 const interviewEndsAt = new Date("2026-10-12T09:30:00Z")
-const repository = getCommitteeApplicationRepository()
+const keyProvider = getLocalKeyProvider(TEST_ENCRYPTION_ROOT_KEY)
+const repository = getCommitteeApplicationRepository(keyProvider)
 
 const interviewMatcher: CommitteeApplicationInterviewMatcher = async (input) => {
   const selection = input.groupSelections[0]
@@ -37,35 +48,40 @@ const interviewMatcher: CommitteeApplicationInterviewMatcher = async (input) => 
   }
 }
 
-const service = getCommitteeApplicationService(repository, interviewMatcher)
+const service = getCommitteeApplicationService(repository, getUserRepository(), interviewMatcher)
 
 async function createApplicationFixture() {
   const applicationPeriod = await dbClient.$transaction(async (handle) => {
-    return service.createPeriod(handle, {
-      applicationPeriod: {
-        name: "Autumn applications",
-        isDraft: false,
-        isAcceptingApplications: true,
-        applicationsOpenAt: new Date("2026-10-01T12:00:00Z"),
-        applicationsCloseAt: new Date("2026-10-11T20:00:00Z"),
-        interviewsStartDate: new Date("2026-10-12"),
-        interviewsEndDate: new Date("2026-10-15"),
-        interviewsStartTime: "09:00",
-        interviewsEndTime: "17:00",
+    return service.createPeriod(
+      handle,
+      {
+        otherOrganizerId: "other-organizer",
+        applicationPeriod: {
+          name: "Autumn applications",
+          isDraft: false,
+          isAcceptingApplications: true,
+          applicationsOpenAt: new Date("2026-10-01T12:00:00Z"),
+          applicationsCloseAt: new Date("2026-10-11T20:00:00Z"),
+          interviewsStartDate: new Date("2026-10-12"),
+          interviewsEndDate: new Date("2026-10-15"),
+          interviewsStartTime: "09:00",
+          interviewsEndTime: "17:00",
+        },
+        groups: [
+          {
+            groupId: "dotkom",
+            type: "EXCLUSIVE",
+            interviewDuration: "MINUTES_30",
+          },
+          {
+            groupId: "backlog",
+            type: "ADDITIVE",
+            interviewDuration: "MINUTES_30",
+          },
+        ],
       },
-      groups: [
-        {
-          groupId: "dotkom",
-          type: "EXCLUSIVE",
-          interviewDuration: "MINUTES_30",
-        },
-        {
-          groupId: "backlog",
-          type: "ADDITIVE",
-          interviewDuration: "MINUTES_30",
-        },
-      ],
-    })
+      "organizer"
+    )
   })
 
   const applicationGroups = await repository.findManyGroupsByPeriodId(dbClient, applicationPeriod.id)
@@ -148,6 +164,8 @@ beforeEach(async () => {
 
   await dbClient.user.createMany({
     data: [
+      { id: "organizer", username: "organizer" },
+      { id: "other-organizer", username: "other-organizer" },
       {
         id: "applicant",
         username: "applicant",
@@ -169,6 +187,7 @@ beforeEach(async () => {
 
   await dbClient.group.createMany({
     data: [
+      { slug: "hs", abbreviation: "HS", description: "Hovedstyret", type: "COMMITTEE" },
       {
         slug: "dotkom",
         abbreviation: "Dotkom",
@@ -183,13 +202,207 @@ beforeEach(async () => {
       },
     ],
   })
+  await dbClient.groupMembership.createMany({
+    data: [
+      { groupId: "hs", userId: "organizer", start: openTime },
+      { groupId: "dotkom", userId: "interviewer", start: openTime },
+    ],
+  })
 })
 
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
+async function applicationCaller(subject: string, affiliations: string[]) {
+  const principal = {
+    subject,
+    affiliations: new Map(affiliations.map((group) => [group, new Set<never>()])),
+    scopes: new Set<string>(),
+  }
+  const context = await createTrpcContext(
+    principal,
+    { prisma: dbClient, groupService: core.groupService, committeeApplicationService: service } as ServiceLayer,
+    "test"
+  )
+
+  return committeeApplicationRouter.createCaller(context)
+}
+
 describe("committee application persistence", () => {
+  it("releases matched and unmatched applicants to their committees until the schedule is unpublished", async () => {
+    const { applicationPeriod, application, submission, exclusiveGroup } = await createApplicationFixture()
+    const other = await dbClient.$transaction((handle) =>
+      service.submitApplication(handle, "other-applicant", submission)
+    )
+    const dotkom = await applicationCaller("interviewer", ["dotkom"])
+    const hsMember = await applicationCaller("unappointed", ["hs"])
+    const periodInput = { applicationPeriodId: applicationPeriod.id }
+    const detailsInput = { applicationId: application.id, applicationGroupId: exclusiveGroup.id }
+    const organizer = await applicationCaller("organizer", ["hs"])
+    const secondOrganizer = await applicationCaller("other-organizer", [])
+
+    await expect(dotkom.findManyGroupMatchings(periodInput)).resolves.toEqual([])
+    await expect(dotkom.getApplicantDetails(detailsInput)).rejects.toMatchObject({ code: "FORBIDDEN" })
+    await expect(hsMember.getApplicationById(detailsInput)).rejects.toMatchObject({ code: "FORBIDDEN" })
+    await expect(organizer.getApplicationById(detailsInput)).resolves.toMatchObject({ userId: "applicant" })
+
+    vi.setSystemTime(closedTime)
+    await generateInterviewSchedule(applicationPeriod.id)
+    await secondOrganizer.confirmInterviews(periodInput)
+    const [matching] = await dotkom.findManyGroupMatchings(periodInput)
+    const applicants = [...matching.matchedInterviews, ...matching.unmatchedApplicants]
+
+    expect(matching.groupId).toBe("dotkom")
+    expect(matching.matchedApplicants).toBe(1)
+    expect(matching.unmatchedApplicants.length).toBeGreaterThan(0)
+    expect(applicants.map((applicant) => applicant.applicationId).sort()).toEqual([application.id, other.id].sort())
+    expect(applicants.every((applicant) => !("availability" in applicant) && !("rank" in applicant))).toBe(true)
+    const details = await dotkom.getApplicantDetails(detailsInput)
+    expect(details.aboutMe).toBe(submission.aboutMe)
+    expect(details.groupSelections.map((choice) => choice.groupId)).toEqual(["dotkom"])
+    expect(details).not.toHaveProperty("alsoAppliedToDotdagene")
+
+    await dbClient.groupMembership.updateMany({
+      where: {
+        groupId: "dotkom",
+        userId: "interviewer",
+      },
+      data: {
+        end: closedTime,
+      },
+    })
+    await expect(dotkom.getApplicantDetails(detailsInput)).rejects.toMatchObject({ code: "FORBIDDEN" })
+    await expect(dotkom.findManyGroupMatchings(periodInput)).resolves.toEqual([])
+    await dbClient.groupMembership.updateMany({
+      where: {
+        groupId: "dotkom",
+        userId: "interviewer",
+      },
+      data: {
+        end: null,
+      },
+    })
+    await organizer.revertInterviewPublicationAndMatching(periodInput)
+    await expect(dotkom.findManyGroupMatchings(periodInput)).resolves.toEqual([])
+    await expect(dotkom.getApplicantDetails(detailsInput)).rejects.toMatchObject({ code: "FORBIDDEN" })
+  })
+
+  it("preserves fixture identities and submission times when importing a published schedule", async () => {
+    faker.seed(42)
+
+    const users = getUserFixtures()
+    const fixtures = getCommitteeApplicationFixtures(users, openTime)
+    const period = { ...fixtures.applicationPeriod, interviewsPublishedAt: closedTime }
+    const application = fixtures.applications[0]
+    const selection = fixtures.groupSelections.find((choice) => choice.applicationId === application.id)
+    const interview = fixtures.interviews.find((assignment) => assignment.groupSelectionId === selection?.id)
+
+    if (selection === undefined || interview === undefined) {
+      throw new Error("The fixture must contain a scheduled interview")
+    }
+
+    await dbClient.user.createMany({
+      data: users,
+    })
+    await dbClient.group.createMany({
+      data: getGroupFixtures(),
+      skipDuplicates: true,
+    })
+
+    const interviewAttendees = [{ groupSelectionId: selection.id, userId: "interviewer" }]
+
+    await dbClient.$transaction((handle) =>
+      writeApplicationFixtures(handle, repository, {
+        ...fixtures,
+        applicationPeriod: period,
+        interviewAttendees,
+      })
+    )
+
+    const details = await repository.findApplicantDetailsById(dbClient, application.id)
+    const restoredSelection = details?.groupSelections.find((choice) => choice.id === selection.id)
+
+    expect(details).toMatchObject(application)
+    expect(restoredSelection?.interview).toMatchObject(interview)
+    expect(restoredSelection?.interviewAttendees).toMatchObject([{ userId: "interviewer" }])
+    await expect(
+      repository.isApplicationPublishedToGroup(dbClient, application.id, selection.applicationGroupId)
+    ).resolves.toBe(true)
+  })
+
+  it("creates a period only after its key is available and stores the key the service returned", async () => {
+    const createEncryptedKey = vi
+      .spyOn(keyProvider, "createEncryptedKey")
+      .mockRejectedValueOnce(new Error("Key unavailable"))
+
+    await expect(createApplicationFixture()).rejects.toThrow("Key unavailable")
+    await expect(dbClient.committeeApplicationPeriod.count()).resolves.toBe(0)
+
+    const { applicationPeriod, application, submission } = await createApplicationFixture()
+    const storedPeriod = await dbClient.committeeApplicationPeriod.findUniqueOrThrow({
+      where: {
+        id: applicationPeriod.id,
+      },
+      select: {
+        encryptedKey: true,
+      },
+    })
+
+    expect(createEncryptedKey).toHaveBeenCalledTimes(2)
+    await expect(createEncryptedKey.mock.results[1].value).resolves.toBe(storedPeriod.encryptedKey)
+
+    const restored = await service.getApplicationById(dbClient, application.id)
+
+    expect(restored.aboutMe).toBe(submission.aboutMe)
+  })
+
+  it("stores encrypted submissions and checks the decrypted applicant before allowing an edit", async () => {
+    const createEncryptedKey = vi.spyOn(keyProvider, "createEncryptedKey")
+    const { application, submission, applicationPeriod } = await createApplicationFixture()
+    const otherApplication = await dbClient.$transaction((handle) =>
+      service.submitApplication(handle, "other-applicant", submission)
+    )
+    const storedApplication = await dbClient.committeeApplication.findUniqueOrThrow({
+      where: {
+        id: application.id,
+      },
+    })
+
+    expect(storedApplication.submission).not.toContain(submission.aboutMe)
+    expect(storedApplication).not.toHaveProperty("userId")
+    expect(applicationPeriod).not.toHaveProperty("encryptedKey")
+
+    await service.updatePeriod(dbClient, applicationPeriod.id, {
+      applicationPeriod: {
+        name: "Renamed period",
+      },
+    })
+
+    await expect(repository.findApplicationById(dbClient, application.id)).resolves.toEqual(application)
+
+    const applicantView = await service.findApplicantView(dbClient, "applicant", applicationPeriod.id)
+    const applicantDetails = await service.getApplicantDetailsById(dbClient, application.id)
+
+    expect(applicantView?.aboutMe).toBe(submission.aboutMe)
+    expect(applicantDetails.aboutMe).toBe(submission.aboutMe)
+
+    await dbClient.committeeApplication.update({
+      where: {
+        id: otherApplication.id,
+      },
+      data: {
+        submission: storedApplication.submission,
+      },
+    })
+
+    await expect(
+      service.updateApplication(dbClient, "other-applicant", otherApplication.id, submission)
+    ).rejects.toThrow(`CommitteeApplication(ID=${otherApplication.id}) not found`)
+    expect(createEncryptedKey).toHaveBeenCalledExactlyOnceWith(applicationPeriod.id)
+  })
+
   it("stores local interview hours and checks partial updates against the stored hours", async () => {
     const { applicationPeriod } = await createApplicationFixture()
 
@@ -277,7 +490,11 @@ describe("committee application persistence", () => {
   })
 
   it("round-trips submissions and replaces selections and availability when editing", async () => {
+    const submittedAt = new Date("2026-10-06T12:26:43.135Z")
+    const editedAt = new Date("2026-10-06T14:07:35.797Z")
+    vi.setSystemTime(submittedAt)
     const fixture = await createApplicationFixture()
+    vi.setSystemTime(editedAt)
     const otherApplication = await dbClient.$transaction(async (handle) => {
       return service.submitApplication(handle, "other-applicant", fixture.submission)
     })
@@ -303,8 +520,16 @@ describe("committee application persistence", () => {
       })
     })
 
+    const stored = await dbClient.committeeApplication.findUniqueOrThrow({
+      where: {
+        id: fixture.application.id,
+      },
+    })
+    expect(stored.submissionHour).toEqual(openTime)
     expect(updated).toMatchObject({
       id: fixture.application.id,
+      createdAt: submittedAt,
+      updatedAt: editedAt,
       aboutMe: "Updated motivation",
       studyYear: 3,
       groupSelections: [
@@ -323,16 +548,8 @@ describe("committee application persistence", () => {
         },
       },
     })
-    const previousAvailability = await dbClient.committeeApplicationAvailability.count({
-      where: {
-        id: {
-          in: previousAvailabilityIds,
-        },
-      },
-    })
-
     expect(previousSelections).toBe(0)
-    expect(previousAvailability).toBe(0)
+    expect(updated.availabilityBlocks.map((block) => block.id)).not.toEqual(previousAvailabilityIds)
 
     await expect(service.getApplicationById(dbClient, otherApplication.id)).resolves.toEqual(otherApplication)
 
@@ -370,28 +587,25 @@ describe("committee application persistence", () => {
 
     const applicationCount = await dbClient.committeeApplication.count({
       where: {
-        userId: "other-applicant",
         applicationPeriodId: fixture.applicationPeriod.id,
       },
     })
 
-    expect(applicationCount).toBe(1)
+    expect(applicationCount).toBe(2)
   })
 
-  it("rejects cross-period selections and rolls back the partially created application", async () => {
+  it("rejects a submission with selections from another period", async () => {
     const original = await createApplicationFixture()
     const other = await createApplicationFixture()
 
     const submission = dbClient.$transaction(async (handle) => {
-      return repository.submitApplication(handle, "other-applicant", {
+      return service.submitApplication(handle, "other-applicant", {
         ...original.submission,
         applicationPeriodId: other.applicationPeriod.id,
       })
     })
 
-    await expect(submission).rejects.toMatchObject({
-      code: "P2003",
-    })
+    await expect(submission).rejects.toThrow("Velg komiteer som deltar i dette opptaket.")
 
     await expect(service.findApplicantView(dbClient, "other-applicant", other.applicationPeriod.id)).resolves.toBeNull()
     await expect(service.getApplicationById(dbClient, original.application.id)).resolves.toEqual(original.application)
@@ -531,7 +745,11 @@ describe("committee application interview lifecycle", () => {
 
   it("requires reviewing a fresh draft when delayed publication changes the optimal interview time", async () => {
     const fixture = await createApplicationFixture()
-    const matchingService = getCommitteeApplicationService(repository, matchCommitteeApplicationInterviews)
+    const matchingService = getCommitteeApplicationService(
+      repository,
+      getUserRepository(),
+      matchCommitteeApplicationInterviews
+    )
 
     await dbClient.$transaction(async (handle) => {
       await service.setInterviewBlocks(handle, fixture.exclusiveGroup.id, {
@@ -863,7 +1081,7 @@ describe("committee application interview lifecycle", () => {
     expect(await dbClient.committeeApplicationInterviewAttendee.count()).toBe(0)
 
     await expect(service.getApplicationById(dbClient, survivor.application.id)).resolves.toEqual(survivor.application)
-    expect(await dbClient.group.count()).toBe(2)
-    expect(await dbClient.user.count()).toBe(3)
+    expect(await dbClient.group.count()).toBe(3)
+    expect(await dbClient.user.count()).toBe(5)
   })
 })

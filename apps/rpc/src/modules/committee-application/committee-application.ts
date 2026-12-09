@@ -38,6 +38,7 @@ export const CommitteeApplicationPeriodSchema = z.object({
   createdAt: z.date(),
   updatedAt: z.date(),
   interviewsPublishedAt: z.date().nullable(),
+  organizerIds: z.array(z.string()).min(1),
   name: z.string(),
   isDraft: z.boolean(),
   isAcceptingApplications: z.boolean(),
@@ -56,6 +57,13 @@ export const CommitteeApplicationPeriodSchema = z.object({
 export type CommitteeApplicationPeriod = z.infer<typeof CommitteeApplicationPeriodSchema>
 
 export type CommitteeApplicationPeriodId = CommitteeApplicationPeriod["id"]
+
+export type CommitteeApplicationPeriodTarget =
+  | { applicationGroupId: string }
+  | { applicationPeriodId: string }
+  | { applicationId: string }
+  | { groupSelectionId: string }
+  | { interviewId: string }
 
 export const CommitteeApplicationGroupTypeSchema = z.enum(["EXCLUSIVE", "ADDITIVE"])
 
@@ -232,6 +240,7 @@ export const CommitteeApplicationPeriodConfigurationSchema = CommitteeApplicatio
 export type CommitteeApplicationPeriodConfiguration = z.infer<typeof CommitteeApplicationPeriodConfigurationSchema>
 
 export const CommitteeApplicationPeriodCreateSchema = z.object({
+  otherOrganizerId: z.string().min(1).nullish(),
   applicationPeriod: CommitteeApplicationPeriodConfigurationSchema,
   groups: CommitteeApplicationGroupConfigurationSchema.array().min(1),
 })
@@ -239,6 +248,7 @@ export const CommitteeApplicationPeriodCreateSchema = z.object({
 export type CommitteeApplicationPeriodCreate = z.infer<typeof CommitteeApplicationPeriodCreateSchema>
 
 export const CommitteeApplicationPeriodUpdateSchema = z.object({
+  otherOrganizerId: z.string().min(1).nullish(),
   applicationPeriod: CommitteeApplicationPeriodConfigurationSchema.partial(),
   groups: CommitteeApplicationGroupConfigurationSchema.array().min(1).optional(),
 })
@@ -422,3 +432,55 @@ export const CommitteeApplicationApplicantDetailsSchema = z.object({
 })
 
 export type CommitteeApplicationApplicantDetails = z.infer<typeof CommitteeApplicationApplicantDetailsSchema>
+
+export const PublishedApplicantSchema = CommitteeApplicationApplicantDetailsSchema.pick({
+  applicationId: true,
+  name: true,
+  email: true,
+  phone: true,
+  studyYear: true,
+  aboutMe: true,
+  createdAt: true,
+}).extend({
+  groupSelections: z.array(
+    CommitteeApplicationApplicantDetailsSchema.shape.groupSelections.element.pick({
+      applicationGroupId: true,
+      groupId: true,
+      interview: true,
+    })
+  ),
+  alsoAppliedToDotdagene: z.boolean().optional(),
+})
+
+const PUBLISHED_SELECTION_FIELDS = {
+  applicationId: true,
+  groupSelectionId: true,
+  name: true,
+  email: true,
+  phone: true,
+} as const
+
+export const PublishedGroupMatchingSchema = CommitteeApplicationGroupMatchingSchema.pick({
+  groupId: true,
+  applicationGroupId: true,
+  totalApplicants: true,
+  matchedApplicants: true,
+}).extend({
+  matchedInterviews: z.array(
+    z.object(CommitteeApplicationGroupMatchingSchema.shape.matchedInterviews.element.shape).pick({
+      ...PUBLISHED_SELECTION_FIELDS,
+      id: true,
+      startsAt: true,
+      endsAt: true,
+      interviewBlockId: true,
+      locationName: true,
+      locationUrl: true,
+      attendees: true,
+    })
+  ),
+  unmatchedApplicants: z.array(
+    CommitteeApplicationGroupMatchingSchema.shape.unmatchedApplicants.element.pick(PUBLISHED_SELECTION_FIELDS)
+  ),
+})
+
+export type PublishedGroupMatching = z.infer<typeof PublishedGroupMatchingSchema>
