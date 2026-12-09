@@ -186,6 +186,7 @@
     "stripe:listen": "stripe listen --events checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,payment_intent.amount_capturable_updated,payment_intent.succeeded,payment_intent.payment_failed,payment_intent.canceled,charge.refunded,refund.created,refund.updated,refund.failed --forward-to localhost:4444/webhook/stripe"
   },
   "dependencies": {
+    "@aws-sdk/client-kms": "3.1178.0",
     "@aws-sdk/client-s3": "^3.821.0",
     "@aws-sdk/client-scheduler": "^3.844.0",
     "@aws-sdk/client-sesv2": "^3.1162.0",
