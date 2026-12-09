@@ -50,6 +50,7 @@ export interface GroupRepository {
   findGroupMembersByRoleType(handle: DBHandle, groupSlug: GroupId, roleType: GroupRoleType): Promise<GroupMember[]>
 
   findGroupMembershipById(handle: DBHandle, groupMembershipId: GroupMembershipId): Promise<GroupMembership | null>
+  findActiveGroupIdsByUserId(handle: DBHandle, userId: UserId): Promise<GroupId[]>
   findActiveGroupMembership(handle: DBHandle, groupSlug: GroupId, userId: UserId): Promise<GroupMembership | null>
   findManyGroupMemberships(
     handle: DBHandle,
@@ -307,6 +308,33 @@ export function getGroupRepository(): GroupRepository {
             roles: membership?.roles.map((role) => role.role),
           })
         : null
+    },
+
+    async findActiveGroupIdsByUserId(handle, userId) {
+      const now = getCurrentUTC()
+      const memberships = await handle.groupMembership.findMany({
+        where: {
+          userId,
+          start: {
+            lte: now,
+          },
+          OR: [
+            {
+              end: null,
+            },
+            {
+              end: {
+                gt: now,
+              },
+            },
+          ],
+        },
+        select: {
+          groupId: true,
+        },
+      })
+
+      return memberships.map((membership) => membership.groupId)
     },
 
     async findActiveGroupMembership(handle, groupSlug, userId) {

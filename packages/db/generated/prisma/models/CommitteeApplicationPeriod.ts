@@ -26,6 +26,7 @@ export type AggregateCommitteeApplicationPeriod = {
 
 export type CommitteeApplicationPeriodMinAggregateOutputType = {
   id: string | null
+  encryptedKey: string | null
   createdAt: Date | null
   updatedAt: Date | null
   interviewsPublishedAt: Date | null
@@ -42,6 +43,7 @@ export type CommitteeApplicationPeriodMinAggregateOutputType = {
 
 export type CommitteeApplicationPeriodMaxAggregateOutputType = {
   id: string | null
+  encryptedKey: string | null
   createdAt: Date | null
   updatedAt: Date | null
   interviewsPublishedAt: Date | null
@@ -58,6 +60,8 @@ export type CommitteeApplicationPeriodMaxAggregateOutputType = {
 
 export type CommitteeApplicationPeriodCountAggregateOutputType = {
   id: number
+  encryptedKey: number
+  organizerIds: number
   createdAt: number
   updatedAt: number
   interviewsPublishedAt: number
@@ -76,6 +80,7 @@ export type CommitteeApplicationPeriodCountAggregateOutputType = {
 
 export type CommitteeApplicationPeriodMinAggregateInputType = {
   id?: true
+  encryptedKey?: true
   createdAt?: true
   updatedAt?: true
   interviewsPublishedAt?: true
@@ -92,6 +97,7 @@ export type CommitteeApplicationPeriodMinAggregateInputType = {
 
 export type CommitteeApplicationPeriodMaxAggregateInputType = {
   id?: true
+  encryptedKey?: true
   createdAt?: true
   updatedAt?: true
   interviewsPublishedAt?: true
@@ -108,6 +114,8 @@ export type CommitteeApplicationPeriodMaxAggregateInputType = {
 
 export type CommitteeApplicationPeriodCountAggregateInputType = {
   id?: true
+  encryptedKey?: true
+  organizerIds?: true
   createdAt?: true
   updatedAt?: true
   interviewsPublishedAt?: true
@@ -197,6 +205,8 @@ export type CommitteeApplicationPeriodGroupByArgs<ExtArgs extends runtime.Types.
 
 export type CommitteeApplicationPeriodGroupByOutputType = {
   id: string
+  encryptedKey: string
+  organizerIds: string[]
   createdAt: Date
   updatedAt: Date
   interviewsPublishedAt: Date | null
@@ -234,6 +244,8 @@ export type CommitteeApplicationPeriodWhereInput = {
   OR?: Prisma.CommitteeApplicationPeriodWhereInput[]
   NOT?: Prisma.CommitteeApplicationPeriodWhereInput | Prisma.CommitteeApplicationPeriodWhereInput[]
   id?: Prisma.StringFilter<"CommitteeApplicationPeriod"> | string
+  encryptedKey?: Prisma.StringFilter<"CommitteeApplicationPeriod"> | string
+  organizerIds?: Prisma.StringNullableListFilter<"CommitteeApplicationPeriod">
   createdAt?: Prisma.DateTimeFilter<"CommitteeApplicationPeriod"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"CommitteeApplicationPeriod"> | Date | string
   interviewsPublishedAt?: Prisma.DateTimeNullableFilter<"CommitteeApplicationPeriod"> | Date | string | null
@@ -252,6 +264,8 @@ export type CommitteeApplicationPeriodWhereInput = {
 
 export type CommitteeApplicationPeriodOrderByWithRelationInput = {
   id?: Prisma.SortOrder
+  encryptedKey?: Prisma.SortOrder
+  organizerIds?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   interviewsPublishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -273,6 +287,8 @@ export type CommitteeApplicationPeriodWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.CommitteeApplicationPeriodWhereInput | Prisma.CommitteeApplicationPeriodWhereInput[]
   OR?: Prisma.CommitteeApplicationPeriodWhereInput[]
   NOT?: Prisma.CommitteeApplicationPeriodWhereInput | Prisma.CommitteeApplicationPeriodWhereInput[]
+  encryptedKey?: Prisma.StringFilter<"CommitteeApplicationPeriod"> | string
+  organizerIds?: Prisma.StringNullableListFilter<"CommitteeApplicationPeriod">
   createdAt?: Prisma.DateTimeFilter<"CommitteeApplicationPeriod"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"CommitteeApplicationPeriod"> | Date | string
   interviewsPublishedAt?: Prisma.DateTimeNullableFilter<"CommitteeApplicationPeriod"> | Date | string | null
@@ -291,6 +307,8 @@ export type CommitteeApplicationPeriodWhereUniqueInput = Prisma.AtLeast<{
 
 export type CommitteeApplicationPeriodOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
+  encryptedKey?: Prisma.SortOrder
+  organizerIds?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   interviewsPublishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -313,6 +331,8 @@ export type CommitteeApplicationPeriodScalarWhereWithAggregatesInput = {
   OR?: Prisma.CommitteeApplicationPeriodScalarWhereWithAggregatesInput[]
   NOT?: Prisma.CommitteeApplicationPeriodScalarWhereWithAggregatesInput | Prisma.CommitteeApplicationPeriodScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"CommitteeApplicationPeriod"> | string
+  encryptedKey?: Prisma.StringWithAggregatesFilter<"CommitteeApplicationPeriod"> | string
+  organizerIds?: Prisma.StringNullableListFilter<"CommitteeApplicationPeriod">
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"CommitteeApplicationPeriod"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"CommitteeApplicationPeriod"> | Date | string
   interviewsPublishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"CommitteeApplicationPeriod"> | Date | string | null
@@ -329,6 +349,8 @@ export type CommitteeApplicationPeriodScalarWhereWithAggregatesInput = {
 
 export type CommitteeApplicationPeriodCreateInput = {
   id?: string
+  encryptedKey: string
+  organizerIds?: Prisma.CommitteeApplicationPeriodCreateorganizerIdsInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   interviewsPublishedAt?: Date | string | null
@@ -347,6 +369,8 @@ export type CommitteeApplicationPeriodCreateInput = {
 
 export type CommitteeApplicationPeriodUncheckedCreateInput = {
   id?: string
+  encryptedKey: string
+  organizerIds?: Prisma.CommitteeApplicationPeriodCreateorganizerIdsInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   interviewsPublishedAt?: Date | string | null
@@ -365,6 +389,8 @@ export type CommitteeApplicationPeriodUncheckedCreateInput = {
 
 export type CommitteeApplicationPeriodUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedKey?: Prisma.StringFieldUpdateOperationsInput | string
+  organizerIds?: Prisma.CommitteeApplicationPeriodUpdateorganizerIdsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   interviewsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -383,6 +409,8 @@ export type CommitteeApplicationPeriodUpdateInput = {
 
 export type CommitteeApplicationPeriodUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedKey?: Prisma.StringFieldUpdateOperationsInput | string
+  organizerIds?: Prisma.CommitteeApplicationPeriodUpdateorganizerIdsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   interviewsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -401,6 +429,8 @@ export type CommitteeApplicationPeriodUncheckedUpdateInput = {
 
 export type CommitteeApplicationPeriodCreateManyInput = {
   id?: string
+  encryptedKey: string
+  organizerIds?: Prisma.CommitteeApplicationPeriodCreateorganizerIdsInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   interviewsPublishedAt?: Date | string | null
@@ -417,6 +447,8 @@ export type CommitteeApplicationPeriodCreateManyInput = {
 
 export type CommitteeApplicationPeriodUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedKey?: Prisma.StringFieldUpdateOperationsInput | string
+  organizerIds?: Prisma.CommitteeApplicationPeriodUpdateorganizerIdsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   interviewsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -433,6 +465,8 @@ export type CommitteeApplicationPeriodUpdateManyMutationInput = {
 
 export type CommitteeApplicationPeriodUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedKey?: Prisma.StringFieldUpdateOperationsInput | string
+  organizerIds?: Prisma.CommitteeApplicationPeriodUpdateorganizerIdsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   interviewsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -447,8 +481,18 @@ export type CommitteeApplicationPeriodUncheckedUpdateManyInput = {
   interviewsEndTime?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
+export type StringNullableListFilter<$PrismaModel = never> = {
+  equals?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel> | null
+  has?: string | Prisma.StringFieldRefInput<$PrismaModel> | null
+  hasEvery?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  hasSome?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  isEmpty?: boolean
+}
+
 export type CommitteeApplicationPeriodCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  encryptedKey?: Prisma.SortOrder
+  organizerIds?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   interviewsPublishedAt?: Prisma.SortOrder
@@ -465,6 +509,7 @@ export type CommitteeApplicationPeriodCountOrderByAggregateInput = {
 
 export type CommitteeApplicationPeriodMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  encryptedKey?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   interviewsPublishedAt?: Prisma.SortOrder
@@ -481,6 +526,7 @@ export type CommitteeApplicationPeriodMaxOrderByAggregateInput = {
 
 export type CommitteeApplicationPeriodMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  encryptedKey?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   interviewsPublishedAt?: Prisma.SortOrder
@@ -498,6 +544,15 @@ export type CommitteeApplicationPeriodMinOrderByAggregateInput = {
 export type CommitteeApplicationPeriodScalarRelationFilter = {
   is?: Prisma.CommitteeApplicationPeriodWhereInput
   isNot?: Prisma.CommitteeApplicationPeriodWhereInput
+}
+
+export type CommitteeApplicationPeriodCreateorganizerIdsInput = {
+  set: string[]
+}
+
+export type CommitteeApplicationPeriodUpdateorganizerIdsInput = {
+  set?: string[]
+  push?: string | string[]
 }
 
 export type CommitteeApplicationPeriodCreateNestedOneWithoutGroupsInput = {
@@ -530,6 +585,8 @@ export type CommitteeApplicationPeriodUpdateOneRequiredWithoutApplicationsNested
 
 export type CommitteeApplicationPeriodCreateWithoutGroupsInput = {
   id?: string
+  encryptedKey: string
+  organizerIds?: Prisma.CommitteeApplicationPeriodCreateorganizerIdsInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   interviewsPublishedAt?: Date | string | null
@@ -547,6 +604,8 @@ export type CommitteeApplicationPeriodCreateWithoutGroupsInput = {
 
 export type CommitteeApplicationPeriodUncheckedCreateWithoutGroupsInput = {
   id?: string
+  encryptedKey: string
+  organizerIds?: Prisma.CommitteeApplicationPeriodCreateorganizerIdsInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   interviewsPublishedAt?: Date | string | null
@@ -580,6 +639,8 @@ export type CommitteeApplicationPeriodUpdateToOneWithWhereWithoutGroupsInput = {
 
 export type CommitteeApplicationPeriodUpdateWithoutGroupsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedKey?: Prisma.StringFieldUpdateOperationsInput | string
+  organizerIds?: Prisma.CommitteeApplicationPeriodUpdateorganizerIdsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   interviewsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -597,6 +658,8 @@ export type CommitteeApplicationPeriodUpdateWithoutGroupsInput = {
 
 export type CommitteeApplicationPeriodUncheckedUpdateWithoutGroupsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedKey?: Prisma.StringFieldUpdateOperationsInput | string
+  organizerIds?: Prisma.CommitteeApplicationPeriodUpdateorganizerIdsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   interviewsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -614,6 +677,8 @@ export type CommitteeApplicationPeriodUncheckedUpdateWithoutGroupsInput = {
 
 export type CommitteeApplicationPeriodCreateWithoutApplicationsInput = {
   id?: string
+  encryptedKey: string
+  organizerIds?: Prisma.CommitteeApplicationPeriodCreateorganizerIdsInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   interviewsPublishedAt?: Date | string | null
@@ -631,6 +696,8 @@ export type CommitteeApplicationPeriodCreateWithoutApplicationsInput = {
 
 export type CommitteeApplicationPeriodUncheckedCreateWithoutApplicationsInput = {
   id?: string
+  encryptedKey: string
+  organizerIds?: Prisma.CommitteeApplicationPeriodCreateorganizerIdsInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   interviewsPublishedAt?: Date | string | null
@@ -664,6 +731,8 @@ export type CommitteeApplicationPeriodUpdateToOneWithWhereWithoutApplicationsInp
 
 export type CommitteeApplicationPeriodUpdateWithoutApplicationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedKey?: Prisma.StringFieldUpdateOperationsInput | string
+  organizerIds?: Prisma.CommitteeApplicationPeriodUpdateorganizerIdsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   interviewsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -681,6 +750,8 @@ export type CommitteeApplicationPeriodUpdateWithoutApplicationsInput = {
 
 export type CommitteeApplicationPeriodUncheckedUpdateWithoutApplicationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedKey?: Prisma.StringFieldUpdateOperationsInput | string
+  organizerIds?: Prisma.CommitteeApplicationPeriodUpdateorganizerIdsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   interviewsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -738,6 +809,8 @@ export type CommitteeApplicationPeriodCountOutputTypeCountGroupsArgs<ExtArgs ext
 
 export type CommitteeApplicationPeriodSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  encryptedKey?: boolean
+  organizerIds?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   interviewsPublishedAt?: boolean
@@ -757,6 +830,8 @@ export type CommitteeApplicationPeriodSelect<ExtArgs extends runtime.Types.Exten
 
 export type CommitteeApplicationPeriodSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  encryptedKey?: boolean
+  organizerIds?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   interviewsPublishedAt?: boolean
@@ -773,6 +848,8 @@ export type CommitteeApplicationPeriodSelectCreateManyAndReturn<ExtArgs extends 
 
 export type CommitteeApplicationPeriodSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  encryptedKey?: boolean
+  organizerIds?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   interviewsPublishedAt?: boolean
@@ -789,6 +866,8 @@ export type CommitteeApplicationPeriodSelectUpdateManyAndReturn<ExtArgs extends 
 
 export type CommitteeApplicationPeriodSelectScalar = {
   id?: boolean
+  encryptedKey?: boolean
+  organizerIds?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   interviewsPublishedAt?: boolean
@@ -803,7 +882,7 @@ export type CommitteeApplicationPeriodSelectScalar = {
   interviewsEndTime?: boolean
 }
 
-export type CommitteeApplicationPeriodOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "interviewsPublishedAt" | "name" | "isDraft" | "isAcceptingApplications" | "applicationsOpenAt" | "applicationsCloseAt" | "interviewsStartDate" | "interviewsEndDate" | "interviewsStartTime" | "interviewsEndTime", ExtArgs["result"]["committeeApplicationPeriod"]>
+export type CommitteeApplicationPeriodOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "encryptedKey" | "organizerIds" | "createdAt" | "updatedAt" | "interviewsPublishedAt" | "name" | "isDraft" | "isAcceptingApplications" | "applicationsOpenAt" | "applicationsCloseAt" | "interviewsStartDate" | "interviewsEndDate" | "interviewsStartTime" | "interviewsEndTime", ExtArgs["result"]["committeeApplicationPeriod"]>
 export type CommitteeApplicationPeriodInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   applications?: boolean | Prisma.CommitteeApplicationPeriod$applicationsArgs<ExtArgs>
   groups?: boolean | Prisma.CommitteeApplicationPeriod$groupsArgs<ExtArgs>
@@ -820,6 +899,8 @@ export type $CommitteeApplicationPeriodPayload<ExtArgs extends runtime.Types.Ext
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
+    encryptedKey: string
+    organizerIds: string[]
     createdAt: Date
     updatedAt: Date
     interviewsPublishedAt: Date | null
@@ -1274,6 +1355,8 @@ export interface Prisma__CommitteeApplicationPeriodClient<T, Null = never, ExtAr
  */
 export interface CommitteeApplicationPeriodFieldRefs {
   readonly id: Prisma.FieldRef<"CommitteeApplicationPeriod", 'String'>
+  readonly encryptedKey: Prisma.FieldRef<"CommitteeApplicationPeriod", 'String'>
+  readonly organizerIds: Prisma.FieldRef<"CommitteeApplicationPeriod", 'String[]'>
   readonly createdAt: Prisma.FieldRef<"CommitteeApplicationPeriod", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"CommitteeApplicationPeriod", 'DateTime'>
   readonly interviewsPublishedAt: Prisma.FieldRef<"CommitteeApplicationPeriod", 'DateTime'>

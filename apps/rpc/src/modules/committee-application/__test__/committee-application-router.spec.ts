@@ -1,9 +1,9 @@
 import type { DBClient, DBHandle } from "@dotkomonline/db"
 import { describe, expect, it } from "vitest"
 import { mock, mockDeep } from "vitest-mock-extended"
-import { FailedPreconditionError } from "../../error"
-import { createTrpcContext, type Principal } from "../../trpc"
-import type { ServiceLayer } from "../core"
+import { FailedPreconditionError } from "../../../error"
+import { createTrpcContext, type Principal } from "../../../trpc"
+import type { ServiceLayer } from "../../core"
 import type {
   CommitteeApplication,
   CommitteeApplicationApplicantDetails,
@@ -11,17 +11,18 @@ import type {
   CommitteeApplicationInterview,
   CommitteeApplicationInterviewSchedule,
   CommitteeApplicationPeriod,
-} from "./committee-application"
-import { committeeApplicationRouter } from "./committee-application-router"
+} from "../committee-application"
+import { committeeApplicationRouter } from "../committee-application-router"
 import type {
   CommitteeApplicationInterviewProposal,
   CommitteeApplicationInterviewPublication,
   CommitteeApplicationService,
-} from "./committee-application-service"
+} from "../committee-application-service"
 
 const timestamp = new Date("2026-10-12T12:00:00Z")
 const period: CommitteeApplicationPeriod = {
   id: "period",
+  organizerIds: ["current-user", "second-user"],
   name: "Committee applications",
   createdAt: timestamp,
   updatedAt: timestamp,
@@ -264,19 +265,26 @@ const administratorRequests: {
   },
 ]
 
-function principalWithGroups(groupIds: string[]): Principal {
+function principalWithGroups(groupIds: string[], subject = "current-user"): Principal {
   return {
-    subject: "current-user",
+    subject,
     affiliations: new Map(groupIds.map((groupId) => [groupId, new Set()])),
     scopes: new Set(),
   }
 }
 
-async function setup(principal: Principal | null = principalWithGroups(["dotkom"])) {
+async function setup(principal: Principal | null = principalWithGroups(["hs"])) {
   const prisma = mockDeep<DBClient>()
   const transactionHandle = mockDeep<DBHandle>()
   const service = mockDeep<CommitteeApplicationService>()
+  const groupService = mockDeep<ServiceLayer["groupService"]>()
   let isInTransaction = false
+  service.findPeriodOrganizerIds.mockResolvedValue(period.organizerIds)
+  service.isApplicationPublishedToGroup.mockResolvedValue(true)
+
+  groupService.findActiveGroupIdsByUserId.mockResolvedValue(Array.from(principal?.affiliations.keys() ?? []))
+  service.findPublishedGroupMatchings.mockResolvedValue([])
+  service.getApplicantDetailsById.mockResolvedValue(applicantDetails)
 
   service.createPeriod.mockResolvedValue(period)
   service.getPeriodById.mockResolvedValue(period)
@@ -311,7 +319,7 @@ async function setup(principal: Principal | null = principalWithGroups(["dotkom"
 
   const context = await createTrpcContext(
     principal,
-    { ...mock<ServiceLayer>(), prisma, committeeApplicationService: service },
+    { ...mock<ServiceLayer>(), prisma, groupService, committeeApplicationService: service },
     "test"
   )
 
@@ -359,7 +367,7 @@ describe("interview matching transaction boundaries", () => {
     await expect(pendingSchedule).resolves.toEqual(schedule)
 
     expect(prisma.$transaction).toHaveBeenCalledExactlyOnceWith(expect.any(Function), {
-      isolationLevel: "ReadCommitted",
+      isolationLevel: "Serializable",
     })
     expect(transactionHandle.auditTransaction.update).toHaveBeenCalledWith({
       where: {
@@ -448,8 +456,8 @@ describe("interview matching transaction boundaries", () => {
     expect(transactionHandle.auditTransaction.update).not.toHaveBeenCalled()
   })
 
-  it("reads public and administrator views without opening transactions", async () => {
-    const { caller, prisma, service } = await setup()
+  it("checks the appointment and reads the private schedule in the same snapshot", async () => {
+    const { caller, prisma, service, transactionHandle } = await setup()
 
     service.findOpenPeriod.mockResolvedValue(null)
     service.getPeriodById.mockResolvedValue(period)
@@ -461,160 +469,131 @@ describe("interview matching transaction boundaries", () => {
 
     expect(service.findOpenPeriod).toHaveBeenCalledWith(prisma)
     expect(service.getPeriodById).toHaveBeenCalledWith(prisma, period.id)
-    expect(service.getInterviewSchedule).toHaveBeenCalledWith(prisma, period.id)
-    expect(prisma.$transaction).not.toHaveBeenCalled()
+    expect(service.getInterviewSchedule).toHaveBeenCalledWith(transactionHandle, period.id)
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1)
   })
 })
 
-describe.each(administratorRequests)("authorization for $name", ({ perform, serviceMethod }) => {
-  it.each(["dotkom", "hs"])("allows %s to perform the use case", async (groupId) => {
-    const { caller, service } = await setup(principalWithGroups([groupId]))
+describe.each(administratorRequests)("authorization for $name", ({ name, perform, serviceMethod }) => {
+  it.each(period.organizerIds)("allows appointed organizer %s", async (subject) => {
+    const { caller, service } = await setup(principalWithGroups(["hs"], subject))
 
     await perform(caller)
 
-    expect(service[serviceMethod]).toHaveBeenCalledTimes(1)
+    expect(service[serviceMethod]).toHaveBeenCalledOnce()
   })
 
-  it.each([
-    { description: "anonymous callers", principal: null, code: "UNAUTHORIZED" },
-    { description: "applicants", principal: principalWithGroups([]), code: "FORBIDDEN" },
-    { description: "committee members", principal: principalWithGroups(["appkom"]), code: "FORBIDDEN" },
-    { description: "interest group members", principal: principalWithGroups(["interest-group"]), code: "FORBIDDEN" },
-  ])("rejects $description before calling the service or opening a transaction", async ({ principal, code }) => {
-    const { caller, prisma, service } = await setup(principal)
-
-    await expect(perform(caller)).rejects.toMatchObject({ code })
-
-    expect(service[serviceMethod]).not.toHaveBeenCalled()
-    expect(prisma.$transaction).not.toHaveBeenCalled()
-  })
-})
-
-describe("applicant details authorization", () => {
-  it.each([
-    { groupIds: [] },
-    { groupIds: ["interest-group"] },
-  ])("rejects $groupIds before loading private details", async ({ groupIds }) => {
-    const { caller, service } = await setup(principalWithGroups(groupIds))
-
-    await expect(caller.getApplicantDetails(applicationInput)).rejects.toMatchObject({ code: "FORBIDDEN" })
-
-    expect(service.getApplicantDetailsById).not.toHaveBeenCalled()
-  })
-
-  it.each(["appkom", "bedkom", "dotkom", "hs"])("allows %s to view a selected applicant", async (groupId) => {
-    const { caller, prisma, service } = await setup(principalWithGroups([groupId]))
-
-    service.getApplicantDetailsById.mockResolvedValue(applicantDetails)
-
-    await expect(caller.getApplicantDetails(applicationInput)).resolves.toEqual(applicantDetails)
-
-    expect(service.getApplicantDetailsById).toHaveBeenCalledWith(prisma, application.id)
-    expect(prisma.$transaction).not.toHaveBeenCalled()
-  })
-
-  it.each([
-    { groupIds: [] },
-    { groupIds: ["arrkom"] },
-    { groupIds: ["interest-group"] },
-  ])("rejects unrelated affiliations $groupIds", async ({ groupIds }) => {
-    const { caller, service } = await setup(principalWithGroups(groupIds))
-
-    service.getApplicantDetailsById.mockResolvedValue(applicantDetails)
-
-    await expect(caller.getApplicantDetails(applicationInput)).rejects.toMatchObject({ code: "FORBIDDEN" })
-  })
-
-  it("rejects anonymous callers before loading private applicant details", async () => {
+  it("rejects anonymous callers", async () => {
     const { caller, service } = await setup(null)
 
-    await expect(caller.getApplicantDetails(applicationInput)).rejects.toMatchObject({ code: "UNAUTHORIZED" })
-
-    expect(service.getApplicantDetailsById).not.toHaveBeenCalled()
+    await expect(perform(caller)).rejects.toMatchObject({ code: "UNAUTHORIZED" })
+    expect(service[serviceMethod]).not.toHaveBeenCalled()
   })
+
+  const configurationReads = [
+    "getPeriodById",
+    "findManyPeriods",
+    "findManyGroups",
+    "getApplicationGroupById",
+    "findManyInterviewBlocks",
+    "setInterviewBlocks",
+  ]
+  const isOrganizerOnly =
+    !configurationReads.includes(name) && name !== "createPeriod" && name !== "findManyGroupMatchings"
+
+  if (isOrganizerOnly) {
+    it.each(["dotkom", "hs", "appkom"])("denies an unappointed %s member", async (group) => {
+      const { caller, service } = await setup(principalWithGroups([group], "unappointed"))
+
+      await expect(perform(caller)).rejects.toMatchObject({ code: "FORBIDDEN" })
+      expect(service[serviceMethod]).not.toHaveBeenCalled()
+    })
+  }
 })
 
-describe("interviewer signup authorization", () => {
-  it.each([
-    { groupIds: [] },
-    { groupIds: ["interest-group"] },
-  ])("rejects $groupIds before opening a signup transaction", async ({ groupIds }) => {
-    const { caller, prisma, service } = await setup(principalWithGroups(groupIds))
+describe("published committee views", () => {
+  const input = { ...applicationInput, ...applicationGroupInput }
 
-    await expect(
-      caller.setInterviewAttendance({ ...applicationInput, ...applicationGroupInput, isAttending: true })
-    ).rejects.toMatchObject({ code: "FORBIDDEN" })
+  it.each(["dotkom", "hs", "bedkom"])("denies an unrelated %s member before opening the submission", async (group) => {
+    const { caller, service } = await setup(principalWithGroups([group], "unappointed"))
 
-    expect(service.getApplicationGroupById).not.toHaveBeenCalled()
-    expect(service.setInterviewAttendance).not.toHaveBeenCalled()
-    expect(prisma.$transaction).not.toHaveBeenCalled()
+    await expect(caller.getApplicantDetails(input)).rejects.toMatchObject({ code: "FORBIDDEN" })
+    expect(service.findPeriodOrganizerIds).toHaveBeenCalledWith(expect.anything(), {
+      applicationId: input.applicationId,
+    })
+    expect(service.getApplicantDetailsById).not.toHaveBeenCalled()
   })
 
-  it.each(["appkom", "dotkom", "hs"])("allows %s to add and remove their own signup", async (groupId) => {
-    const { caller, service, transactionHandle } = await setup(principalWithGroups([groupId]))
+  it("requires publication for detail and signup, including for a member of the right committee", async () => {
+    const { caller, service } = await setup(principalWithGroups(["appkom"], "committee-member"))
+    service.isApplicationPublishedToGroup.mockResolvedValue(false)
 
-    service.getApplicationGroupById.mockResolvedValue(applicationGroup)
+    await expect(caller.getApplicantDetails(input)).rejects.toMatchObject({ code: "FORBIDDEN" })
+    await expect(caller.setInterviewAttendance({ ...input, isAttending: true })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    })
+    expect(service.isApplicationPublishedToGroup).toHaveBeenCalledWith(
+      expect.anything(),
+      application.id,
+      applicationGroup.id
+    )
+    expect(service.getApplicantDetailsById).not.toHaveBeenCalled()
+    expect(service.setInterviewAttendance).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    "dotkom",
+    "bedkom",
+    "fagkom",
+  ])("returns only the allowed fields to %s, including for an unmatched applicant", async (groupId) => {
+    const { caller, service } = await setup(principalWithGroups([groupId], "committee-member"))
+    const selection = { ...applicantDetails.groupSelections[0], groupId }
+    const dotdagene = { ...selection, groupId: "dotdagene", applicationGroupId: "dotdagene-participation", rank: null }
+    service.getApplicationGroupById.mockResolvedValue({ ...applicationGroup, groupId })
+
+    for (const alsoApplied of [true, false]) {
+      service.getApplicantDetailsById.mockResolvedValue({
+        ...applicantDetails,
+        groupSelections: alsoApplied ? [selection, dotdagene] : [selection],
+      })
+      const result = await caller.getApplicantDetails(input)
+
+      expect(result.groupSelections).toEqual([{ applicationGroupId: applicationGroup.id, groupId, interview: null }])
+      expect(result).not.toHaveProperty("availability")
+      expect(result.aboutMe).toBe(applicantDetails.aboutMe)
+
+      if (groupId === "dotkom") {
+        expect(result).not.toHaveProperty("alsoAppliedToDotdagene")
+      } else {
+        expect(result).toHaveProperty("alsoAppliedToDotdagene", alsoApplied)
+      }
+    }
+  })
+
+  it("requests published matches for the caller's active groups", async () => {
+    const { caller, transactionHandle, service } = await setup(principalWithGroups(["appkom"], "committee-member"))
+
+    await expect(caller.findManyGroupMatchings(periodInput)).resolves.toEqual([])
+
+    expect(service.findPublishedGroupMatchings).toHaveBeenCalledWith(transactionHandle, period.id, ["appkom"])
+    expect(service.getInterviewSchedule).not.toHaveBeenCalled()
+  })
+
+  it("uses the caller's identity for signup and leaves the applicant link out of the audit log", async () => {
+    const { caller, transactionHandle, service } = await setup(principalWithGroups(["appkom"], "committee-member"))
 
     for (const isAttending of [true, false]) {
-      const signup = {
-        ...applicationInput,
-        ...applicationGroupInput,
-        userId: "another-user",
-        isAttending,
-      }
-
-      await caller.setInterviewAttendance(signup)
-
+      await caller.setInterviewAttendance({ ...input, isAttending })
       expect(service.setInterviewAttendance).toHaveBeenLastCalledWith(
         transactionHandle,
         application.id,
         applicationGroup.id,
-        "current-user",
+        "committee-member",
         isAttending
       )
-
-      const action = isAttending ? "Join" : "Leave"
-      expect(transactionHandle.auditTransaction.update).toHaveBeenLastCalledWith({
-        where: {
-          id: "audit",
-        },
-        data: {
-          name: `${action} the appkom interview team for application(ID=application) as interviewer(ID=current-user) in application group(ID=application-group) for period(ID=period)`,
-        },
-      })
     }
 
-    expect(service.getApplicationGroupById).toHaveBeenCalledWith(transactionHandle, applicationGroup.id)
-  })
-
-  it.each([
-    { groupIds: [] },
-    { groupIds: ["bedkom"] },
-    { groupIds: ["interest-group"] },
-  ])("rejects unrelated affiliations $groupIds before changing a signup", async ({ groupIds }) => {
-    const { caller, service } = await setup(principalWithGroups(groupIds))
-
-    service.getApplicationGroupById.mockResolvedValue(applicationGroup)
-
-    for (const isAttending of [true, false]) {
-      await expect(
-        caller.setInterviewAttendance({ ...applicationInput, ...applicationGroupInput, isAttending })
-      ).rejects.toMatchObject({ code: "FORBIDDEN" })
-    }
-
-    expect(service.setInterviewAttendance).not.toHaveBeenCalled()
-  })
-
-  it("rejects anonymous callers before opening a transaction", async () => {
-    const { caller, prisma, service } = await setup(null)
-
-    await expect(
-      caller.setInterviewAttendance({ ...applicationInput, ...applicationGroupInput, isAttending: true })
-    ).rejects.toMatchObject({ code: "UNAUTHORIZED" })
-
-    expect(service.getApplicationGroupById).not.toHaveBeenCalled()
-    expect(service.setInterviewAttendance).not.toHaveBeenCalled()
-    expect(prisma.$transaction).not.toHaveBeenCalled()
+    expect(transactionHandle.auditTransaction.create).not.toHaveBeenCalled()
   })
 })
 
@@ -654,7 +633,8 @@ describe("applicant self-service authorization", () => {
       application.id,
       applicationSubmission
     )
-    expect(service.findApplicantView).toHaveBeenCalledWith(prisma, "current-user", period.id)
+    expect(service.findApplicantView).toHaveBeenCalledWith(transactionHandle, "current-user", period.id)
+    expect(prisma.$transaction).toHaveBeenLastCalledWith(expect.any(Function), { isolationLevel: "RepeatableRead" })
   })
 
   it("rejects anonymous self-service requests before calling the service", async () => {

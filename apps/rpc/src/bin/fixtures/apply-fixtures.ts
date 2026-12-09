@@ -1,41 +1,48 @@
-import { createPrisma } from "./index"
-import { getArticleFixtures, getArticleTagFixtures, getArticleTagLinkFixtures } from "./fixtures/article"
-import { getAttendanceFixtures } from "./fixtures/attendance"
-import { getPoolFixtures } from "./fixtures/attendance-pool"
-import { getAttendeeFixtures } from "./fixtures/attendee"
-import { getCompanyFixtures } from "./fixtures/company"
-import { getCommitteeApplicationFixtures } from "./fixtures/committee-application"
+import { createPrisma } from "@dotkomonline/db"
+import { getArticleFixtures, getArticleTagFixtures, getArticleTagLinkFixtures } from "@dotkomonline/db/fixtures/article"
+import { getAttendanceFixtures } from "@dotkomonline/db/fixtures/attendance"
+import { getPoolFixtures } from "@dotkomonline/db/fixtures/attendance-pool"
+import { getAttendeeFixtures } from "@dotkomonline/db/fixtures/attendee"
+import { getCompanyFixtures } from "@dotkomonline/db/fixtures/company"
+import { getCommitteeApplicationFixtures } from "@dotkomonline/db/fixtures/committee-application"
 import {
   fixtureContestId,
   getContestFixture,
   getContestTeamFixtures,
   getContestTeamMemberIds,
-} from "./fixtures/contest"
-import { getDeregisterReasonFixtures } from "./fixtures/deregister-reason"
-import { eventId, getEventFixtures } from "./fixtures/event"
-import { getEventCompanyFixtures } from "./fixtures/event-company"
-import { getEventHostingGroupFixtures } from "./fixtures/event-hosting-group"
-import { getFadderukeFixture } from "./fixtures/fadderuke"
-import { getFeedbackFormFixture } from "./fixtures/feedback-form"
-import { getFeedbackFormAnswerFixtures } from "./fixtures/feedback-form-answers"
-import { getGroupFixtures, getGroupRoleFixtures } from "./fixtures/group"
-import { getGroupMembershipFixtures } from "./fixtures/group-membership"
-import { getGroupMembershipRoleFixtures } from "./fixtures/group-membership-role"
-import { getJobListingFixtures, getJobListingLocationFixtures } from "./fixtures/job-listing"
-import { getMarkFixtures, getMarkGroupFixtures } from "./fixtures/mark"
-import { getMembershipFixtures } from "./fixtures/membership"
-import { getNotificationFixtures } from "./fixtures/notification"
-import { getNotificationPermissionsFixtures } from "./fixtures/notification-permissions"
-import { getOfflineFixtures } from "./fixtures/offline"
-import { getPersonalMarkFixtures } from "./fixtures/personal-mark"
-import { getPrivacyPermissionsFixtures } from "./fixtures/privacy-permissions"
+} from "@dotkomonline/db/fixtures/contest"
+import { getDeregisterReasonFixtures } from "@dotkomonline/db/fixtures/deregister-reason"
+import { eventId, getEventFixtures } from "@dotkomonline/db/fixtures/event"
+import { getEventCompanyFixtures } from "@dotkomonline/db/fixtures/event-company"
+import { getEventHostingGroupFixtures } from "@dotkomonline/db/fixtures/event-hosting-group"
+import { getFadderukeFixture } from "@dotkomonline/db/fixtures/fadderuke"
+import { getFeedbackFormFixture } from "@dotkomonline/db/fixtures/feedback-form"
+import { getFeedbackFormAnswerFixtures } from "@dotkomonline/db/fixtures/feedback-form-answers"
+import { getGroupFixtures, getGroupRoleFixtures } from "@dotkomonline/db/fixtures/group"
+import { getGroupMembershipFixtures } from "@dotkomonline/db/fixtures/group-membership"
+import { getGroupMembershipRoleFixtures } from "@dotkomonline/db/fixtures/group-membership-role"
+import { getJobListingFixtures, getJobListingLocationFixtures } from "@dotkomonline/db/fixtures/job-listing"
+import { getMarkFixtures, getMarkGroupFixtures } from "@dotkomonline/db/fixtures/mark"
+import { getMembershipFixtures } from "@dotkomonline/db/fixtures/membership"
+import { getNotificationFixtures } from "@dotkomonline/db/fixtures/notification"
+import { getNotificationPermissionsFixtures } from "@dotkomonline/db/fixtures/notification-permissions"
+import { getOfflineFixtures } from "@dotkomonline/db/fixtures/offline"
+import { getPersonalMarkFixtures } from "@dotkomonline/db/fixtures/personal-mark"
+import { getPrivacyPermissionsFixtures } from "@dotkomonline/db/fixtures/privacy-permissions"
 import {
   getSidequestFixtures,
   getSidequestRegistrationFixtures,
   getSidequestRequestFixtures,
-} from "./fixtures/sidequest"
-import { getUserFixtures } from "./fixtures/user"
-import { EXCEPTIONALLY_DISTINGUISHED_FLAG_NAME, getUserFlagLinkFixtures } from "./fixtures/user-flag-link"
+} from "@dotkomonline/db/fixtures/sidequest"
+import { getUserFixtures } from "@dotkomonline/db/fixtures/user"
+import {
+  EXCEPTIONALLY_DISTINGUISHED_FLAG_NAME,
+  getUserFlagLinkFixtures,
+} from "@dotkomonline/db/fixtures/user-flag-link"
+import { getLocalEncryptionRootKey } from "../../configuration"
+import { getCommitteeApplicationRepository } from "../../modules/committee-application/committee-application-repository"
+import { getLocalKeyProvider } from "../../modules/encryption/encryption-service"
+import { writeApplicationFixtures } from "./write-application-fixtures"
 
 if (process.env.DATABASE_URL === undefined) {
   throw new Error("Missing database url")
@@ -133,24 +140,15 @@ for (const group of groupInput) {
 
 const committeeApplicationFixtures = getCommitteeApplicationFixtures(getUserFixtures())
 await db.$transaction(async (transaction) => {
-  const existingApplicationPeriod = await transaction.committeeApplicationPeriod.findUnique({
-    where: { id: committeeApplicationFixtures.applicationPeriod.id },
-  })
+  const keyProvider = getLocalKeyProvider(getLocalEncryptionRootKey())
+  const repository = getCommitteeApplicationRepository(keyProvider)
+  const existingApplicationPeriod = await repository.findPeriodById(
+    transaction,
+    committeeApplicationFixtures.applicationPeriod.id
+  )
 
   if (existingApplicationPeriod === null) {
-    await transaction.committeeApplicationPeriod.create({ data: committeeApplicationFixtures.applicationPeriod })
-    await transaction.committeeApplicationGroup.createMany({ data: committeeApplicationFixtures.groups })
-    await transaction.committeeApplication.createMany({ data: committeeApplicationFixtures.applications })
-    await transaction.committeeApplicationGroupSelection.createMany({
-      data: committeeApplicationFixtures.groupSelections,
-    })
-    await transaction.committeeApplicationAvailability.createMany({
-      data: committeeApplicationFixtures.availabilityBlocks,
-    })
-    await transaction.committeeApplicationInterviewBlock.createMany({
-      data: committeeApplicationFixtures.interviewBlocks,
-    })
-    await transaction.committeeApplicationInterview.createMany({ data: committeeApplicationFixtures.interviews })
+    await writeApplicationFixtures(transaction, repository, committeeApplicationFixtures)
   }
 })
 
