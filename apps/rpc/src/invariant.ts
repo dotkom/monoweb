@@ -10,11 +10,23 @@ const logger = getLogger("db-query-invariant-checker")
  * there is ZERO RUNTIME GUARANTEES that the data conforms to the schema. In fact, TypeScript will HAPPILY lie to us
  * since we never checked.
  */
-export function parseOrReport<T extends z.ZodType>(schema: T, value: z.infer<T> | unknown): z.infer<T> {
+export function parseOrReport<T extends z.ZodType>(
+  schema: T,
+  value: unknown,
+  { isSensitive = false } = {}
+): z.infer<T> {
   const result = schema.safeParse(value)
+
   if (!result.success) {
-    logger.error("Database failed to parse value into schema: %s emitted for object %o", result.error.message, value)
+    if (isSensitive) {
+      const issues = result.error.issues.map(({ code, path }) => ({ code, path }))
+      logger.error("Database value failed schema validation: %o", issues)
+    } else {
+      logger.error("Database failed to parse value into schema: %s emitted for object %o", result.error.message, value)
+    }
+
     throw new Error("Database returned value that does not conform to schema")
   }
+
   return result.data
 }
