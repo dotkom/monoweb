@@ -14,6 +14,7 @@ function formatUserLabel(user: User) {
 }
 
 type UserSearchProps = {
+  id?: string
   onSubmit: (data: User) => void
   excludeUserIds?: string[]
   placeholder?: string
@@ -24,6 +25,7 @@ type UserSearchProps = {
 }
 
 export function UserSearch({
+  id,
   placeholder,
   onSubmit,
   excludeUserIds,
@@ -81,7 +83,7 @@ export function UserSearch({
       itemToStringLabel={(user: User) => formatUserLabel(user)}
       isItemEqualToValue={(a: User, b: User) => a.id === b.id}
     >
-      <ComboboxInput placeholder={placeholder ?? "Søk etter bruker..."} className={className} />
+      <ComboboxInput id={id} placeholder={placeholder ?? "Søk etter bruker..."} className={className} />
       <ComboboxContent>
         <ComboboxEmpty>{isLoading ? "Laster brukere..." : "Ingen brukere funnet"}</ComboboxEmpty>
         <ComboboxList>

@@ -1,5 +1,6 @@
 "use client"
 
+import { useSimulatedAuthorization } from "@admin/opptak/ForTestingRoleSimulation"
 import type { GroupId, GroupRoleType, GroupType } from "@dotkomonline/rpc/group"
 import {
   isAdministrator as isAdministratorAffiliation,
@@ -44,22 +45,24 @@ export function AuthorizationProvider({
   affiliations,
   groups,
 }: PropsWithChildren<AuthorizationProviderProps>) {
+  const simulatedAuthorization = useSimulatedAuthorization()
+  const effectiveAffiliations = simulatedAuthorization?.affiliations ?? affiliations
   const value = useMemo(() => {
-    const affiliationsMap = toAffiliationsMap(affiliations)
+    const affiliationsMap = toAffiliationsMap(effectiveAffiliations)
 
     return {
       subject,
       affiliations: affiliationsMap,
       groups: toGroupTypeMap(groups),
-      isAdministrator: isAdministratorAffiliation(affiliationsMap),
-      isCommitteeMember: isCommitteeMemberAffiliation(affiliationsMap),
-    } satisfies Authorization
-  }, [affiliations, groups, subject])
+      isAdministrator: simulatedAuthorization?.isAdministrator ?? isAdministratorAffiliation(affiliationsMap),
+      isCommitteeMember: simulatedAuthorization?.isCommitteeMember ?? isCommitteeMemberAffiliation(affiliationsMap),
+    }
+  }, [effectiveAffiliations, groups, subject, simulatedAuthorization])
 
   return <AuthorizationContext.Provider value={value}>{children}</AuthorizationContext.Provider>
 }
 
-export function useAuthorization(): Authorization {
+export function useAuthorization() {
   const context = useContext(AuthorizationContext)
 
   if (context === null) {
