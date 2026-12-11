@@ -29,8 +29,8 @@
       "types": "./src/modules/committee-application/committee-application.ts"
     },
     "./committee-application-interview-matching": {
-      "import": "./src/modules/committee-application/committee-application-interview-matching.ts",
-      "types": "./src/modules/committee-application/committee-application-interview-matching.ts"
+      "import": "./src/modules/committee-application/matcher/committee-application-interview-matching.ts",
+      "types": "./src/modules/committee-application/matcher/committee-application-interview-matching.ts"
     },
     "./email": {
       "import": "./src/modules/email/email.ts",
@@ -182,6 +182,7 @@
     "test:it": "vitest run -c ./vitest-integration.config.ts",
     "test:ui": "vitest --ui",
     "matching:visualize": "tsx src/bin/visualize-interview-matching.ts",
+    "apply-fixtures": "tsx src/bin/fixtures/apply-fixtures.ts",
     "coverage": "vitest run --coverage",
     "stripe:listen": "stripe listen --events checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,payment_intent.amount_capturable_updated,payment_intent.succeeded,payment_intent.payment_failed,payment_intent.canceled,charge.refunded,refund.created,refund.updated,refund.failed --forward-to localhost:4444/webhook/stripe"
   },

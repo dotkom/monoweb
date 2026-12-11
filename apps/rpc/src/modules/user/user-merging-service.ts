@@ -1,3 +1,4 @@
+import type { CommitteeApplicationRepository } from "../committee-application/committee-application-repository"
 import type { PaymentRepository } from "../payment/payment-repository"
 import type { AttendanceRepository } from "../event/attendance-repository"
 import type { DBHandle } from "@dotkomonline/db"
@@ -113,6 +114,7 @@ export function getUserMergingService(
   paymentRepository: PaymentRepository,
   attendanceRepository: AttendanceRepository,
   attendanceService: AttendanceService,
+  committeeApplications: Pick<CommitteeApplicationRepository, "reassignUser">,
   managementClient: ManagementClient,
   webManagementClient: ManagementClient
 ): UserMergingService {
@@ -121,6 +123,7 @@ export function getUserMergingService(
   async function reassignUserId(handle: DBHandle, fromUserId: UserId, toUserId: UserId): Promise<void> {
     logger.info("Reassigning database User(ID=%s) to Auth0 primary User(ID=%s)", fromUserId, toUserId)
 
+    await committeeApplications.reassignUser(handle, fromUserId, toUserId)
     await userRepository.reassignId(handle, fromUserId, toUserId)
   }
 
@@ -171,6 +174,7 @@ export function getUserMergingService(
       const survivorUser = await userService.getById(handle, survivorUserId)
       const consumedUser = await userService.getById(handle, consumedUserId)
 
+      await committeeApplications.reassignUser(handle, consumedUserId, survivorUserId)
       await mergeUsers(
         handle,
         { groupRepository, attendanceService, paymentRepository, attendanceRepository },
@@ -206,6 +210,7 @@ export function getUserMergingService(
       const dataSurvivorUser = await userService.getById(handle, dataSurvivorUserId)
       const consumedUser = await userService.getById(handle, consumedUserId)
 
+      await committeeApplications.reassignUser(handle, consumedUserId, dataSurvivorUserId)
       await mergeUsers(
         handle,
         { groupRepository, attendanceService, paymentRepository, attendanceRepository },

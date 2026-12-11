@@ -8,6 +8,7 @@
       "import": "./src/index.ts",
       "types": "./src/index.ts"
     },
+    "./fixtures/*": "./src/fixtures/*.ts",
     "./test-harness": {
       "import": "./src/test-harness.ts",
       "types": "./src/test-harness.ts"
@@ -21,7 +22,7 @@
     "prisma": "prisma",
     "migrate": "prisma migrate dev",
     "generate": "prisma generate --sql",
-    "apply-fixtures": "tsx src/fixtures.ts",
+    "apply-fixtures": "pnpm --filter @dotkomonline/rpc apply-fixtures",
     "vinstraff:user-db-sync": "tsx src/vinstraff-user-db-sync.ts"
   },
   "dependencies": {
@@ -32,8 +33,7 @@
     "@prisma/client": "^7.8.0",
     "@testcontainers/postgresql": "^11.5.1",
     "date-fns": "^4.1.0",
-    "pg": "^8.16.0",
-    "zod": "^4.4.3"
+    "pg": "^8.16.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.16",

@@ -3,7 +3,7 @@ import {
   type CommitteeApplicationInterviewMatchingInput,
   getInterviewScheduleScore,
   matchCommitteeApplicationInterviews,
-} from "./committee-application-interview-matching"
+} from "../matcher/committee-application-interview-matching"
 
 const observed = vi.hoisted(() => ({ didSupplySparseOptimum: false }))
 
