@@ -215,7 +215,7 @@ importers:
         version: link:../../packages/utils
       '@fontsource-variable/inter-tight':
         specifier: ^5.2.7
-        version: 5.3.0
+        version: 5.3.1
       '@hello-pangea/dnd':
         specifier: ^18.0.1
         version: 18.0.1(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -395,14 +395,14 @@ importers:
         specifier: workspace:*
         version: link:../../packages/config
       '@fontsource-variable/figtree':
-        specifier: 5.3.0
-        version: 5.3.0
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource-variable/google-sans-code':
-        specifier: 5.3.2
-        version: 5.3.2
+        specifier: 5.3.3
+        version: 5.3.3
       '@fontsource-variable/inter':
-        specifier: 5.3.0
-        version: 5.3.0
+        specifier: 5.3.1
+        version: 5.3.1
       '@ladle/react':
         specifier: 5.1.1
         version: 5.1.1(@swc/helpers@0.5.23)(@types/node@22.20.7)(@types/react@19.2.18)(jiti@2.7.0)(lightningcss@1.30.2)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(terser@5.51.4)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)
@@ -624,13 +624,13 @@ importers:
         version: 0.27.20(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@fontsource-variable/figtree':
         specifier: ^5.2.10
-        version: 5.3.0
+        version: 5.3.1
       '@fontsource-variable/google-sans-code':
         specifier: ^5.2.4
-        version: 5.3.2
+        version: 5.3.3
       '@fontsource-variable/inter':
         specifier: ^5.2.8
-        version: 5.3.0
+        version: 5.3.1
       '@tabler/icons':
         specifier: ^3.35.0
         version: 3.50.0
@@ -1686,17 +1686,17 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource-variable/figtree@5.3.0':
-    resolution: {integrity: sha512-VRVodD7OiG7apQwE8/2fMjaqpY/a0qRJqL5HtYj8CKIVps+9amaFcdfKmDIf7iqYQx6iPLlArVXAfKeIZmVcNQ==}
+  '@fontsource-variable/figtree@5.3.1':
+    resolution: {integrity: sha512-TIXA8zIYPrUg5Vk3dNvKxRcQdUxx8rXs4UWPg6/YCb1C5WhxQjsVc9KUMRAtyjiD1+Q7MZi13/34AbGTJWkiLw==}
 
-  '@fontsource-variable/google-sans-code@5.3.2':
-    resolution: {integrity: sha512-kW4RcfoTTObtUWAhlh6hzs8LCDsBNLwVRPqjUIKMkEiabfR3SRGP0Y6erFKd9k1yaRppTSCLSVkxhPKpEW3QPg==}
+  '@fontsource-variable/google-sans-code@5.3.3':
+    resolution: {integrity: sha512-Rnik/UFEeH+T9MJKm8L7zMTJk2vzW9LMeAFi66VWLFZ77O6jiVc/+kxJ+nbQtPT7eqvQ3K4a0o4cvFQ9NAQBZw==}
 
-  '@fontsource-variable/inter-tight@5.3.0':
-    resolution: {integrity: sha512-ZhZZ29sNZ15P1K+cUt13GeBRYON0akgmNiftshUeDLos7X7zGcRgPzt434879Xhq1QbwlW3M/apBMk7jWabwvA==}
+  '@fontsource-variable/inter-tight@5.3.1':
+    resolution: {integrity: sha512-+MF6IfFFDb20tp/oy9Cux6tGv363Li5ctAYrEuSiJHvyTDF18fWzBKRDBfCpo1XYe9qYo3KA3zjJT0q6xP5X9g==}
 
-  '@fontsource-variable/inter@5.3.0':
-    resolution: {integrity: sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA==}
+  '@fontsource-variable/inter@5.3.1':
+    resolution: {integrity: sha512-McJ04rv2/XRd98ijTMKdCTKTDn3DLEiKQ3ZwZ2/DZ+SZPLDVyBkmECYEOV322SwIljiiUzis+IZ6NxZ7+bUPQQ==}
 
   '@googleapis/admin@30.4.0':
     resolution: {integrity: sha512-4WVnSoDFFCv2esiLnRCkUwiyxPxwM+JgSfBS1Mrr8CuipyFrGSdRoGOUC/7mC1viTWfi8z5788y0CTx34/hIxw==}
@@ -9320,13 +9320,13 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource-variable/figtree@5.3.0': {}
+  '@fontsource-variable/figtree@5.3.1': {}
 
-  '@fontsource-variable/google-sans-code@5.3.2': {}
+  '@fontsource-variable/google-sans-code@5.3.3': {}
 
-  '@fontsource-variable/inter-tight@5.3.0': {}
+  '@fontsource-variable/inter-tight@5.3.1': {}
 
-  '@fontsource-variable/inter@5.3.0': {}
+  '@fontsource-variable/inter@5.3.1': {}
 
   '@googleapis/admin@30.4.0':
     dependencies:
