@@ -36,6 +36,12 @@ export const createConfiguration = () =>
      */
     AWS_S3_BUCKET: config(process.env.AWS_S3_BUCKET),
     DATABASE_URL: config(process.env.DATABASE_URL),
+    encryption: {
+      kmsKeyArn:
+        config(process.env.COMMITTEE_APPLICATION_ENCRYPTION_KMS_KEY_ARN, null) ??
+        config(process.env.ENCRYPTION_KMS_KEY_ARN, null),
+      localRootKey: process.env.NODE_ENV === "production" ? null : config(getLocalEncryptionRootKey(), null),
+    },
 
     STRIPE_SECRET_KEY: config(process.env.STRIPE_SECRET_KEY),
 
@@ -102,3 +108,13 @@ export const isAuthorizationUnsafelyDisabled = config(process.env.UNSAFE_DISABLE
 // check that its value is not production. This should be accurate with Doppler's own environment as well.
 export const isDevelopmentEnvironment =
   process.env.DOPPLER_ENVIRONMENT === "dev" && process.env.NODE_ENV !== "production"
+
+export function getLocalEncryptionRootKey() {
+  const key = process.env.COMMITTEE_APPLICATION_ENCRYPTION_ROOT_KEY
+
+  if (key == null || key === "") {
+    return process.env.ENCRYPTION_ROOT_KEY
+  }
+
+  return key
+}
