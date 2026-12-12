@@ -36,7 +36,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.4.16",
+    "@biomejs/biome": "2.6.10",
     "@dotkomonline/config": "workspace:*",
     "@faker-js/faker": "9.9.0",
     "@types/common-tags": "1.8.4",
