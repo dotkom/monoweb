@@ -1,3 +1,4 @@
+import { KMS } from "@aws-sdk/client-kms"
 import { S3Client } from "@aws-sdk/client-s3"
 import { SESv2Client } from "@aws-sdk/client-sesv2"
 import { SQSClient } from "@aws-sdk/client-sqs"
@@ -26,6 +27,7 @@ import { getCompanyService } from "./company/company-service"
 import { getContestRepository } from "./contest/contest-repository"
 import { getContestService } from "./contest/contest-service"
 import { getEmailService, getEmptyEmailService } from "./email/email-service"
+import { getKmsKeyProvider, getLocalKeyProvider } from "./encryption/encryption-service"
 import { getAttendancePaymentService } from "./event/attendance-payment-service"
 import { getAttendanceRepository } from "./event/attendance-repository"
 import { getAttendanceService } from "./event/attendance-service"
@@ -129,6 +131,7 @@ export function createThirdPartyClients(configuration: Configuration) {
   const s3Client = new S3Client({ region: configuration.AWS_REGION })
   const sesClient = new SESv2Client({ region: configuration.AWS_REGION })
   const sqsClient = new SQSClient({ region: configuration.AWS_REGION })
+  const kms = new KMS({ region: configuration.AWS_REGION })
 
   const auth0Client = new ManagementClient({
     domain: configuration.AUTH0_MGMT_TENANT,
@@ -154,6 +157,7 @@ export function createThirdPartyClients(configuration: Configuration) {
     s3Client,
     sesClient,
     sqsClient,
+    kms,
     auth0Client,
     webAuth0Client,
     stripe,
@@ -177,6 +181,9 @@ export async function createServiceLayer(
   configuration: Configuration
 ) {
   const eventEmitter = new EventEmitter()
+  const { kmsKeyArn, localRootKey } = configuration.encryption
+  const encryptionKeyProvider =
+    kmsKeyArn === null ? getLocalKeyProvider(localRootKey) : getKmsKeyProvider(clients.kms, kmsKeyArn)
 
   const taskRepository = getTaskRepository()
   const taskService = getTaskService(taskRepository)
@@ -348,6 +355,7 @@ export async function createServiceLayer(
   return {
     eventEmitter,
     emailService,
+    encryptionKeyProvider,
     userService,
     userMergeService,
     eventService,
