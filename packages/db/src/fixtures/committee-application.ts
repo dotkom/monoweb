@@ -1,5 +1,5 @@
 import { TZDate } from "@date-fns/tz"
-import { faker } from "@faker-js/faker"
+import { type Faker, faker } from "@faker-js/faker"
 import { addBusinessDays, addDays, addMinutes, format, isSameDay, set, startOfDay, startOfWeek } from "date-fns"
 import {
   CommitteeApplicationGroupType,
@@ -13,8 +13,18 @@ export const COMMITTEE_APPLICATION_PERIOD_FIXTURE_ID = "b290281e-685a-4eaa-81eb-
 
 const TIME_ZONE = "Europe/Oslo"
 
-const exclusiveGroupSlugs = ["appkom", "arrkom", "bedkom", "dotkom", "fagkom", "oil", "prokom", "redaksjonen", "trikom"]
-const additiveGroupSlugs = ["backlog", "dotdagene", "feminit"]
+export const EXCLUSIVE_GROUP_SLUGS = [
+  "appkom",
+  "arrkom",
+  "bedkom",
+  "dotkom",
+  "fagkom",
+  "oil",
+  "prokom",
+  "redaksjonen",
+  "trikom",
+]
+export const ADDITIVE_GROUP_SLUGS = ["backlog", "dotdagene", "feminit"]
 
 type ApplicationGroupFixture = Prisma.CommitteeApplicationGroupCreateManyInput & { id: string }
 type InterviewBlockFixture = Prisma.CommitteeApplicationInterviewBlockCreateManyInput & {
@@ -62,11 +72,16 @@ export type AttendeeFixture = {
   userId: string
 }
 
-function selectGroups(groups: ApplicationGroupFixture[], count: number, popularity: Map<string, number>) {
+export function selectGroups<Group extends { id: string }>(
+  faker: Faker,
+  groups: Group[],
+  count: number,
+  popularity: Map<string, number>
+) {
   const remainingGroups = [...groups]
-  const selectedGroups: ApplicationGroupFixture[] = []
+  const selectedGroups: Group[] = []
 
-  while (selectedGroups.length < count) {
+  while (selectedGroups.length < count && remainingGroups.length > 0) {
     const selectedGroup = faker.helpers.weightedArrayElement(
       remainingGroups.map((group) => ({ value: group, weight: popularity.get(group.id) ?? 1 }))
     )
@@ -79,7 +94,7 @@ function selectGroups(groups: ApplicationGroupFixture[], count: number, populari
 }
 
 // Prisma DATE columns need UTC midnight for the intended calendar date, rather than an Oslo midnight instant.
-function toDateOnly(date: TZDate) {
+export function toDateOnly(date: TZDate) {
   return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
 }
 
@@ -96,8 +111,8 @@ export function getCommitteeApplicationFixtures(
   const firstInterviewDay = addDays(applicationsOpenAt, 7)
 
   const groupConfigurations = [
-    ...exclusiveGroupSlugs.map((groupId) => ({ groupId, type: CommitteeApplicationGroupType.EXCLUSIVE })),
-    ...additiveGroupSlugs.map((groupId) => ({ groupId, type: CommitteeApplicationGroupType.ADDITIVE })),
+    ...EXCLUSIVE_GROUP_SLUGS.map((groupId) => ({ groupId, type: CommitteeApplicationGroupType.EXCLUSIVE })),
+    ...ADDITIVE_GROUP_SLUGS.map((groupId) => ({ groupId, type: CommitteeApplicationGroupType.ADDITIVE })),
   ]
 
   const durations = faker.helpers.shuffle([
@@ -138,11 +153,12 @@ export function getCommitteeApplicationFixtures(
     const additiveCount = faker.number.int({ min: minimumAdditiveCount, max: eligibleAdditiveGroups.length })
     const selectedGroups = faker.helpers.shuffle([
       ...selectGroups(
+        faker,
         groups.filter((group) => group.type === CommitteeApplicationGroupType.EXCLUSIVE),
         exclusiveCount,
         popularity
       ),
-      ...selectGroups(eligibleAdditiveGroups, additiveCount, popularity),
+      ...selectGroups(faker, eligibleAdditiveGroups, additiveCount, popularity),
     ])
 
     const applicationId = faker.string.uuid()
