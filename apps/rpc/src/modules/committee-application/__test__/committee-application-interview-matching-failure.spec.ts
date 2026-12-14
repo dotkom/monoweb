@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { IllegalStateError, ResourceExhaustedError } from "../../error"
+import { IllegalStateError, ResourceExhaustedError } from "../../../error"
 import {
   type CommitteeApplicationInterviewMatchingInput,
   matchCommitteeApplicationInterviews,
-} from "./committee-application-interview-matching"
+} from "../matcher/committee-application-interview-matching"
 
 const state = vi.hoisted(() => ({ solve: vi.fn(), elapsedMilliseconds: 0 }))
 

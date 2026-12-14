@@ -19,7 +19,7 @@ import {
 } from "date-fns"
 import loadHighs, { type LegacyHighsSolution } from "highs"
 import { z } from "zod"
-import { IllegalStateError, InvalidArgumentError, ResourceExhaustedError } from "../../error"
+import { IllegalStateError, InvalidArgumentError, ResourceExhaustedError } from "../../../error"
 import {
   COMMITTEE_APPLICATION_APPLICANT_BUFFER_MINUTES,
   COMMITTEE_APPLICATION_INTERVIEW_DURATION_MINUTES,
@@ -30,7 +30,7 @@ import {
   CommitteeApplicationInterviewIntervalSchema,
   CommitteeApplicationInterviewAssignmentSchema,
   type CommitteeApplicationInterviewAssignment,
-} from "./committee-application"
+} from "../committee-application"
 
 // We turn interview scheduling into a mixed-integer linear program. We give HiGHS every booking that fits the
 // applicant's and committee's availability, then tell it which bookings can coexist. This lets us move one applicant to

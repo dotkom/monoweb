@@ -1,7 +1,9 @@
+import type { UserRepository } from "../../user/user-repository"
+import type { User } from "../../user/user"
 import type { DBHandle } from "@dotkomonline/db"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mockDeep } from "vitest-mock-extended"
-import { FailedPreconditionError, IllegalStateError, InvalidArgumentError, NotFoundError } from "../../error"
+import { FailedPreconditionError, IllegalStateError, InvalidArgumentError, NotFoundError } from "../../../error"
 import type {
   CommitteeApplication,
   CommitteeApplicationGroupStatus,
@@ -9,18 +11,16 @@ import type {
   CommitteeApplicationPeriod,
   CommitteeApplicationPeriodUpdate,
   CommitteeApplicationSubmit,
-} from "./committee-application"
-import {
-  type CommitteeApplicationInterviewMatchingInput,
-  CommitteeApplicationInterviewMatchingInputSchema,
-} from "./committee-application-interview-matching"
-import type { CommitteeApplicationRepository } from "./committee-application-repository"
-import { getCommitteeApplicationService } from "./committee-application-service"
+} from "../committee-application"
+import { CommitteeApplicationInterviewMatchingInputSchema } from "../matcher/committee-application-interview-matching"
+import type { CommitteeApplicationRepository } from "../committee-application-repository"
+import { getCommitteeApplicationService } from "../committee-application-service"
 
 const openTime = new Date("2026-10-06T12:00:00Z")
 const closedTime = new Date("2026-10-11T23:00:00Z")
 const period: CommitteeApplicationPeriod = {
   id: "period",
+  organizerIds: ["organizer", "other-organizer"],
   name: "Komitéopptak",
   createdAt: openTime,
   updatedAt: openTime,
@@ -131,20 +131,6 @@ const input = CommitteeApplicationInterviewMatchingInputSchema.parse({
     }
   }),
 })
-function matchingPeriodRows(input: CommitteeApplicationInterviewMatchingInput) {
-  return {
-    applications: input.applications.map((application) => ({
-      id: application.id,
-      groupSelections: input.groupSelections.filter((selection) => selection.applicationId === application.id),
-      availabilityBlocks: input.availabilityBlocks.filter((block) => block.applicationId === application.id),
-    })),
-    groups: input.groups.map((group) => ({
-      ...group,
-      interviewBlocks: input.interviewBlocks.filter((block) => block.applicationGroupId === group.id),
-    })),
-  }
-}
-
 const interview: CommitteeApplicationInterview = {
   id: "interview",
   createdAt: closedTime,
@@ -164,6 +150,8 @@ const handle = mockDeep<DBHandle>()
 
 function setup() {
   const repository = mockDeep<CommitteeApplicationRepository>()
+  const userRepository = mockDeep<UserRepository>()
+  userRepository.findById.mockResolvedValue(mockDeep<User>())
 
   repository.findPeriodById.mockResolvedValue(period)
 
@@ -175,7 +163,7 @@ function setup() {
 
   repository.updateApplication.mockResolvedValue(application)
 
-  repository.findInterviewMatchingInput.mockResolvedValue(matchingPeriodRows(input))
+  repository.findInterviewMatchingInput.mockResolvedValue(input)
 
   repository.findManyInterviewsByPeriodId.mockResolvedValue([])
 
@@ -202,7 +190,7 @@ function setup() {
   return {
     repository,
     matcher,
-    service: getCommitteeApplicationService(repository, matcher),
+    service: getCommitteeApplicationService(repository, userRepository, matcher),
   }
 }
 
@@ -257,6 +245,7 @@ describe("applications", () => {
 
   it("submits ranked exclusive and unranked additive selections", async () => {
     const { service, repository } = setup()
+    repository.findPeriodById.mockResolvedValue({ ...period, organizerIds: ["organizer"] })
 
     await expect(service.submitApplication(handle, "user", submission)).resolves.toEqual(application)
 
@@ -275,6 +264,7 @@ describe("applications", () => {
     expect(repository.updateApplication).toHaveBeenCalledWith(
       handle,
       application.id,
+      application.applicationPeriodId,
       expect.objectContaining({
         aboutMe: update.aboutMe,
       })
@@ -543,10 +533,15 @@ describe("period configuration", () => {
     const { service, repository } = setup()
 
     await expect(
-      service.createPeriod(handle, {
-        applicationPeriod: period,
-        groups: [groups[0], groups[0]],
-      })
+      service.createPeriod(
+        handle,
+        {
+          otherOrganizerId: "other-organizer",
+          applicationPeriod: period,
+          groups: [groups[0], groups[0]],
+        },
+        "organizer"
+      )
     ).rejects.toThrow(InvalidArgumentError)
 
     expect(repository.createPeriod).not.toHaveBeenCalled()
@@ -563,13 +558,18 @@ describe("period configuration", () => {
     const { service, repository } = setup()
 
     await expect(
-      service.createPeriod(handle, {
-        applicationPeriod: {
-          ...period,
-          ...configuration,
+      service.createPeriod(
+        handle,
+        {
+          otherOrganizerId: "other-organizer",
+          applicationPeriod: {
+            ...period,
+            ...configuration,
+          },
+          groups,
         },
-        groups,
-      })
+        "organizer"
+      )
     ).rejects.toThrow(InvalidArgumentError)
 
     expect(repository.createPeriod).not.toHaveBeenCalled()
@@ -578,12 +578,10 @@ describe("period configuration", () => {
   it("rejects narrower hours around applicant availability even when committees have no blocks", async () => {
     const { service, repository } = setup()
 
-    repository.findInterviewMatchingInput.mockResolvedValue(
-      matchingPeriodRows({
-        ...input,
-        interviewBlocks: [],
-      })
-    )
+    repository.findInterviewMatchingInput.mockResolvedValue({
+      ...input,
+      interviewBlocks: [],
+    })
 
     await expect(
       service.updatePeriod(handle, period.id, {
@@ -667,25 +665,28 @@ describe("period configuration", () => {
     const { service } = setup()
 
     await expect(
-      service.createPeriod(handle, {
-        applicationPeriod: {
-          ...period,
-          interviewsEndTime,
+      service.createPeriod(
+        handle,
+        {
+          otherOrganizerId: "other-organizer",
+          applicationPeriod: {
+            ...period,
+            interviewsEndTime,
+          },
+          groups,
         },
-        groups,
-      })
+        "organizer"
+      )
     ).rejects.toThrow(InvalidArgumentError)
   })
 
   it("rejects narrowing the hours around existing interview blocks", async () => {
     const { service, repository } = setup()
 
-    repository.findInterviewMatchingInput.mockResolvedValue(
-      matchingPeriodRows({
-        ...input,
-        availabilityBlocks: [],
-      })
-    )
+    repository.findInterviewMatchingInput.mockResolvedValue({
+      ...input,
+      availabilityBlocks: [],
+    })
 
     await expect(
       service.updatePeriod(handle, period.id, {
@@ -698,15 +699,55 @@ describe("period configuration", () => {
     expect(repository.updatePeriod).not.toHaveBeenCalled()
   })
 
+  it("accepts applications with one organizer and allows an optional co-organizer", async () => {
+    const { service, repository } = setup()
+    repository.createPeriod.mockResolvedValue(period)
+    const draft = { applicationPeriod: { ...period, isDraft: true }, groups }
+
+    await service.createPeriod(handle, draft, "organizer")
+    expect(repository.createPeriod).toHaveBeenCalledWith(handle, expect.objectContaining({ isDraft: true }), [
+      "organizer",
+    ])
+    await service.createPeriod(handle, { applicationPeriod: period, groups }, "organizer")
+    expect(repository.createPeriod).toHaveBeenLastCalledWith(handle, expect.anything(), ["organizer"])
+    await expect(
+      service.createPeriod(handle, { ...draft, otherOrganizerId: "organizer" }, "organizer")
+    ).rejects.toThrow("second person")
+    await service.createPeriod(handle, { ...draft, otherOrganizerId: "other-user" }, "organizer")
+
+    expect(repository.createPeriod).toHaveBeenLastCalledWith(handle, expect.anything(), ["organizer", "other-user"])
+  })
+
+  it("allows an organizer to replace the other organizer after publication", async () => {
+    const { service, repository } = setup()
+    repository.findPeriodById.mockResolvedValue({ ...period, interviewsPublishedAt: closedTime })
+    await service.updatePeriod(
+      handle,
+      period.id,
+      { otherOrganizerId: "replacement", applicationPeriod: {} },
+      "other-organizer"
+    )
+    expect(repository.updatePeriod).toHaveBeenCalledWith(handle, period.id, {}, ["other-organizer", "replacement"])
+    expect(repository.replaceInterviews).not.toHaveBeenCalled()
+
+    await service.updatePeriod(handle, period.id, { otherOrganizerId: null, applicationPeriod: {} }, "other-organizer")
+    expect(repository.updatePeriod).toHaveBeenLastCalledWith(handle, period.id, {}, ["other-organizer"])
+  })
+
   it("creates the period and typed participating groups in one action", async () => {
     const { service, repository } = setup()
 
     repository.createPeriod.mockResolvedValue(period)
 
-    await service.createPeriod(handle, {
-      applicationPeriod: period,
-      groups,
-    })
+    await service.createPeriod(
+      handle,
+      {
+        otherOrganizerId: "other-organizer",
+        applicationPeriod: period,
+        groups,
+      },
+      "organizer"
+    )
 
     expect(repository.createGroups).toHaveBeenCalledWith(
       handle,
@@ -766,22 +807,32 @@ describe("period configuration", () => {
 
     repository.createPeriod.mockResolvedValue(period)
 
-    await service.createPeriod(handle, {
-      applicationPeriod: {
-        ...period,
-        interviewsEndDate: new Date("2026-10-12T15:00:00Z"),
-      },
-      groups,
-    })
-
-    await expect(
-      service.createPeriod(handle, {
+    await service.createPeriod(
+      handle,
+      {
+        otherOrganizerId: "other-organizer",
         applicationPeriod: {
           ...period,
-          applicationsOpenAt: period.applicationsCloseAt,
+          interviewsEndDate: new Date("2026-10-12T15:00:00Z"),
         },
         groups,
-      })
+      },
+      "organizer"
+    )
+
+    await expect(
+      service.createPeriod(
+        handle,
+        {
+          otherOrganizerId: "other-organizer",
+          applicationPeriod: {
+            ...period,
+            applicationsOpenAt: period.applicationsCloseAt,
+          },
+          groups,
+        },
+        "organizer"
+      )
     ).rejects.toThrow(InvalidArgumentError)
   })
 })
@@ -876,14 +927,12 @@ describe("interview publication", () => {
     const { service, repository } = setup()
     const proposal = await service.generateInterviews(handle, period.id)
 
-    repository.findInterviewMatchingInput.mockResolvedValue(
-      matchingPeriodRows({
-        ...input,
-        groups: input.groups.map((group) => {
-          return { ...group, interviewDuration: "MINUTES_20" }
-        }),
-      })
-    )
+    repository.findInterviewMatchingInput.mockResolvedValue({
+      ...input,
+      groups: input.groups.map((group) => {
+        return { ...group, interviewDuration: "MINUTES_20" }
+      }),
+    })
 
     await expect(service.saveGeneratedInterviews(handle, period.id, proposal)).rejects.toThrow(FailedPreconditionError)
 
@@ -894,14 +943,12 @@ describe("interview publication", () => {
     const { service, repository } = setup()
     const proposal = await service.generateInterviews(handle, period.id)
 
-    repository.findInterviewMatchingInput.mockResolvedValue(
-      matchingPeriodRows({
-        ...input,
-        groups: input.groups.toReversed(),
-        groupSelections: input.groupSelections.toReversed(),
-        interviewBlocks: input.interviewBlocks.toReversed(),
-      })
-    )
+    repository.findInterviewMatchingInput.mockResolvedValue({
+      ...input,
+      groups: input.groups.toReversed(),
+      groupSelections: input.groupSelections.toReversed(),
+      interviewBlocks: input.interviewBlocks.toReversed(),
+    })
 
     await service.saveGeneratedInterviews(handle, period.id, proposal)
 
@@ -978,12 +1025,10 @@ describe("interview publication", () => {
     const { service, repository, matcher } = setup()
     const otherBlock = { ...input.interviewBlocks[0], id: "other-block", locationName: "Other room" }
 
-    repository.findInterviewMatchingInput.mockResolvedValue(
-      matchingPeriodRows({
-        ...input,
-        interviewBlocks: [...input.interviewBlocks, otherBlock],
-      })
-    )
+    repository.findInterviewMatchingInput.mockResolvedValue({
+      ...input,
+      interviewBlocks: [...input.interviewBlocks, otherBlock],
+    })
     repository.findManyInterviewsByPeriodId.mockResolvedValue([interview])
     matcher.mockResolvedValue({ interviews: [{ ...interview, interviewBlockId: otherBlock.id }] })
 
@@ -1223,21 +1268,19 @@ describe("individual interview corrections", () => {
       locationName,
     }
 
-    repository.findInterviewMatchingInput.mockResolvedValue(
-      matchingPeriodRows({
-        ...input,
-        applications: [...input.applications, { id: "other-applicant" }],
-        interviewBlocks: [...input.interviewBlocks, otherBlock],
-        groupSelections: [
-          ...input.groupSelections,
-          {
-            id: "other-selection",
-            applicationId: "other-applicant",
-            applicationGroupId: "exclusive",
-          },
-        ],
-      })
-    )
+    repository.findInterviewMatchingInput.mockResolvedValue({
+      ...input,
+      applications: [...input.applications, { id: "other-applicant" }],
+      interviewBlocks: [...input.interviewBlocks, otherBlock],
+      groupSelections: [
+        ...input.groupSelections,
+        {
+          id: "other-selection",
+          applicationId: "other-applicant",
+          applicationGroupId: "exclusive",
+        },
+      ],
+    })
 
     repository.findManyInterviewsByPeriodId.mockResolvedValue([
       {
@@ -1285,18 +1328,16 @@ describe("individual interview corrections", () => {
   it("does not use another applicant's availability", async () => {
     const { service, repository } = setup()
 
-    repository.findInterviewMatchingInput.mockResolvedValue(
-      matchingPeriodRows({
-        ...input,
-        applications: [...input.applications, { id: "another-applicant" }],
-        availabilityBlocks: input.availabilityBlocks.map((availability) => {
-          return {
-            ...availability,
-            applicationId: "another-applicant",
-          }
-        }),
-      })
-    )
+    repository.findInterviewMatchingInput.mockResolvedValue({
+      ...input,
+      applications: [...input.applications, { id: "another-applicant" }],
+      availabilityBlocks: input.availabilityBlocks.map((availability) => {
+        return {
+          ...availability,
+          applicationId: "another-applicant",
+        }
+      }),
+    })
 
     await expect(service.scheduleInterview(handle, "selection-0", placement)).rejects.toThrow(InvalidArgumentError)
 
@@ -1415,23 +1456,21 @@ describe("individual interview corrections", () => {
   it("merges touching availability before validating a correction", async () => {
     const { service, repository } = setup()
 
-    repository.findInterviewMatchingInput.mockResolvedValue(
-      matchingPeriodRows({
-        ...input,
-        availabilityBlocks: [
-          {
-            applicationId: application.id,
-            startsAt: new Date("2026-10-12T10:00:00Z"),
-            endsAt: new Date("2026-10-12T10:15:00Z"),
-          },
-          {
-            applicationId: application.id,
-            startsAt: new Date("2026-10-12T10:15:00Z"),
-            endsAt: new Date("2026-10-12T10:30:00Z"),
-          },
-        ],
-      })
-    )
+    repository.findInterviewMatchingInput.mockResolvedValue({
+      ...input,
+      availabilityBlocks: [
+        {
+          applicationId: application.id,
+          startsAt: new Date("2026-10-12T10:00:00Z"),
+          endsAt: new Date("2026-10-12T10:15:00Z"),
+        },
+        {
+          applicationId: application.id,
+          startsAt: new Date("2026-10-12T10:15:00Z"),
+          endsAt: new Date("2026-10-12T10:30:00Z"),
+        },
+      ],
+    })
 
     await expect(service.scheduleInterview(handle, "selection-0", placement)).resolves.toEqual(interview)
   })
@@ -1439,20 +1478,18 @@ describe("individual interview corrections", () => {
   it("rejects room double booking by different applicants", async () => {
     const { service, repository } = setup()
 
-    repository.findInterviewMatchingInput.mockResolvedValue(
-      matchingPeriodRows({
-        ...input,
-        applications: [...input.applications, { id: "other-application" }],
-        groupSelections: [
-          ...input.groupSelections,
-          {
-            id: "other-selection",
-            applicationId: "other-application",
-            applicationGroupId: "exclusive",
-          },
-        ],
-      })
-    )
+    repository.findInterviewMatchingInput.mockResolvedValue({
+      ...input,
+      applications: [...input.applications, { id: "other-application" }],
+      groupSelections: [
+        ...input.groupSelections,
+        {
+          id: "other-selection",
+          applicationId: "other-application",
+          applicationGroupId: "exclusive",
+        },
+      ],
+    })
 
     repository.findManyInterviewsByPeriodId.mockResolvedValue([
       {
@@ -1467,23 +1504,21 @@ describe("individual interview corrections", () => {
   it("rejects availability with a gap", async () => {
     const { service, repository } = setup()
 
-    repository.findInterviewMatchingInput.mockResolvedValue(
-      matchingPeriodRows({
-        ...input,
-        availabilityBlocks: [
-          {
-            applicationId: application.id,
-            startsAt: new Date("2026-10-12T10:00:00Z"),
-            endsAt: new Date("2026-10-12T10:10:00Z"),
-          },
-          {
-            applicationId: application.id,
-            startsAt: new Date("2026-10-12T10:20:00Z"),
-            endsAt: new Date("2026-10-12T10:30:00Z"),
-          },
-        ],
-      })
-    )
+    repository.findInterviewMatchingInput.mockResolvedValue({
+      ...input,
+      availabilityBlocks: [
+        {
+          applicationId: application.id,
+          startsAt: new Date("2026-10-12T10:00:00Z"),
+          endsAt: new Date("2026-10-12T10:10:00Z"),
+        },
+        {
+          applicationId: application.id,
+          startsAt: new Date("2026-10-12T10:20:00Z"),
+          endsAt: new Date("2026-10-12T10:30:00Z"),
+        },
+      ],
+    })
 
     await expect(service.scheduleInterview(handle, "selection-0", placement)).rejects.toThrow(InvalidArgumentError)
   })

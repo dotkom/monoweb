@@ -8,8 +8,9 @@ import {
   InvalidArgumentError,
   NotFoundError,
 } from "../../error"
+import type { UserRepository } from "../user/user-repository"
 import { parseOrReport } from "../../invariant"
-import { getGroupDisplayName } from "../group/group"
+import { type GroupId, getGroupDisplayName } from "../group/group"
 import type { UserId } from "../user/user"
 import { hasValidMazemapRoom } from "../mazemap/mazemap"
 import {
@@ -21,6 +22,7 @@ import {
   CommitteeApplicationUpdateSchema,
   type CommitteeApplicationPeriod,
   type CommitteeApplicationPeriodId,
+  type CommitteeApplicationPeriodTarget,
   type CommitteeApplicationPeriodCreate,
   CommitteeApplicationPeriodCreateSchema,
   type CommitteeApplicationPeriodUpdate,
@@ -28,6 +30,8 @@ import {
   CommitteeApplicationPeriodConfigurationSchema,
   type CommitteeApplicationGroup,
   type CommitteeApplicationGroupId,
+  PublishedGroupMatchingSchema,
+  type PublishedGroupMatching,
   type CommitteeApplicationGroupConfiguration,
   type CommitteeApplicationGroupStatus,
   type CommitteeApplicationGroupSelectionId,
@@ -58,9 +62,8 @@ import {
   COMMITTEE_APPLICATION_INTERVIEW_PREFERENCE_TOLERANCE,
   type CommitteeApplicationInterviewMatcher,
   type CommitteeApplicationInterviewMatchingInput,
-  CommitteeApplicationInterviewMatchingInputSchema,
   getInterviewScheduleScore,
-} from "./committee-application-interview-matching"
+} from "./matcher/committee-application-interview-matching"
 import type { CommitteeApplicationRepository } from "./committee-application-repository"
 
 export interface CommitteeApplicationInterviewProposal {
@@ -75,9 +78,13 @@ export interface CommitteeApplicationInterviewPublication extends CommitteeAppli
 }
 
 export interface CommitteeApplicationService {
-  createPeriod(handle: DBHandle, data: CommitteeApplicationPeriodCreate): Promise<CommitteeApplicationPeriod>
+  createPeriod(
+    handle: DBHandle,
+    data: CommitteeApplicationPeriodCreate,
+    creatorId: UserId
+  ): Promise<CommitteeApplicationPeriod>
   deletePeriod(handle: DBHandle, applicationPeriodId: CommitteeApplicationPeriodId): Promise<void>
-  findManyPeriods(handle: DBHandle, page: Pageable): Promise<CommitteeApplicationPeriod[]>
+  findManyPeriods(handle: DBHandle, page: Pageable, organizerId?: UserId): Promise<CommitteeApplicationPeriod[]>
   findOpenPeriod(handle: DBHandle): Promise<CommitteeApplicationOpenPeriod | null>
   getPeriodById(
     handle: DBHandle,
@@ -86,8 +93,10 @@ export interface CommitteeApplicationService {
   updatePeriod(
     handle: DBHandle,
     applicationPeriodId: CommitteeApplicationPeriodId,
-    data: CommitteeApplicationPeriodUpdate
+    data: CommitteeApplicationPeriodUpdate,
+    organizerId?: UserId
   ): Promise<CommitteeApplicationPeriod>
+  findPeriodOrganizerIds(handle: DBHandle, target: CommitteeApplicationPeriodTarget): Promise<UserId[]>
 
   findManyGroupsByPeriodId(
     handle: DBHandle,
@@ -110,6 +119,7 @@ export interface CommitteeApplicationService {
     applicationPeriodId?: CommitteeApplicationPeriodId
   ): Promise<CommitteeApplicationApplicantView | null>
   getApplicationById(handle: DBHandle, applicationId: CommitteeApplicationId): Promise<CommitteeApplication>
+  isApplicationPublishedToGroup(handle: DBHandle, applicationId: string, applicationGroupId: string): Promise<boolean>
   getApplicantDetailsById(
     handle: DBHandle,
     applicationId: CommitteeApplicationId
@@ -164,9 +174,15 @@ export interface CommitteeApplicationService {
     proposal: CommitteeApplicationInterviewProposal
   ): Promise<CommitteeApplicationInterviewSchedule>
   clearInterviews(handle: DBHandle, applicationPeriodId: CommitteeApplicationPeriodId): Promise<void>
+  findPublishedGroupMatchings(
+    handle: DBHandle,
+    applicationPeriodId: CommitteeApplicationPeriodId,
+    groupIds: GroupId[]
+  ): Promise<PublishedGroupMatching[]>
   getInterviewSchedule(
     handle: DBHandle,
-    applicationPeriodId: CommitteeApplicationPeriodId
+    applicationPeriodId: CommitteeApplicationPeriodId,
+    applicationGroupIds?: CommitteeApplicationGroupId[]
   ): Promise<CommitteeApplicationInterviewSchedule>
   confirmInterviews(
     handle: DBHandle,
@@ -407,8 +423,27 @@ function interviewScheduleVersion(interviews: CommitteeApplicationInterview[]) {
 
 export function getCommitteeApplicationService(
   repository: CommitteeApplicationRepository,
+  userRepository: UserRepository,
   interviewMatcher?: CommitteeApplicationInterviewMatcher
 ): CommitteeApplicationService {
+  async function getOrganizerIds(handle: DBHandle, organizerId: string, otherOrganizerId: string | null | undefined) {
+    if (otherOrganizerId == null) {
+      return [organizerId]
+    }
+
+    if (organizerId === otherOrganizerId) {
+      throw new InvalidArgumentError("Choose a second person to organize the period")
+    }
+
+    const otherOrganizer = await userRepository.findById(handle, otherOrganizerId)
+
+    if (otherOrganizer === null) {
+      throw new InvalidArgumentError("The other organizer must be an existing user")
+    }
+
+    return [organizerId, otherOrganizerId]
+  }
+
   async function setPeriodGroups(
     handle: DBHandle,
     applicationPeriodId: CommitteeApplicationPeriodId,
@@ -456,20 +491,13 @@ export function getCommitteeApplicationService(
   }
 
   async function getMatchingInput(handle: DBHandle, applicationPeriodId: CommitteeApplicationPeriodId) {
-    const applicationPeriod = await repository.findInterviewMatchingInput(handle, applicationPeriodId)
+    const input = await repository.findInterviewMatchingInput(handle, applicationPeriodId)
 
-    if (applicationPeriod === null) {
+    if (input === null) {
       throw new NotFoundError(`CommitteeApplicationPeriod(ID=${applicationPeriodId}) not found`)
     }
 
-    return parseOrReport(CommitteeApplicationInterviewMatchingInputSchema, {
-      publicationReferenceTime: getCurrentUTC(),
-      applications: applicationPeriod.applications,
-      groups: applicationPeriod.groups,
-      groupSelections: applicationPeriod.applications.flatMap((application) => application.groupSelections),
-      availabilityBlocks: applicationPeriod.applications.flatMap((application) => application.availabilityBlocks),
-      interviewBlocks: applicationPeriod.groups.flatMap((applicationGroup) => applicationGroup.interviewBlocks),
-    })
+    return input
   }
 
   async function validateInterviewProposal(
@@ -506,14 +534,16 @@ export function getCommitteeApplicationService(
   }
 
   return {
-    async createPeriod(handle, data) {
+    async createPeriod(handle, data, creatorId) {
       const configuration = CommitteeApplicationPeriodCreateSchema.parse(data)
 
       validatePeriodConfiguration(configuration.applicationPeriod)
 
       validateGroupConfigurations(configuration.groups)
 
-      const applicationPeriod = await repository.createPeriod(handle, configuration.applicationPeriod)
+      const organizerIds = await getOrganizerIds(handle, creatorId, configuration.otherOrganizerId)
+
+      const applicationPeriod = await repository.createPeriod(handle, configuration.applicationPeriod, organizerIds)
 
       await repository.createGroups(handle, applicationPeriod.id, configuration.groups)
 
@@ -526,8 +556,8 @@ export function getCommitteeApplicationService(
       await repository.deletePeriod(handle, applicationPeriodId)
     },
 
-    async findManyPeriods(handle, page) {
-      return repository.findManyPeriods(handle, page)
+    async findManyPeriods(handle, page, organizerId) {
+      return repository.findManyPeriods(handle, page, organizerId)
     },
 
     async findOpenPeriod(handle) {
@@ -563,12 +593,19 @@ export function getCommitteeApplicationService(
       return applicationPeriod
     },
 
-    async updatePeriod(handle, applicationPeriodId, data) {
+    async updatePeriod(handle, applicationPeriodId, data, organizerId) {
       const configuration = CommitteeApplicationPeriodUpdateSchema.parse(data)
 
       const applicationPeriod = await this.getPeriodById(handle, applicationPeriodId)
 
-      requireUnpublishedSchedule(applicationPeriod)
+      const isAppointmentChange =
+        configuration.otherOrganizerId !== undefined &&
+        Object.keys(configuration.applicationPeriod).length === 0 &&
+        configuration.groups === undefined
+
+      if (!isAppointmentChange) {
+        requireUnpublishedSchedule(applicationPeriod)
+      }
 
       const updatedConfiguration = CommitteeApplicationPeriodConfigurationSchema.parse({
         ...applicationPeriod,
@@ -576,6 +613,16 @@ export function getCommitteeApplicationService(
       })
 
       validatePeriodConfiguration(updatedConfiguration)
+
+      let organizerIds = applicationPeriod.organizerIds
+
+      if (configuration.otherOrganizerId !== undefined) {
+        if (organizerId === undefined) {
+          throw new InvalidArgumentError("An organizer ID is required to replace the other organizer")
+        }
+
+        organizerIds = await getOrganizerIds(handle, organizerId, configuration.otherOrganizerId)
+      }
 
       const previousInterviewDays = getInterviewDays(applicationPeriod)
       const updatedInterviewDays = getInterviewDays(updatedConfiguration)
@@ -632,7 +679,11 @@ export function getCommitteeApplicationService(
         await setPeriodGroups(handle, applicationPeriodId, configuration.groups, existingGroups)
       }
 
-      return repository.updatePeriod(handle, applicationPeriodId, configuration.applicationPeriod)
+      return repository.updatePeriod(handle, applicationPeriodId, configuration.applicationPeriod, organizerIds)
+    },
+
+    async findPeriodOrganizerIds(handle, target) {
+      return repository.findPeriodOrganizerIds(handle, target)
     },
 
     async findManyGroupsByPeriodId(handle, applicationPeriodId) {
@@ -703,7 +754,11 @@ export function getCommitteeApplicationService(
     async findApplicantView(handle, userId, applicationPeriodId) {
       const application = await repository.findApplicantView(handle, userId, applicationPeriodId)
 
-      if (application === null) {
+      if (application === null || application.userId !== userId) {
+        return null
+      }
+
+      if (applicationPeriodId !== undefined && application.applicationPeriodId !== applicationPeriodId) {
         return null
       }
 
@@ -727,13 +782,15 @@ export function getCommitteeApplicationService(
         }
       })
 
-      return parseOrReport(CommitteeApplicationApplicantViewSchema, {
+      const applicantView = {
         ...application,
         applicationPeriodName: application.applicationPeriod.name,
         applicationsCloseAt: application.applicationPeriod.applicationsCloseAt,
         interviewsPublishedAt: application.applicationPeriod.interviewsPublishedAt,
         groups,
-      })
+      }
+
+      return parseOrReport(CommitteeApplicationApplicantViewSchema, applicantView, { isSensitive: true })
     },
 
     async getApplicationById(handle, applicationId) {
@@ -744,6 +801,10 @@ export function getCommitteeApplicationService(
       }
 
       return application
+    },
+
+    async isApplicationPublishedToGroup(handle, applicationId, applicationGroupId) {
+      return repository.isApplicationPublishedToGroup(handle, applicationId, applicationGroupId)
     },
 
     async getApplicantDetailsById(handle, applicationId) {
@@ -770,7 +831,7 @@ export function getCommitteeApplicationService(
         }
       })
 
-      return parseOrReport(CommitteeApplicationApplicantDetailsSchema, {
+      const applicantDetails = {
         applicationId: application.id,
         name: application.user.name ?? "Ukjent søker",
         email: application.user.email,
@@ -780,7 +841,9 @@ export function getCommitteeApplicationService(
         createdAt: application.createdAt,
         availability: application.availabilityBlocks,
         groupSelections,
-      })
+      }
+
+      return parseOrReport(CommitteeApplicationApplicantDetailsSchema, applicantDetails, { isSensitive: true })
     },
 
     async updateApplication(handle, userId, applicationId, data) {
@@ -798,16 +861,14 @@ export function getCommitteeApplicationService(
 
       validateApplication(update, applicationPeriod, applicationGroups, getCurrentUTC())
 
-      return repository.updateApplication(handle, applicationId, update)
+      return repository.updateApplication(handle, applicationId, application.applicationPeriodId, update)
     },
 
     async setInterviewAttendance(handle, applicationId, applicationGroupId, userId, isAttending) {
       const selection = await repository.findGroupSelection(handle, applicationId, applicationGroupId)
 
       if (selection === null) {
-        throw new NotFoundError(
-          `CommitteeApplicationGroupSelection(CommitteeApplicationID=${applicationId}, ApplicationGroupID=${applicationGroupId}) not found`
-        )
+        throw new NotFoundError("This application is unavailable to this committee")
       }
 
       if (isAttending) {
@@ -999,10 +1060,30 @@ export function getCommitteeApplicationService(
       await repository.replaceInterviews(handle, applicationPeriodId, [])
     },
 
-    async getInterviewSchedule(handle, applicationPeriodId) {
+    async findPublishedGroupMatchings(handle, applicationPeriodId, groupIds) {
+      const applicationGroupIds = await repository.findApplicationGroupIdsWithPublishedInterviews(
+        handle,
+        applicationPeriodId,
+        groupIds
+      )
+
+      if (applicationGroupIds.length === 0) {
+        return []
+      }
+
+      const schedule = await this.getInterviewSchedule(handle, applicationPeriodId, applicationGroupIds)
+
+      return parseOrReport(PublishedGroupMatchingSchema.array(), schedule.groups, { isSensitive: true })
+    },
+
+    async getInterviewSchedule(handle, applicationPeriodId, applicationGroupIds) {
       const applicationPeriod = await this.getPeriodById(handle, applicationPeriodId)
 
-      const applicationGroups = await repository.findManyGroupMatchingsByPeriodId(handle, applicationPeriodId)
+      const applicationGroups = await repository.findManyGroupMatchingsByPeriodId(
+        handle,
+        applicationPeriodId,
+        applicationGroupIds
+      )
 
       const groupMatchings = applicationGroups.map((applicationGroup) => {
         const matchedInterviews = []
@@ -1042,7 +1123,9 @@ export function getCommitteeApplicationService(
         }
       })
 
-      const groups = parseOrReport(CommitteeApplicationGroupMatchingSchema.array(), groupMatchings)
+      const groups = parseOrReport(CommitteeApplicationGroupMatchingSchema.array(), groupMatchings, {
+        isSensitive: true,
+      })
 
       return {
         applicationPeriodId,
