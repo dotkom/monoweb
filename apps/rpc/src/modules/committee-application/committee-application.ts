@@ -396,6 +396,7 @@ export const CommitteeApplicationApplicantViewSchema = CommitteeApplicationSchem
       id: z.string(),
       name: z.string(),
       imageUrl: z.string().nullable(),
+      pageUrl: z.string(),
       rank: z.int().positive().nullable(),
       interview: CommitteeApplicationInterviewIntervalSchema.safeExtend({
         id: z.string(),

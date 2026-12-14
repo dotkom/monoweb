@@ -10,7 +10,7 @@ import {
 } from "../../error"
 import type { UserRepository } from "../user/user-repository"
 import { parseOrReport } from "../../invariant"
-import { type GroupId, getGroupDisplayName } from "../group/group"
+import { type GroupId, createGroupPageUrl, getGroupDisplayName } from "../group/group"
 import type { UserId } from "../user/user"
 import { hasValidMazemapRoom } from "../mazemap/mazemap"
 import {
@@ -773,10 +773,13 @@ export function getCommitteeApplicationService(
           }
         }
 
+        const { group } = selection.applicationGroup
+
         return {
           id: selection.applicationGroup.id,
-          name: getGroupDisplayName(selection.applicationGroup.group),
-          imageUrl: selection.applicationGroup.group.imageUrl,
+          name: getGroupDisplayName(group),
+          imageUrl: group.imageUrl,
+          pageUrl: createGroupPageUrl(group),
           rank: selection.rank,
           interview,
         }
