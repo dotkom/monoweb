@@ -70,6 +70,7 @@ import { getUserMergingService } from "./user/user-merging-service"
 import { getUserRepository } from "./user/user-repository"
 import { getUserService } from "./user/user-service"
 import { getWorkspaceService } from "./workspace-sync/workspace-service"
+import { getKioskService } from "./kiosk/kiosk-service"
 
 export type ServiceLayer = Awaited<ReturnType<typeof createServiceLayer>>
 
@@ -344,6 +345,7 @@ export async function createServiceLayer(
       : null
 
   const authorizationService = getAuthorizationService()
+  const kioskService = getKioskService(configuration)
 
   return {
     eventEmitter,
@@ -375,6 +377,7 @@ export async function createServiceLayer(
     notificationService,
     recurringTaskService,
     workspaceService,
+    kioskService,
     sidequestService,
 
     rpcJwtService: clients.rpcJwtService,
