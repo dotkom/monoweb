@@ -1,7 +1,7 @@
+import { buildPublishedApplicationLists } from "../../modules/committee-application/committee-application-service"
 import type { DBHandle, Prisma } from "@dotkomonline/db"
 import type {
   ApplicationFixture,
-  AttendeeFixture,
   AvailabilityFixture,
   GroupSelectionFixture,
   InterviewFixture,
@@ -30,7 +30,6 @@ export async function writeApplicationFixtures(
     groups: GroupFixture[]
     interviews: InterviewFixture[]
     interviewBlocks: Prisma.CommitteeApplicationInterviewBlockCreateManyInput[]
-    interviewAttendees?: AttendeeFixture[]
   }
 ) {
   const period = fixtures.applicationPeriod
@@ -45,17 +44,13 @@ export async function writeApplicationFixtures(
   const availabilityByApplication = Map.groupBy(fixtures.availabilityBlocks, (block) => block.applicationId)
 
   for (const application of fixtures.applications) {
-    const submission = {
-      userId: application.userId,
-      aboutMe: application.aboutMe,
+    await repository.create(handle, {
+      ...application,
+      applicationPeriodId: period.id,
       studyYear: application.studyYear ?? null,
-      submittedAt: application.createdAt,
-      editedAt: application.updatedAt,
       groupSelections: selectionsByApplication.get(application.id) ?? [],
       availabilityBlocks: availabilityByApplication.get(application.id) ?? [],
-    }
-
-    await repository.createApplication(handle, period.id, submission, application.id)
+    })
   }
 
   await handle.committeeApplicationInterviewBlock.createMany({
@@ -66,11 +61,10 @@ export async function writeApplicationFixtures(
     await repository.createInterview(handle, interview)
   }
 
-  for (const attendee of fixtures.interviewAttendees ?? []) {
-    await repository.addInterviewAttendee(handle, attendee.groupSelectionId, attendee.userId)
-  }
-
   if (period.interviewsPublishedAt !== null) {
+    const lists = buildPublishedApplicationLists(fixtures.groups, fixtures.groupSelections)
+
+    await repository.updatePublishedApplicationLists(handle, period.id, lists)
     await repository.setInterviewsPublishedAt(handle, period.id, period.interviewsPublishedAt)
   }
 }

@@ -14,7 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace"
 
 /**
  * Model CommitteeApplicationInterview
- * The assignment contains the committee, room block and times for this interview.
+ * 
  */
 export type CommitteeApplicationInterviewModel = runtime.Types.Result.DefaultSelection<Prisma.$CommitteeApplicationInterviewPayload>
 

@@ -228,7 +228,6 @@ export type CommitteeApplicationGroupOrderByWithRelationInput = {
 export type CommitteeApplicationGroupWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   applicationPeriodId_groupId?: Prisma.CommitteeApplicationGroupApplicationPeriodIdGroupIdCompoundUniqueInput
-  id_applicationPeriodId?: Prisma.CommitteeApplicationGroupIdApplicationPeriodIdCompoundUniqueInput
   AND?: Prisma.CommitteeApplicationGroupWhereInput | Prisma.CommitteeApplicationGroupWhereInput[]
   OR?: Prisma.CommitteeApplicationGroupWhereInput[]
   NOT?: Prisma.CommitteeApplicationGroupWhereInput | Prisma.CommitteeApplicationGroupWhereInput[]
@@ -242,7 +241,7 @@ export type CommitteeApplicationGroupWhereUniqueInput = Prisma.AtLeast<{
   group?: Prisma.XOR<Prisma.GroupScalarRelationFilter, Prisma.GroupWhereInput>
   applicationPeriod?: Prisma.XOR<Prisma.CommitteeApplicationPeriodScalarRelationFilter, Prisma.CommitteeApplicationPeriodWhereInput>
   interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockListRelationFilter
-}, "id" | "applicationPeriodId_groupId" | "id_applicationPeriodId">
+}, "id" | "applicationPeriodId_groupId">
 
 export type CommitteeApplicationGroupOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -364,11 +363,6 @@ export type CommitteeApplicationGroupOrderByRelationAggregateInput = {
 export type CommitteeApplicationGroupApplicationPeriodIdGroupIdCompoundUniqueInput = {
   applicationPeriodId: string
   groupId: string
-}
-
-export type CommitteeApplicationGroupIdApplicationPeriodIdCompoundUniqueInput = {
-  id: string
-  applicationPeriodId: string
 }
 
 export type CommitteeApplicationGroupCountOrderByAggregateInput = {

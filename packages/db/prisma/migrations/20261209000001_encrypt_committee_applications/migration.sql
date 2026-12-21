@@ -8,9 +8,6 @@ ALTER TABLE "committee_application_group_selection" DROP CONSTRAINT "committee_a
 ALTER TABLE "committee_application_group_selection" DROP CONSTRAINT "committee_application_group_selection_application_group_id_fkey";
 
 -- DropForeignKey
-ALTER TABLE "committee_application_interview_attendee" DROP CONSTRAINT "committee_application_interview_attendee_user_id_fkey";
-
--- DropForeignKey
 ALTER TABLE "committee_application_availability" DROP CONSTRAINT "committee_application_availability_application_id_fkey";
 
 -- DropForeignKey
@@ -44,7 +41,10 @@ DROP INDEX "committee_application_group_selection_application_id_applic_key";
 DROP INDEX "committee_application_group_selection_id_application_group__key";
 
 -- DropIndex
-DROP INDEX "committee_application_interview_attendee_user_id_idx";
+DROP INDEX "committee_application_group_id_application_period_id_key";
+
+-- DropIndex
+DROP INDEX "committee_application_interview_block_id_application_group__key";
 
 -- DropIndex
 DROP INDEX "committee_application_interview_application_group_id_idx";
@@ -63,13 +63,10 @@ ALTER TABLE "committee_application_group" ADD COLUMN     "published_applications
 
 -- AlterTable
 ALTER TABLE "committee_application" DROP COLUMN "about_me",
-DROP COLUMN "created_at",
 DROP COLUMN "study_year",
-DROP COLUMN "updated_at",
 DROP COLUMN "user_id",
 ADD COLUMN     "owner_lookup" TEXT NOT NULL,
-ADD COLUMN     "submission" TEXT NOT NULL,
-ADD COLUMN     "submission_hour" TIMESTAMPTZ(3) NOT NULL;
+ADD COLUMN     "submission" TEXT NOT NULL;
 
 -- AlterTable
 ALTER TABLE "committee_application_group_selection" DROP COLUMN "application_group_id",
@@ -77,13 +74,6 @@ DROP COLUMN "application_period_id",
 DROP COLUMN "created_at",
 DROP COLUMN "rank",
 DROP COLUMN "updated_at";
-
--- AlterTable
-ALTER TABLE "committee_application_interview_attendee" DROP CONSTRAINT "committee_application_interview_attendee_pkey",
-DROP COLUMN "user_id",
-ADD COLUMN     "attendee" TEXT NOT NULL,
-ADD COLUMN     "id" TEXT NOT NULL,
-ADD CONSTRAINT "committee_application_interview_attendee_pkey" PRIMARY KEY ("id");
 
 -- AlterTable
 ALTER TABLE "committee_application_interview" DROP COLUMN "application_group_id",
@@ -95,6 +85,9 @@ ADD COLUMN     "slot_lookup" TEXT NOT NULL;
 
 -- DropTable
 DROP TABLE "committee_application_availability";
+
+-- DropTable
+DROP TABLE "committee_application_interview_attendee";
 
 -- CreateIndex
 CREATE UNIQUE INDEX "committee_application_application_period_id_owner_lookup_key" ON "committee_application"("application_period_id", "owner_lookup");

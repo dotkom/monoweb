@@ -1,4 +1,4 @@
-import type { CommitteeApplicationRepository } from "../committee-application/committee-application-repository"
+import type { CommitteeApplicationService } from "../committee-application/committee-application-service"
 import type { PaymentRepository } from "../payment/payment-repository"
 import type { AttendanceRepository } from "../event/attendance-repository"
 import type { DBHandle } from "@dotkomonline/db"
@@ -114,7 +114,7 @@ export function getUserMergingService(
   paymentRepository: PaymentRepository,
   attendanceRepository: AttendanceRepository,
   attendanceService: AttendanceService,
-  committeeApplications: Pick<CommitteeApplicationRepository, "reassignUser">,
+  committeeApplications: Pick<CommitteeApplicationService, "reassignUser">,
   managementClient: ManagementClient,
   webManagementClient: ManagementClient
 ): UserMergingService {

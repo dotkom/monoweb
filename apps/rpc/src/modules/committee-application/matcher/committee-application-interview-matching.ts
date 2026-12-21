@@ -61,11 +61,13 @@ export const CommitteeApplicationInterviewMatchingInputSchema = z.object({
     id: true,
     interviewDuration: true,
   }).array(),
-  groupSelections: CommitteeApplicationGroupSelectionSchema.pick({
-    id: true,
-    applicationId: true,
-    applicationGroupId: true,
-  }).array(),
+  groupSelections: CommitteeApplicationGroupSelectionSchema.omit({
+    rank: true,
+  })
+    .extend({
+      applicationId: z.string(),
+    })
+    .array(),
   availabilityBlocks: CommitteeApplicationInterviewIntervalSchema.safeExtend({
     applicationId: z.string(),
   }).array(),

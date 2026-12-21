@@ -14,7 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace"
 
 /**
  * Model CommitteeApplicationInterviewBlock
- * A time interval reserved by a participating group for conducting interviews at a location.
+ * 
  */
 export type CommitteeApplicationInterviewBlockModel = runtime.Types.Result.DefaultSelection<Prisma.$CommitteeApplicationInterviewBlockPayload>
 
@@ -223,7 +223,6 @@ export type CommitteeApplicationInterviewBlockOrderByWithRelationInput = {
 
 export type CommitteeApplicationInterviewBlockWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  id_applicationGroupId?: Prisma.CommitteeApplicationInterviewBlockIdApplicationGroupIdCompoundUniqueInput
   AND?: Prisma.CommitteeApplicationInterviewBlockWhereInput | Prisma.CommitteeApplicationInterviewBlockWhereInput[]
   OR?: Prisma.CommitteeApplicationInterviewBlockWhereInput[]
   NOT?: Prisma.CommitteeApplicationInterviewBlockWhereInput | Prisma.CommitteeApplicationInterviewBlockWhereInput[]
@@ -235,7 +234,7 @@ export type CommitteeApplicationInterviewBlockWhereUniqueInput = Prisma.AtLeast<
   locationUrl?: Prisma.StringNullableFilter<"CommitteeApplicationInterviewBlock"> | string | null
   applicationGroupId?: Prisma.StringFilter<"CommitteeApplicationInterviewBlock"> | string
   applicationGroup?: Prisma.XOR<Prisma.CommitteeApplicationGroupScalarRelationFilter, Prisma.CommitteeApplicationGroupWhereInput>
-}, "id" | "id_applicationGroupId">
+}, "id">
 
 export type CommitteeApplicationInterviewBlockOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -349,11 +348,6 @@ export type CommitteeApplicationInterviewBlockListRelationFilter = {
 
 export type CommitteeApplicationInterviewBlockOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
-}
-
-export type CommitteeApplicationInterviewBlockIdApplicationGroupIdCompoundUniqueInput = {
-  id: string
-  applicationGroupId: string
 }
 
 export type CommitteeApplicationInterviewBlockCountOrderByAggregateInput = {

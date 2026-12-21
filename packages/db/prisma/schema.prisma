@@ -1428,16 +1428,15 @@ model CommitteeApplicationGroup {
   encryptedPublishedApplicationIds String?                              @map("encrypted_published_application_ids")
 
   @@unique([applicationPeriodId, groupId])
-  @@unique([id, applicationPeriodId])
   @@index([groupId])
   @@map("committee_application_group")
 }
 
-/// One applicant's submission, shared across the committees they chose.
 model CommitteeApplication {
   id                   String                               @id @default(uuid())
-  /// We round the submission time down to the UTC hour and keep the exact time encrypted.
-  submittedAtHour      DateTime                             @map("submitted_at_hour") @db.Timestamptz(3)
+  /// We should probably encrypt these too for better security. Someone who knows when you applied could find your row.
+  createdAt            DateTime                             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime                             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   /// The period key opens the applicant's answers, choices, availability and OnlineWeb user ID.
   encryptedSubmission  String                               @map("encrypted_submission")
   applicantLookupToken String                               @map("applicant_lookup_token")
@@ -1449,31 +1448,16 @@ model CommitteeApplication {
   @@map("committee_application")
 }
 
-/// The selection ID lets interviews and signups follow an application through a schedule change.
 model CommitteeApplicationGroupSelection {
-  id                 String                                  @id
-  applicationId      String                                  @map("application_id")
-  application        CommitteeApplication                    @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  interview          CommitteeApplicationInterview?
-  interviewAttendees CommitteeApplicationInterviewAttendee[]
+  id            String                         @id
+  applicationId String                         @map("application_id")
+  application   CommitteeApplication           @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  interview     CommitteeApplicationInterview?
 
   @@index([applicationId])
   @@map("committee_application_group_selection")
 }
 
-/// A signup stays with the applicant's selection when the matcher replaces the interview.
-model CommitteeApplicationInterviewAttendee {
-  id                      String                             @id
-  createdAt               DateTime                           @default(now()) @map("created_at") @db.Timestamptz(3)
-  encryptedAttendeeUserId String                             @map("encrypted_attendee_user_id")
-  groupSelectionId        String                             @map("group_selection_id")
-  groupSelection          CommitteeApplicationGroupSelection @relation(fields: [groupSelectionId], references: [id], onDelete: Cascade)
-
-  @@index([groupSelectionId])
-  @@map("committee_application_interview_attendee")
-}
-
-/// A time interval reserved by a participating group for conducting interviews at a location.
 model CommitteeApplicationInterviewBlock {
   id           String   @id @default(uuid())
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -1486,12 +1470,10 @@ model CommitteeApplicationInterviewBlock {
   applicationGroupId String                    @map("application_group_id")
   applicationGroup   CommitteeApplicationGroup @relation(fields: [applicationGroupId], references: [id], onDelete: Cascade)
 
-  @@unique([id, applicationGroupId])
   @@index([applicationGroupId])
   @@map("committee_application_interview_block")
 }
 
-/// The assignment contains the committee, room block and times for this interview.
 model CommitteeApplicationInterview {
   id                       String                             @id @default(uuid())
   createdAt                DateTime                           @default(now()) @map("created_at") @db.Timestamptz(3)

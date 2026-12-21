@@ -42,7 +42,6 @@ export type GroupSelectionFixture = {
 }
 
 export type AvailabilityFixture = {
-  id: string
   applicationId: string
   startsAt: Date
   endsAt: Date
@@ -55,11 +54,6 @@ export type InterviewFixture = {
   interviewBlockId: string
   startsAt: Date
   endsAt: Date
-}
-
-export type AttendeeFixture = {
-  groupSelectionId: string
-  userId: string
 }
 
 function selectGroups(groups: ApplicationGroupFixture[], count: number, popularity: Map<string, number>) {
@@ -287,7 +281,6 @@ export function getCommitteeApplicationFixtures(
       const endHour = faker.number.int({ min: Math.max(startHour + 2, latestHour), max: 17 })
 
       availabilityBlocks.push({
-        id: faker.string.uuid(),
         applicationId: application.id,
         startsAt: new Date(atHour(interviewDay, startHour)),
         endsAt: new Date(atHour(interviewDay, endHour)),

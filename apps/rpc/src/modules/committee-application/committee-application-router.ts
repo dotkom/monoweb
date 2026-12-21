@@ -43,13 +43,14 @@ import {
   CommitteeApplicationInterviewScheduleSchema,
   CommitteeApplicationInterviewSchema,
   CommitteeApplicationInterviewPlacementSchema,
+  InterviewSlotInputSchema,
   CommitteeApplicationGroupSelectionSchema,
 } from "./committee-application"
 
 const applicationPeriodInputSchema = z.object({ applicationPeriodId: CommitteeApplicationPeriodSchema.shape.id })
 const applicationGroupInputSchema = z.object({ applicationGroupId: CommitteeApplicationGroupSchema.shape.id })
 const applicantInputSchema = z.object({ applicationId: CommitteeApplicationSchema.shape.id })
-const groupSelectionInputSchema = applicantInputSchema.extend(applicationGroupInputSchema.shape)
+const organizerApplicationSchema = CommitteeApplicationSchema.omit({ availabilityBlocks: true })
 const interviewInputSchema = z.object({ interviewId: CommitteeApplicationInterviewSchema.shape.id })
 
 const createPeriodProcedure = procedure
@@ -172,7 +173,7 @@ const submitApplicationProcedure = procedure
 
 const getApplicationByIdProcedure = procedure
   .input(applicantInputSchema)
-  .output(CommitteeApplicationSchema)
+  .output(organizerApplicationSchema)
   .use(withAuthentication())
   .use(withDatabaseTransaction("RepeatableRead"))
   .query(async ({ ctx: context, input }) => {
@@ -183,7 +184,7 @@ const getApplicationByIdProcedure = procedure
 
 const findManyApplicationsByPeriodIdProcedure = procedure
   .input(applicationPeriodInputSchema.extend({ page: PaginateInputSchema }))
-  .output(CommitteeApplicationSchema.array())
+  .output(organizerApplicationSchema.array())
   .use(withAuthentication())
   .use(withDatabaseTransaction("RepeatableRead"))
   .query(async ({ ctx: context, input }) => {
@@ -274,48 +275,6 @@ const updateApplicationProcedure = procedure
     )
   })
 
-const setInterviewAttendanceProcedure = procedure
-  .input(groupSelectionInputSchema.extend({ isAttending: z.boolean() }))
-  .use(withAuthentication())
-  .use(withDatabaseTransaction("Serializable"))
-  .mutation(async ({ ctx: context, input }) => {
-    const group = await context.committeeApplicationService.getApplicationGroupById(
-      context.handle,
-      input.applicationGroupId
-    )
-    const organizerIds = await context.committeeApplicationService.findPeriodOrganizerIds(context.handle, {
-      applicationPeriodId: group.applicationPeriodId,
-    })
-    const isOrganizer = canManageCommitteeApplicationPeriod(context.principal.subject, organizerIds)
-
-    if (!isOrganizer) {
-      const groupIds = await context.groupService.findActiveGroupIdsByUserId(context.handle, context.principal.subject)
-      const isMember = groupIds.includes(group.groupId)
-
-      if (!isMember) {
-        throw new ForbiddenError("You must belong to this committee to join an interview")
-      }
-
-      const isPublished = await context.committeeApplicationService.isApplicationPublishedToGroup(
-        context.handle,
-        input.applicationId,
-        group.id
-      )
-
-      if (!isPublished) {
-        throw new ForbiddenError("This application is unavailable to this committee")
-      }
-    }
-
-    await context.committeeApplicationService.setInterviewAttendance(
-      context.handle,
-      input.applicationId,
-      input.applicationGroupId,
-      context.principal.subject,
-      input.isAttending
-    )
-  })
-
 const findManyInterviewBlocksProcedure = procedure
   .input(applicationGroupInputSchema)
   .output(CommitteeApplicationInterviewBlockSchema.array())
@@ -401,19 +360,48 @@ const getInterviewByIdProcedure = procedure
     return context.committeeApplicationService.getInterviewById(context.handle, input.interviewId)
   })
 
-const rescheduleInterviewProcedure = procedure
-  .input(interviewInputSchema.extend({ interview: CommitteeApplicationInterviewPlacementSchema }))
+const assignInterviewProcedure = procedure
+  .input(
+    z.object({
+      groupSelectionId: CommitteeApplicationGroupSelectionSchema.shape.id,
+      interview: InterviewSlotInputSchema,
+    })
+  )
   .output(CommitteeApplicationInterviewSchema)
   .use(withAuthentication())
   .use(withDatabaseTransaction("Serializable"))
   .use(withAuditLogEntry())
   .mutation(async ({ ctx: context, input }) => {
-    await requirePeriodOrganizer(context, context.handle, input)
+    const userId = context.principal.subject
+    const groupIds = await context.groupService.findActiveGroupIdsByUserId(context.handle, userId)
+
+    const interview = await context.committeeApplicationService.assignInterview(
+      context.handle,
+      input.groupSelectionId,
+      input.interview,
+      { userId, groupIds }
+    )
+
+    context.setAuditTransactionName(`Assign committee interview(ID=${interview.id})`)
+
+    return interview
+  })
+
+const rescheduleInterviewProcedure = procedure
+  .input(interviewInputSchema.extend({ interview: InterviewSlotInputSchema }))
+  .output(CommitteeApplicationInterviewSchema)
+  .use(withAuthentication())
+  .use(withDatabaseTransaction("Serializable"))
+  .use(withAuditLogEntry())
+  .mutation(async ({ ctx: context, input }) => {
+    const userId = context.principal.subject
+    const groupIds = await context.groupService.findActiveGroupIdsByUserId(context.handle, userId)
 
     const interview = await context.committeeApplicationService.rescheduleInterview(
       context.handle,
       input.interviewId,
-      input.interview
+      input.interview,
+      { userId, groupIds }
     )
 
     context.setAuditTransactionName(`Reschedule committee interview(ID=${interview.id})`)
@@ -583,7 +571,6 @@ export const committeeApplicationRouter = t.router({
   findMyApplication: findMyApplicationProcedure,
   getApplicantDetails: getApplicantDetailsProcedure,
   updateApplication: updateApplicationProcedure,
-  setInterviewAttendance: setInterviewAttendanceProcedure,
 
   findManyInterviewBlocks: findManyInterviewBlocksProcedure,
   setInterviewBlocks: setInterviewBlocksProcedure,
@@ -591,6 +578,7 @@ export const committeeApplicationRouter = t.router({
   scheduleInterview: scheduleInterviewProcedure,
   cancelInterview: cancelInterviewProcedure,
   getInterviewById: getInterviewByIdProcedure,
+  assignInterview: assignInterviewProcedure,
   rescheduleInterview: rescheduleInterviewProcedure,
 
   generateInterviews: generateInterviewsProcedure,

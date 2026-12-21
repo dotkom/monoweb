@@ -1,28 +1,31 @@
-import { randomUUID } from "node:crypto"
-import { tz } from "@date-fns/tz"
 import type {
   CommitteeApplication as StoredApplication,
+  CommitteeApplicationPeriod as StoredPeriod,
+  DBHandle,
   CommitteeApplicationInterview as StoredInterview,
-  CommitteeApplicationInterviewAttendee,
 } from "@dotkomonline/db"
-import { compareAsc, startOfHour } from "date-fns"
 import { z } from "zod"
 import { parseOrReport } from "../../invariant"
-import type { EncryptionService } from "../encryption/encryption-service"
+import {
+  getEncryptionService,
+  type EncryptionKeyProvider,
+  type EncryptionService,
+} from "../encryption/encryption-service"
 import {
   CommitteeApplicationSchema,
-  CommitteeApplicationGroupSelectionSchema,
   CommitteeApplicationInterviewSchema,
-  type CommitteeApplicationInterviewAssignment,
-  type CommitteeApplicationUpdate,
+  type InterviewSlot,
+  type CommitteeApplication,
 } from "./committee-application"
 
-const UTC = { in: tz("UTC") }
+export const PERIOD_KEY_SELECT = {
+  id: true,
+  encryptedKey: true,
+} as const
 
-const StoredApplicationSchema = z.object({
+const PeriodKeySchema = z.object({
   id: z.string(),
-  applicationPeriodId: z.string(),
-  encryptedSubmission: z.string(),
+  encryptedKey: z.string(),
 })
 
 const StoredInterviewSchema = z.object({
@@ -33,137 +36,121 @@ const StoredInterviewSchema = z.object({
   encryptedAssignment: z.string(),
 })
 
-const StoredAttendeeSchema = z.object({
-  id: z.string(),
-  groupSelectionId: z.string(),
-  encryptedAttendeeUserId: z.string(),
-})
-
 const StoredIntervalSchema = z.object({
   startsAt: z.coerce.date(),
   endsAt: z.coerce.date(),
 })
 
-const SubmissionSchema = z.object({
-  userId: z.string(),
-  aboutMe: z.string(),
-  studyYear: z.int().nullable(),
-  submittedAt: z.coerce.date(),
-  editedAt: z.coerce.date(),
-  groupSelections: CommitteeApplicationGroupSelectionSchema.pick({
-    id: true,
-    applicationGroupId: true,
-    rank: true,
-  }).array(),
-  availabilityBlocks: StoredIntervalSchema.extend({
-    id: z.string(),
-  }).array(),
+const SubmissionSchema = CommitteeApplicationSchema.pick({
+  userId: true,
+  aboutMe: true,
+  studyYear: true,
+  groupSelections: true,
+}).extend({
+  availabilityBlocks: StoredIntervalSchema.array(),
 })
 
 const AssignmentSchema = StoredIntervalSchema.extend({
+  roomOverride: CommitteeApplicationInterviewSchema.shape.roomOverride,
+  moveHistory: CommitteeApplicationInterviewSchema.shape.moveHistory,
   applicationGroupId: z.string(),
-  interviewBlockId: z.string(),
+  interviewBlockId: CommitteeApplicationInterviewSchema.shape.interviewBlockId,
 })
 
-export type Submission = z.output<typeof SubmissionSchema>
+export type CommitteeApplicationEncryption = ReturnType<typeof getCommitteeApplicationEncryption>
 
-export function prepareSubmission(userId: string, data: CommitteeApplicationUpdate, submittedAt?: Date): Submission {
-  const editedAt = new Date()
-  const groupSelections = data.groupSelections.map((selection) => ({ ...selection, id: randomUUID() }))
-  const availabilityBlocks = data.interviewAvailability.map((interval) => ({ ...interval, id: randomUUID() }))
+export function getCommitteeApplicationEncryption(keyProvider: EncryptionKeyProvider) {
+  function forPeriod(storedPeriod: Pick<StoredPeriod, "id" | "encryptedKey">) {
+    const period = parseOrReport(PeriodKeySchema, storedPeriod, { isSensitive: true })
 
+    return getEncryptionService({
+      keyProvider,
+      keyContext: period.id,
+      encryptedKey: period.encryptedKey,
+      namespace: "committee-application",
+    })
+  }
+
+  async function forPeriodId(handle: DBHandle, periodId: string) {
+    const period = await handle.committeeApplicationPeriod.findUniqueOrThrow({
+      where: {
+        id: periodId,
+      },
+      select: PERIOD_KEY_SELECT,
+    })
+
+    return forPeriod(period)
+  }
+
+  async function forGroupSelectionId(handle: DBHandle, groupSelectionId: string) {
+    const selection = await handle.committeeApplicationGroupSelection.findUniqueOrThrow({
+      where: {
+        id: groupSelectionId,
+      },
+      select: {
+        application: {
+          select: {
+            applicationPeriod: {
+              select: PERIOD_KEY_SELECT,
+            },
+          },
+        },
+      },
+    })
+
+    return forPeriod(selection.application.applicationPeriod)
+  }
+
+  return { forPeriod, forPeriodId, forGroupSelectionId }
+}
+
+export async function encryptApplication(encryptionService: EncryptionService, application: CommitteeApplication) {
   return {
-    userId,
-    aboutMe: data.aboutMe,
-    studyYear: data.studyYear,
-    submittedAt: submittedAt ?? editedAt,
-    editedAt,
-    groupSelections,
-    availabilityBlocks,
+    applicantLookupToken: encryptionService.createLookupToken("owner", application.userId),
+    encryptedSubmission: await encryptionService.encrypt(SubmissionSchema, application),
   }
 }
 
-export async function encryptSubmission(encryptionService: EncryptionService, submission: Submission) {
-  const submittedAtHour = startOfHour(submission.submittedAt, UTC)
-
-  return {
-    submittedAtHour,
-    applicantLookupToken: encryptionService.createLookupToken("owner", submission.userId),
-    encryptedSubmission: await encryptionService.encrypt(SubmissionSchema, submission),
-  }
-}
-
-export function decryptSubmission(encryptionService: EncryptionService, storedApplication: StoredApplication) {
-  const row = parseOrReport(StoredApplicationSchema, storedApplication, { isSensitive: true })
-
-  return encryptionService.decrypt(SubmissionSchema, row.encryptedSubmission)
-}
-
-export async function readApplication(encryptionService: EncryptionService, row: StoredApplication) {
-  const submission = await decryptSubmission(encryptionService, row)
-
-  return toApplication(row, submission)
-}
-
-export function toApplication(row: Pick<StoredApplication, "id" | "applicationPeriodId">, submission: Submission) {
-  const timestamps = {
-    createdAt: submission.editedAt,
-    updatedAt: submission.editedAt,
-  }
-  const groupSelections = submission.groupSelections.map((selection) => ({
-    ...selection,
-    ...timestamps,
-    applicationId: row.id,
-    applicationPeriodId: row.applicationPeriodId,
-  }))
-
-  groupSelections.sort((first, second) => {
-    if (first.rank === second.rank) {
-      return first.id.localeCompare(second.id)
-    }
-
-    const firstRank = first.rank ?? Infinity
-    const secondRank = second.rank ?? Infinity
-
-    return firstRank - secondRank
-  })
-
-  const availabilityBlocks = submission.availabilityBlocks.map((block) => ({
-    ...block,
-    ...timestamps,
-    applicationId: row.id,
-  }))
-
-  availabilityBlocks.sort((first, second) => compareAsc(first.startsAt, second.startsAt))
-
+export async function decryptApplication(
+  encryptionService: EncryptionService,
+  row: StoredApplication
+): Promise<CommitteeApplication> {
+  const submission = await encryptionService.decrypt(SubmissionSchema, row.encryptedSubmission)
   const application = {
+    ...submission,
     id: row.id,
-    createdAt: submission.submittedAt,
-    updatedAt: submission.editedAt,
     applicationPeriodId: row.applicationPeriodId,
-    userId: submission.userId,
-    aboutMe: submission.aboutMe,
-    studyYear: submission.studyYear,
-    groupSelections,
-    availabilityBlocks,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
   }
 
   return parseOrReport(CommitteeApplicationSchema, application, { isSensitive: true })
 }
 
-export async function encryptInterview(
-  encryptionService: EncryptionService,
-  id: string,
-  interview: CommitteeApplicationInterviewAssignment
-) {
+export async function encryptInterview(encryptionService: EncryptionService, id: string, interview: InterviewSlot) {
   const { groupSelectionId, interviewBlockId } = interview
   const slotStartsAt = new Date(interview.startsAt).toISOString()
+
+  let interviewSlotLookupToken: string
+
+  if (interview.roomOverride !== undefined) {
+    interviewSlotLookupToken = encryptionService.createLookupToken(
+      "room",
+      interview.applicationGroupId,
+      interview.roomOverride.toLowerCase(),
+      slotStartsAt
+    )
+  } else if (interviewBlockId !== null) {
+    interviewSlotLookupToken = encryptionService.createLookupToken("slot", interviewBlockId, slotStartsAt)
+  } else {
+    throw new Error("An interview without a block needs a room")
+  }
 
   return {
     id,
     groupSelectionId,
     encryptedAssignment: await encryptionService.encrypt(AssignmentSchema, interview),
-    interviewSlotLookupToken: encryptionService.createLookupToken("slot", interviewBlockId, slotStartsAt),
+    interviewSlotLookupToken,
   }
 }
 
@@ -179,23 +166,4 @@ export async function decryptInterview(encryptionService: EncryptionService, sto
   }
 
   return parseOrReport(CommitteeApplicationInterviewSchema, interview, { isSensitive: true })
-}
-
-export async function encryptAttendee(encryptionService: EncryptionService, groupSelectionId: string, userId: string) {
-  const id = encryptionService.createLookupToken("attendee", groupSelectionId, userId)
-
-  return {
-    id,
-    groupSelectionId,
-    encryptedAttendeeUserId: await encryptionService.encrypt(z.string(), userId),
-  }
-}
-
-export function decryptAttendee(
-  encryptionService: EncryptionService,
-  storedAttendee: CommitteeApplicationInterviewAttendee
-) {
-  const row = parseOrReport(StoredAttendeeSchema, storedAttendee, { isSensitive: true })
-
-  return encryptionService.decrypt(z.string(), row.encryptedAttendeeUserId)
 }

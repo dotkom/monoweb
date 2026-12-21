@@ -324,7 +324,7 @@ export async function createServiceLayer(
     paymentRepository,
     attendanceRepository,
     attendanceService,
-    committeeApplicationRepository,
+    committeeApplicationService,
     clients.auth0Client,
     clients.webAuth0Client
   )

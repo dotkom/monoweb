@@ -284,26 +284,21 @@ export type CommitteeApplicationPeriod = Prisma.CommitteeApplicationPeriodModel
 export type CommitteeApplicationGroup = Prisma.CommitteeApplicationGroupModel
 /**
  * Model CommitteeApplication
- * One applicant's submission, shared across the committees they chose.
+ * 
  */
 export type CommitteeApplication = Prisma.CommitteeApplicationModel
 /**
  * Model CommitteeApplicationGroupSelection
- * The selection ID lets interviews and signups follow an application through a schedule change.
+ * 
  */
 export type CommitteeApplicationGroupSelection = Prisma.CommitteeApplicationGroupSelectionModel
 /**
- * Model CommitteeApplicationInterviewAttendee
- * A signup stays with the applicant's selection when the matcher replaces the interview.
- */
-export type CommitteeApplicationInterviewAttendee = Prisma.CommitteeApplicationInterviewAttendeeModel
-/**
  * Model CommitteeApplicationInterviewBlock
- * A time interval reserved by a participating group for conducting interviews at a location.
+ * 
  */
 export type CommitteeApplicationInterviewBlock = Prisma.CommitteeApplicationInterviewBlockModel
 /**
  * Model CommitteeApplicationInterview
- * The assignment contains the committee, room block and times for this interview.
+ * 
  */
 export type CommitteeApplicationInterview = Prisma.CommitteeApplicationInterviewModel

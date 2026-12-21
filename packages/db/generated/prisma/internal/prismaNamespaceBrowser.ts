@@ -106,7 +106,6 @@ export const ModelName = {
   CommitteeApplicationGroup: 'CommitteeApplicationGroup',
   CommitteeApplication: 'CommitteeApplication',
   CommitteeApplicationGroupSelection: 'CommitteeApplicationGroupSelection',
-  CommitteeApplicationInterviewAttendee: 'CommitteeApplicationInterviewAttendee',
   CommitteeApplicationInterviewBlock: 'CommitteeApplicationInterviewBlock',
   CommitteeApplicationInterview: 'CommitteeApplicationInterview'
 } as const
@@ -881,7 +880,8 @@ export type CommitteeApplicationGroupScalarFieldEnum = (typeof CommitteeApplicat
 
 export const CommitteeApplicationScalarFieldEnum = {
   id: 'id',
-  submittedAtHour: 'submittedAtHour',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
   encryptedSubmission: 'encryptedSubmission',
   applicantLookupToken: 'applicantLookupToken',
   applicationPeriodId: 'applicationPeriodId'
@@ -896,16 +896,6 @@ export const CommitteeApplicationGroupSelectionScalarFieldEnum = {
 } as const
 
 export type CommitteeApplicationGroupSelectionScalarFieldEnum = (typeof CommitteeApplicationGroupSelectionScalarFieldEnum)[keyof typeof CommitteeApplicationGroupSelectionScalarFieldEnum]
-
-
-export const CommitteeApplicationInterviewAttendeeScalarFieldEnum = {
-  id: 'id',
-  createdAt: 'createdAt',
-  encryptedAttendeeUserId: 'encryptedAttendeeUserId',
-  groupSelectionId: 'groupSelectionId'
-} as const
-
-export type CommitteeApplicationInterviewAttendeeScalarFieldEnum = (typeof CommitteeApplicationInterviewAttendeeScalarFieldEnum)[keyof typeof CommitteeApplicationInterviewAttendeeScalarFieldEnum]
 
 
 export const CommitteeApplicationInterviewBlockScalarFieldEnum = {
