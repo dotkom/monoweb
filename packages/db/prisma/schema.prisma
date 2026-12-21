@@ -1425,7 +1425,7 @@ model CommitteeApplicationGroup {
   applicationPeriod   CommitteeApplicationPeriod @relation(fields: [applicationPeriodId], references: [id], onDelete: Cascade)
 
   interviewBlocks                  CommitteeApplicationInterviewBlock[]
-  encryptedPublishedApplicationIds String?                              @map("published_applications")
+  encryptedPublishedApplicationIds String?                              @map("encrypted_published_application_ids")
 
   @@unique([applicationPeriodId, groupId])
   @@unique([id, applicationPeriodId])
@@ -1437,15 +1437,15 @@ model CommitteeApplicationGroup {
 model CommitteeApplication {
   id                   String                               @id @default(uuid())
   /// We round the submission time down to the UTC hour and keep the exact time encrypted.
-  submittedAtHour      DateTime                             @map("submission_hour") @db.Timestamptz(3)
+  submittedAtHour      DateTime                             @map("submitted_at_hour") @db.Timestamptz(3)
   /// The period key opens the applicant's answers, choices, availability and OnlineWeb user ID.
-  encryptedSubmission  String                               @map("submission")
-  applicantLookupToken String                               @map("owner_lookup")
+  encryptedSubmission  String                               @map("encrypted_submission")
+  applicantLookupToken String                               @map("applicant_lookup_token")
   applicationPeriodId  String                               @map("application_period_id")
   applicationPeriod    CommitteeApplicationPeriod           @relation(fields: [applicationPeriodId], references: [id], onDelete: Cascade)
   groupSelections      CommitteeApplicationGroupSelection[]
 
-  @@unique([applicationPeriodId, applicantLookupToken])
+  @@unique([applicationPeriodId, applicantLookupToken], map: "committee_application_period_applicant_lookup_token_key")
   @@map("committee_application")
 }
 
@@ -1465,7 +1465,7 @@ model CommitteeApplicationGroupSelection {
 model CommitteeApplicationInterviewAttendee {
   id                      String                             @id
   createdAt               DateTime                           @default(now()) @map("created_at") @db.Timestamptz(3)
-  encryptedAttendeeUserId String                             @map("attendee")
+  encryptedAttendeeUserId String                             @map("encrypted_attendee_user_id")
   groupSelectionId        String                             @map("group_selection_id")
   groupSelection          CommitteeApplicationGroupSelection @relation(fields: [groupSelectionId], references: [id], onDelete: Cascade)
 
@@ -1496,8 +1496,8 @@ model CommitteeApplicationInterview {
   id                       String                             @id @default(uuid())
   createdAt                DateTime                           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                DateTime                           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  encryptedAssignment      String                             @map("assignment")
-  interviewSlotLookupToken String                             @unique @map("slot_lookup")
+  encryptedAssignment      String                             @map("encrypted_assignment")
+  interviewSlotLookupToken String                             @unique @map("interview_slot_lookup_token")
   groupSelectionId         String                             @unique @map("group_selection_id")
   groupSelection           CommitteeApplicationGroupSelection @relation(fields: [groupSelectionId], references: [id], onDelete: Cascade)
 
