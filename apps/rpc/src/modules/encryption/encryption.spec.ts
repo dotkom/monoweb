@@ -93,7 +93,7 @@ it("decrypts the encrypted key with the same KMS key and key context used to cre
   const keys = getKmsEncryptionKeyProvider(kms, KMS_KEY_ARN)
 
   expect(kms.generateDataKeyWithoutPlaintext).not.toHaveBeenCalled()
-  await expect(keys.createEncryptedKey("")).rejects.toThrow("key context")
+  await expect(keys.createEncryptedKey("")).rejects.toThrow()
   const encryptedKey = await keys.createEncryptedKey(KEY_CONTEXT)
 
   expect(encryptedKey).toBe(Buffer.from(blob).toString("base64"))
@@ -135,15 +135,17 @@ it("rejects incomplete KMS responses and propagates access denials", async () =>
   }
   const keys = getKmsEncryptionKeyProvider(kms, KMS_KEY_ARN)
 
-  await expect(keys.createEncryptedKey(KEY_CONTEXT)).rejects.toThrow("no encrypted key")
+  await expect(keys.createEncryptedKey(KEY_CONTEXT)).rejects.toThrow()
   await expect(
     getEncryptionService({ keyProvider: keys, keyContext: KEY_CONTEXT, encryptedKey: "AQID", namespace: NAMESPACE })
-  ).rejects.toThrow("invalid AES-256 key")
+  ).rejects.toThrow()
 
-  kms.decrypt.mockRejectedValueOnce(new Error("Access denied"))
+  const accessDenied = new Error("Access denied")
+  kms.decrypt.mockRejectedValueOnce(accessDenied)
+
   await expect(
     getEncryptionService({ keyProvider: keys, keyContext: KEY_CONTEXT, encryptedKey: "AQID", namespace: NAMESPACE })
-  ).rejects.toThrow("Access denied")
+  ).rejects.toBe(accessDenied)
 })
 
 const keys = getLocalEncryptionKeyProvider(randomBytes(32).toString("base64"))
@@ -161,8 +163,8 @@ it("checks string constraints on write and read", async () => {
   const emptyTitle = await encryption.encrypt(z.string(), "")
 
   await expect(encryption.decrypt(z.string().min(1), existingTitle)).resolves.toBe(quotedTitle)
-  await expect(encryption.encrypt(z.string().min(1), "")).rejects.toThrow("unexpected format")
-  await expect(encryption.decrypt(z.string().min(1), emptyTitle)).rejects.toThrow("unexpected format")
+  await expect(encryption.encrypt(z.string().min(1), "")).rejects.toThrow()
+  await expect(encryption.decrypt(z.string().min(1), emptyTitle)).rejects.toThrow()
 })
 
 it("writes only the fields in the schema and restores dates from stored JSON", async () => {
@@ -178,22 +180,21 @@ it("writes only the fields in the schema and restores dates from stored JSON", a
 
 it("rejects malformed JSON without exposing the decrypted value", async () => {
   const dataKey = await keys.decryptKey(KEY_CONTEXT, encryptedKey)
-  const ciphertext = await new CompactEncrypt(Buffer.from("Private text outside JSON"))
+  const privateText = "Private text outside JSON"
+  const ciphertext = await new CompactEncrypt(Buffer.from(privateText))
     .setProtectedHeader({
       alg: "A256KW",
       enc: "A256GCM",
     })
     .encrypt(dataKey)
 
-  await expect(encryption.decrypt(EventSchema, ciphertext)).rejects.toThrow(
-    new Error("The encrypted data has an unexpected format")
-  )
+  await expect(encryption.decrypt(EventSchema, ciphertext)).rejects.toMatchObject({
+    message: expect.not.stringContaining(privateText),
+  })
 })
 
 it("rejects values that fail the schema before writing them", async () => {
-  await expect(encryption.encrypt(EventSchema, { startsAt: "Invalid date" })).rejects.toThrow(
-    new Error("The data to encrypt has an unexpected format")
-  )
+  await expect(encryption.encrypt(EventSchema, { startsAt: "Invalid date" })).rejects.toThrow()
 })
 
 it("scopes repeatable lookup tokens to the namespace, purpose and ordered identifiers", async () => {

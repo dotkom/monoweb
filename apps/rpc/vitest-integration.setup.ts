@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto"
 import type { KMS } from "@aws-sdk/client-kms"
 import type { S3Client } from "@aws-sdk/client-s3"
-import type { SESClient } from "@aws-sdk/client-ses"
+import type { SESv2Client } from "@aws-sdk/client-sesv2"
 import type { SQSClient } from "@aws-sdk/client-sqs"
 import type { DBClient } from "@dotkomonline/db"
 import { getPrismaClientForTest } from "@dotkomonline/db/test-harness"
@@ -20,7 +20,7 @@ faker.seed(69)
 
 async function createServiceLayerForTesting() {
   s3Client = mockDeep<S3Client>()
-  sesClient = mockDeep<SESClient>()
+  sesClient = mockDeep<SESv2Client>()
   sqsClient = mockDeep<SQSClient>()
   auth0Client = mockDeep<ManagementClient>()
   stripe = mockDeep<Stripe>()
@@ -70,7 +70,7 @@ async function createServiceLayerForTesting() {
 export let configuration: DeepMockProxy<Configuration>
 export let stripe: DeepMockProxy<Stripe>
 export let s3Client: DeepMockProxy<S3Client>
-export let sesClient: DeepMockProxy<SESClient>
+export let sesClient: DeepMockProxy<SESv2Client>
 export let sqsClient: DeepMockProxy<SQSClient>
 export let auth0Client: DeepMockProxy<ManagementClient>
 export let dbClient: DBClient
