@@ -15,3 +15,7 @@ export function canSetCommitteeApplicationInterviewBlocks(principal: AffiliatedP
 export function canManageCommitteeApplicationPeriod(userId: string, organizerIds: readonly string[]): boolean {
   return organizerIds.includes(userId)
 }
+
+export function canViewDotdageneApplicationStatus(groupId: string): boolean {
+  return groupId === CommitteeGroupSlug.BEDKOM || groupId === CommitteeGroupSlug.FAGKOM
+}

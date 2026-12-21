@@ -2,7 +2,7 @@
 
 ## What we encrypt
 
-We encrypt the whole submission together, including the applicant's Onlineweb user ID, about-me text, study year,
+We encrypt the whole submission together, including the applicant's OnlineWeb user ID, about-me text, study year,
 committee choices and ranks, availability, and the exact times they submitted and edited the application.
 
 For each interview, we encrypt which committee the applicant will meet, which room block they were assigned, and
@@ -27,5 +27,5 @@ PostgreSQL uses lookup tokens to enforce uniqueness. For example, the same user 
 one period, so a second submission would repeat the token and violate the unique constraint. The repository also
 creates tokens for room slots and interviewer signups to prevent double bookings and duplicate signups.
 
-The field schemas and lookup inputs are defined in [committee-application-repository.ts](./committee-application-repository.ts).
+You can find the encrypted field schemas in [committee-application-encryption.ts](./committee-application-encryption.ts).
 Key management and field encryption are shared across RPC modules. [RPC encryption service](../encryption/README.md)

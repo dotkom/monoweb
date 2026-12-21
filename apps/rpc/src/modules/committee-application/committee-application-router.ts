@@ -15,6 +15,7 @@ import {
 } from "../../middlewares"
 import {
   canCreateCommitteeApplicationPeriod,
+  canViewDotdageneApplicationStatus,
   canManageCommitteeApplicationPeriod,
   canViewCommitteeApplicationPeriods,
   canSetCommitteeApplicationInterviewBlocks,
@@ -619,10 +620,7 @@ function getPublishedApplicant(details: CommitteeApplicationApplicantDetails, ap
     throw new ForbiddenError("This applicant is unavailable to this committee")
   }
 
-  const canSeeDotdagene =
-    selection.groupId === CommitteeGroupSlug.BEDKOM || selection.groupId === CommitteeGroupSlug.FAGKOM
-
-  const dotdagene = canSeeDotdagene
+  const dotdagene = canViewDotdageneApplicationStatus(selection.groupId)
     ? {
         alsoAppliedToDotdagene: details.groupSelections.some((group) => group.groupId === CommitteeGroupSlug.DOTDAGENE),
       }

@@ -26,25 +26,25 @@ export type AggregateCommitteeApplication = {
 
 export type CommitteeApplicationMinAggregateOutputType = {
   id: string | null
-  submissionHour: Date | null
-  submission: string | null
-  ownerLookup: string | null
+  submittedAtHour: Date | null
+  encryptedSubmission: string | null
+  applicantLookupToken: string | null
   applicationPeriodId: string | null
 }
 
 export type CommitteeApplicationMaxAggregateOutputType = {
   id: string | null
-  submissionHour: Date | null
-  submission: string | null
-  ownerLookup: string | null
+  submittedAtHour: Date | null
+  encryptedSubmission: string | null
+  applicantLookupToken: string | null
   applicationPeriodId: string | null
 }
 
 export type CommitteeApplicationCountAggregateOutputType = {
   id: number
-  submissionHour: number
-  submission: number
-  ownerLookup: number
+  submittedAtHour: number
+  encryptedSubmission: number
+  applicantLookupToken: number
   applicationPeriodId: number
   _all: number
 }
@@ -52,25 +52,25 @@ export type CommitteeApplicationCountAggregateOutputType = {
 
 export type CommitteeApplicationMinAggregateInputType = {
   id?: true
-  submissionHour?: true
-  submission?: true
-  ownerLookup?: true
+  submittedAtHour?: true
+  encryptedSubmission?: true
+  applicantLookupToken?: true
   applicationPeriodId?: true
 }
 
 export type CommitteeApplicationMaxAggregateInputType = {
   id?: true
-  submissionHour?: true
-  submission?: true
-  ownerLookup?: true
+  submittedAtHour?: true
+  encryptedSubmission?: true
+  applicantLookupToken?: true
   applicationPeriodId?: true
 }
 
 export type CommitteeApplicationCountAggregateInputType = {
   id?: true
-  submissionHour?: true
-  submission?: true
-  ownerLookup?: true
+  submittedAtHour?: true
+  encryptedSubmission?: true
+  applicantLookupToken?: true
   applicationPeriodId?: true
   _all?: true
 }
@@ -149,9 +149,9 @@ export type CommitteeApplicationGroupByArgs<ExtArgs extends runtime.Types.Extens
 
 export type CommitteeApplicationGroupByOutputType = {
   id: string
-  submissionHour: Date
-  submission: string
-  ownerLookup: string
+  submittedAtHour: Date
+  encryptedSubmission: string
+  applicantLookupToken: string
   applicationPeriodId: string
   _count: CommitteeApplicationCountAggregateOutputType | null
   _min: CommitteeApplicationMinAggregateOutputType | null
@@ -178,9 +178,9 @@ export type CommitteeApplicationWhereInput = {
   OR?: Prisma.CommitteeApplicationWhereInput[]
   NOT?: Prisma.CommitteeApplicationWhereInput | Prisma.CommitteeApplicationWhereInput[]
   id?: Prisma.StringFilter<"CommitteeApplication"> | string
-  submissionHour?: Prisma.DateTimeFilter<"CommitteeApplication"> | Date | string
-  submission?: Prisma.StringFilter<"CommitteeApplication"> | string
-  ownerLookup?: Prisma.StringFilter<"CommitteeApplication"> | string
+  submittedAtHour?: Prisma.DateTimeFilter<"CommitteeApplication"> | Date | string
+  encryptedSubmission?: Prisma.StringFilter<"CommitteeApplication"> | string
+  applicantLookupToken?: Prisma.StringFilter<"CommitteeApplication"> | string
   applicationPeriodId?: Prisma.StringFilter<"CommitteeApplication"> | string
   applicationPeriod?: Prisma.XOR<Prisma.CommitteeApplicationPeriodScalarRelationFilter, Prisma.CommitteeApplicationPeriodWhereInput>
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionListRelationFilter
@@ -188,9 +188,9 @@ export type CommitteeApplicationWhereInput = {
 
 export type CommitteeApplicationOrderByWithRelationInput = {
   id?: Prisma.SortOrder
-  submissionHour?: Prisma.SortOrder
-  submission?: Prisma.SortOrder
-  ownerLookup?: Prisma.SortOrder
+  submittedAtHour?: Prisma.SortOrder
+  encryptedSubmission?: Prisma.SortOrder
+  applicantLookupToken?: Prisma.SortOrder
   applicationPeriodId?: Prisma.SortOrder
   applicationPeriod?: Prisma.CommitteeApplicationPeriodOrderByWithRelationInput
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionOrderByRelationAggregateInput
@@ -198,23 +198,23 @@ export type CommitteeApplicationOrderByWithRelationInput = {
 
 export type CommitteeApplicationWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  applicationPeriodId_ownerLookup?: Prisma.CommitteeApplicationApplicationPeriodIdOwnerLookupCompoundUniqueInput
+  applicationPeriodId_applicantLookupToken?: Prisma.CommitteeApplicationApplicationPeriodIdApplicantLookupTokenCompoundUniqueInput
   AND?: Prisma.CommitteeApplicationWhereInput | Prisma.CommitteeApplicationWhereInput[]
   OR?: Prisma.CommitteeApplicationWhereInput[]
   NOT?: Prisma.CommitteeApplicationWhereInput | Prisma.CommitteeApplicationWhereInput[]
-  submissionHour?: Prisma.DateTimeFilter<"CommitteeApplication"> | Date | string
-  submission?: Prisma.StringFilter<"CommitteeApplication"> | string
-  ownerLookup?: Prisma.StringFilter<"CommitteeApplication"> | string
+  submittedAtHour?: Prisma.DateTimeFilter<"CommitteeApplication"> | Date | string
+  encryptedSubmission?: Prisma.StringFilter<"CommitteeApplication"> | string
+  applicantLookupToken?: Prisma.StringFilter<"CommitteeApplication"> | string
   applicationPeriodId?: Prisma.StringFilter<"CommitteeApplication"> | string
   applicationPeriod?: Prisma.XOR<Prisma.CommitteeApplicationPeriodScalarRelationFilter, Prisma.CommitteeApplicationPeriodWhereInput>
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionListRelationFilter
-}, "id" | "applicationPeriodId_ownerLookup">
+}, "id" | "applicationPeriodId_applicantLookupToken">
 
 export type CommitteeApplicationOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
-  submissionHour?: Prisma.SortOrder
-  submission?: Prisma.SortOrder
-  ownerLookup?: Prisma.SortOrder
+  submittedAtHour?: Prisma.SortOrder
+  encryptedSubmission?: Prisma.SortOrder
+  applicantLookupToken?: Prisma.SortOrder
   applicationPeriodId?: Prisma.SortOrder
   _count?: Prisma.CommitteeApplicationCountOrderByAggregateInput
   _max?: Prisma.CommitteeApplicationMaxOrderByAggregateInput
@@ -226,68 +226,68 @@ export type CommitteeApplicationScalarWhereWithAggregatesInput = {
   OR?: Prisma.CommitteeApplicationScalarWhereWithAggregatesInput[]
   NOT?: Prisma.CommitteeApplicationScalarWhereWithAggregatesInput | Prisma.CommitteeApplicationScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"CommitteeApplication"> | string
-  submissionHour?: Prisma.DateTimeWithAggregatesFilter<"CommitteeApplication"> | Date | string
-  submission?: Prisma.StringWithAggregatesFilter<"CommitteeApplication"> | string
-  ownerLookup?: Prisma.StringWithAggregatesFilter<"CommitteeApplication"> | string
+  submittedAtHour?: Prisma.DateTimeWithAggregatesFilter<"CommitteeApplication"> | Date | string
+  encryptedSubmission?: Prisma.StringWithAggregatesFilter<"CommitteeApplication"> | string
+  applicantLookupToken?: Prisma.StringWithAggregatesFilter<"CommitteeApplication"> | string
   applicationPeriodId?: Prisma.StringWithAggregatesFilter<"CommitteeApplication"> | string
 }
 
 export type CommitteeApplicationCreateInput = {
   id?: string
-  submissionHour: Date | string
-  submission: string
-  ownerLookup: string
+  submittedAtHour: Date | string
+  encryptedSubmission: string
+  applicantLookupToken: string
   applicationPeriod: Prisma.CommitteeApplicationPeriodCreateNestedOneWithoutApplicationsInput
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionCreateNestedManyWithoutApplicationInput
 }
 
 export type CommitteeApplicationUncheckedCreateInput = {
   id?: string
-  submissionHour: Date | string
-  submission: string
-  ownerLookup: string
+  submittedAtHour: Date | string
+  encryptedSubmission: string
+  applicantLookupToken: string
   applicationPeriodId: string
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionUncheckedCreateNestedManyWithoutApplicationInput
 }
 
 export type CommitteeApplicationUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  submission?: Prisma.StringFieldUpdateOperationsInput | string
-  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
+  submittedAtHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  encryptedSubmission?: Prisma.StringFieldUpdateOperationsInput | string
+  applicantLookupToken?: Prisma.StringFieldUpdateOperationsInput | string
   applicationPeriod?: Prisma.CommitteeApplicationPeriodUpdateOneRequiredWithoutApplicationsNestedInput
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionUpdateManyWithoutApplicationNestedInput
 }
 
 export type CommitteeApplicationUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  submission?: Prisma.StringFieldUpdateOperationsInput | string
-  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
+  submittedAtHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  encryptedSubmission?: Prisma.StringFieldUpdateOperationsInput | string
+  applicantLookupToken?: Prisma.StringFieldUpdateOperationsInput | string
   applicationPeriodId?: Prisma.StringFieldUpdateOperationsInput | string
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionUncheckedUpdateManyWithoutApplicationNestedInput
 }
 
 export type CommitteeApplicationCreateManyInput = {
   id?: string
-  submissionHour: Date | string
-  submission: string
-  ownerLookup: string
+  submittedAtHour: Date | string
+  encryptedSubmission: string
+  applicantLookupToken: string
   applicationPeriodId: string
 }
 
 export type CommitteeApplicationUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  submission?: Prisma.StringFieldUpdateOperationsInput | string
-  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
+  submittedAtHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  encryptedSubmission?: Prisma.StringFieldUpdateOperationsInput | string
+  applicantLookupToken?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 export type CommitteeApplicationUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  submission?: Prisma.StringFieldUpdateOperationsInput | string
-  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
+  submittedAtHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  encryptedSubmission?: Prisma.StringFieldUpdateOperationsInput | string
+  applicantLookupToken?: Prisma.StringFieldUpdateOperationsInput | string
   applicationPeriodId?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
@@ -301,32 +301,32 @@ export type CommitteeApplicationOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
-export type CommitteeApplicationApplicationPeriodIdOwnerLookupCompoundUniqueInput = {
+export type CommitteeApplicationApplicationPeriodIdApplicantLookupTokenCompoundUniqueInput = {
   applicationPeriodId: string
-  ownerLookup: string
+  applicantLookupToken: string
 }
 
 export type CommitteeApplicationCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  submissionHour?: Prisma.SortOrder
-  submission?: Prisma.SortOrder
-  ownerLookup?: Prisma.SortOrder
+  submittedAtHour?: Prisma.SortOrder
+  encryptedSubmission?: Prisma.SortOrder
+  applicantLookupToken?: Prisma.SortOrder
   applicationPeriodId?: Prisma.SortOrder
 }
 
 export type CommitteeApplicationMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  submissionHour?: Prisma.SortOrder
-  submission?: Prisma.SortOrder
-  ownerLookup?: Prisma.SortOrder
+  submittedAtHour?: Prisma.SortOrder
+  encryptedSubmission?: Prisma.SortOrder
+  applicantLookupToken?: Prisma.SortOrder
   applicationPeriodId?: Prisma.SortOrder
 }
 
 export type CommitteeApplicationMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  submissionHour?: Prisma.SortOrder
-  submission?: Prisma.SortOrder
-  ownerLookup?: Prisma.SortOrder
+  submittedAtHour?: Prisma.SortOrder
+  encryptedSubmission?: Prisma.SortOrder
+  applicantLookupToken?: Prisma.SortOrder
   applicationPeriodId?: Prisma.SortOrder
 }
 
@@ -393,17 +393,17 @@ export type CommitteeApplicationUpdateOneRequiredWithoutGroupSelectionsNestedInp
 
 export type CommitteeApplicationCreateWithoutApplicationPeriodInput = {
   id?: string
-  submissionHour: Date | string
-  submission: string
-  ownerLookup: string
+  submittedAtHour: Date | string
+  encryptedSubmission: string
+  applicantLookupToken: string
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionCreateNestedManyWithoutApplicationInput
 }
 
 export type CommitteeApplicationUncheckedCreateWithoutApplicationPeriodInput = {
   id?: string
-  submissionHour: Date | string
-  submission: string
-  ownerLookup: string
+  submittedAtHour: Date | string
+  encryptedSubmission: string
+  applicantLookupToken: string
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionUncheckedCreateNestedManyWithoutApplicationInput
 }
 
@@ -438,25 +438,25 @@ export type CommitteeApplicationScalarWhereInput = {
   OR?: Prisma.CommitteeApplicationScalarWhereInput[]
   NOT?: Prisma.CommitteeApplicationScalarWhereInput | Prisma.CommitteeApplicationScalarWhereInput[]
   id?: Prisma.StringFilter<"CommitteeApplication"> | string
-  submissionHour?: Prisma.DateTimeFilter<"CommitteeApplication"> | Date | string
-  submission?: Prisma.StringFilter<"CommitteeApplication"> | string
-  ownerLookup?: Prisma.StringFilter<"CommitteeApplication"> | string
+  submittedAtHour?: Prisma.DateTimeFilter<"CommitteeApplication"> | Date | string
+  encryptedSubmission?: Prisma.StringFilter<"CommitteeApplication"> | string
+  applicantLookupToken?: Prisma.StringFilter<"CommitteeApplication"> | string
   applicationPeriodId?: Prisma.StringFilter<"CommitteeApplication"> | string
 }
 
 export type CommitteeApplicationCreateWithoutGroupSelectionsInput = {
   id?: string
-  submissionHour: Date | string
-  submission: string
-  ownerLookup: string
+  submittedAtHour: Date | string
+  encryptedSubmission: string
+  applicantLookupToken: string
   applicationPeriod: Prisma.CommitteeApplicationPeriodCreateNestedOneWithoutApplicationsInput
 }
 
 export type CommitteeApplicationUncheckedCreateWithoutGroupSelectionsInput = {
   id?: string
-  submissionHour: Date | string
-  submission: string
-  ownerLookup: string
+  submittedAtHour: Date | string
+  encryptedSubmission: string
+  applicantLookupToken: string
   applicationPeriodId: string
 }
 
@@ -478,48 +478,48 @@ export type CommitteeApplicationUpdateToOneWithWhereWithoutGroupSelectionsInput 
 
 export type CommitteeApplicationUpdateWithoutGroupSelectionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  submission?: Prisma.StringFieldUpdateOperationsInput | string
-  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
+  submittedAtHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  encryptedSubmission?: Prisma.StringFieldUpdateOperationsInput | string
+  applicantLookupToken?: Prisma.StringFieldUpdateOperationsInput | string
   applicationPeriod?: Prisma.CommitteeApplicationPeriodUpdateOneRequiredWithoutApplicationsNestedInput
 }
 
 export type CommitteeApplicationUncheckedUpdateWithoutGroupSelectionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  submission?: Prisma.StringFieldUpdateOperationsInput | string
-  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
+  submittedAtHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  encryptedSubmission?: Prisma.StringFieldUpdateOperationsInput | string
+  applicantLookupToken?: Prisma.StringFieldUpdateOperationsInput | string
   applicationPeriodId?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 export type CommitteeApplicationCreateManyApplicationPeriodInput = {
   id?: string
-  submissionHour: Date | string
-  submission: string
-  ownerLookup: string
+  submittedAtHour: Date | string
+  encryptedSubmission: string
+  applicantLookupToken: string
 }
 
 export type CommitteeApplicationUpdateWithoutApplicationPeriodInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  submission?: Prisma.StringFieldUpdateOperationsInput | string
-  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
+  submittedAtHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  encryptedSubmission?: Prisma.StringFieldUpdateOperationsInput | string
+  applicantLookupToken?: Prisma.StringFieldUpdateOperationsInput | string
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionUpdateManyWithoutApplicationNestedInput
 }
 
 export type CommitteeApplicationUncheckedUpdateWithoutApplicationPeriodInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  submission?: Prisma.StringFieldUpdateOperationsInput | string
-  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
+  submittedAtHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  encryptedSubmission?: Prisma.StringFieldUpdateOperationsInput | string
+  applicantLookupToken?: Prisma.StringFieldUpdateOperationsInput | string
   groupSelections?: Prisma.CommitteeApplicationGroupSelectionUncheckedUpdateManyWithoutApplicationNestedInput
 }
 
 export type CommitteeApplicationUncheckedUpdateManyWithoutApplicationPeriodInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  submissionHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  submission?: Prisma.StringFieldUpdateOperationsInput | string
-  ownerLookup?: Prisma.StringFieldUpdateOperationsInput | string
+  submittedAtHour?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  encryptedSubmission?: Prisma.StringFieldUpdateOperationsInput | string
+  applicantLookupToken?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 
@@ -555,9 +555,9 @@ export type CommitteeApplicationCountOutputTypeCountGroupSelectionsArgs<ExtArgs 
 
 export type CommitteeApplicationSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  submissionHour?: boolean
-  submission?: boolean
-  ownerLookup?: boolean
+  submittedAtHour?: boolean
+  encryptedSubmission?: boolean
+  applicantLookupToken?: boolean
   applicationPeriodId?: boolean
   applicationPeriod?: boolean | Prisma.CommitteeApplicationPeriodDefaultArgs<ExtArgs>
   groupSelections?: boolean | Prisma.CommitteeApplication$groupSelectionsArgs<ExtArgs>
@@ -566,31 +566,31 @@ export type CommitteeApplicationSelect<ExtArgs extends runtime.Types.Extensions.
 
 export type CommitteeApplicationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  submissionHour?: boolean
-  submission?: boolean
-  ownerLookup?: boolean
+  submittedAtHour?: boolean
+  encryptedSubmission?: boolean
+  applicantLookupToken?: boolean
   applicationPeriodId?: boolean
   applicationPeriod?: boolean | Prisma.CommitteeApplicationPeriodDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["committeeApplication"]>
 
 export type CommitteeApplicationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  submissionHour?: boolean
-  submission?: boolean
-  ownerLookup?: boolean
+  submittedAtHour?: boolean
+  encryptedSubmission?: boolean
+  applicantLookupToken?: boolean
   applicationPeriodId?: boolean
   applicationPeriod?: boolean | Prisma.CommitteeApplicationPeriodDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["committeeApplication"]>
 
 export type CommitteeApplicationSelectScalar = {
   id?: boolean
-  submissionHour?: boolean
-  submission?: boolean
-  ownerLookup?: boolean
+  submittedAtHour?: boolean
+  encryptedSubmission?: boolean
+  applicantLookupToken?: boolean
   applicationPeriodId?: boolean
 }
 
-export type CommitteeApplicationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "submissionHour" | "submission" | "ownerLookup" | "applicationPeriodId", ExtArgs["result"]["committeeApplication"]>
+export type CommitteeApplicationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "submittedAtHour" | "encryptedSubmission" | "applicantLookupToken" | "applicationPeriodId", ExtArgs["result"]["committeeApplication"]>
 export type CommitteeApplicationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   applicationPeriod?: boolean | Prisma.CommitteeApplicationPeriodDefaultArgs<ExtArgs>
   groupSelections?: boolean | Prisma.CommitteeApplication$groupSelectionsArgs<ExtArgs>
@@ -611,12 +611,15 @@ export type $CommitteeApplicationPayload<ExtArgs extends runtime.Types.Extension
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
-    submissionHour: Date
     /**
-     * The period key opens the applicant's answers, choices, availability and Onlineweb user ID.
+     * We round the submission time down to the UTC hour and keep the exact time encrypted.
      */
-    submission: string
-    ownerLookup: string
+    submittedAtHour: Date
+    /**
+     * The period key opens the applicant's answers, choices, availability and OnlineWeb user ID.
+     */
+    encryptedSubmission: string
+    applicantLookupToken: string
     applicationPeriodId: string
   }, ExtArgs["result"]["committeeApplication"]>
   composites: {}
@@ -1044,9 +1047,9 @@ export interface Prisma__CommitteeApplicationClient<T, Null = never, ExtArgs ext
  */
 export interface CommitteeApplicationFieldRefs {
   readonly id: Prisma.FieldRef<"CommitteeApplication", 'String'>
-  readonly submissionHour: Prisma.FieldRef<"CommitteeApplication", 'DateTime'>
-  readonly submission: Prisma.FieldRef<"CommitteeApplication", 'String'>
-  readonly ownerLookup: Prisma.FieldRef<"CommitteeApplication", 'String'>
+  readonly submittedAtHour: Prisma.FieldRef<"CommitteeApplication", 'DateTime'>
+  readonly encryptedSubmission: Prisma.FieldRef<"CommitteeApplication", 'String'>
+  readonly applicantLookupToken: Prisma.FieldRef<"CommitteeApplication", 'String'>
   readonly applicationPeriodId: Prisma.FieldRef<"CommitteeApplication", 'String'>
 }
     

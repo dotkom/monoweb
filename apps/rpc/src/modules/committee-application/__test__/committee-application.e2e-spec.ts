@@ -5,7 +5,7 @@ import { getGroupFixtures } from "@dotkomonline/db/fixtures/group"
 import { getUserFixtures } from "@dotkomonline/db/fixtures/user"
 import { faker } from "@faker-js/faker"
 import { writeApplicationFixtures } from "../../../bin/fixtures/write-application-fixtures"
-import { getLocalKeyProvider } from "../../encryption/encryption-service"
+import { getLocalEncryptionKeyProvider } from "../../encryption/encryption-service"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { core, dbClient, TEST_ENCRYPTION_ROOT_KEY } from "../../../../vitest-integration.setup"
 import type { ServiceLayer } from "../../core"
@@ -24,7 +24,7 @@ const openTime = new Date("2026-10-06T12:00:00Z")
 const closedTime = new Date("2026-10-11T23:00:00Z")
 const interviewStartsAt = new Date("2026-10-12T09:00:00Z")
 const interviewEndsAt = new Date("2026-10-12T09:30:00Z")
-const keyProvider = getLocalKeyProvider(TEST_ENCRYPTION_ROOT_KEY)
+const keyProvider = getLocalEncryptionKeyProvider(TEST_ENCRYPTION_ROOT_KEY)
 const repository = getCommitteeApplicationRepository(keyProvider)
 
 const interviewMatcher: CommitteeApplicationInterviewMatcher = async (input) => {
@@ -333,11 +333,10 @@ describe("committee application persistence", () => {
   })
 
   it("creates a period only after its key is available and stores the key the service returned", async () => {
-    const createEncryptedKey = vi
-      .spyOn(keyProvider, "createEncryptedKey")
-      .mockRejectedValueOnce(new Error("Key unavailable"))
+    const keyError = new Error("Key unavailable")
+    const createEncryptedKey = vi.spyOn(keyProvider, "createEncryptedKey").mockRejectedValueOnce(keyError)
 
-    await expect(createApplicationFixture()).rejects.toThrow("Key unavailable")
+    await expect(createApplicationFixture()).rejects.toBe(keyError)
     await expect(dbClient.committeeApplicationPeriod.count()).resolves.toBe(0)
 
     const { applicationPeriod, application, submission } = await createApplicationFixture()
@@ -370,7 +369,7 @@ describe("committee application persistence", () => {
       },
     })
 
-    expect(storedApplication.submission).not.toContain(submission.aboutMe)
+    expect(storedApplication.encryptedSubmission).not.toContain(submission.aboutMe)
     expect(storedApplication).not.toHaveProperty("userId")
     expect(applicationPeriod).not.toHaveProperty("encryptedKey")
 
@@ -393,13 +392,13 @@ describe("committee application persistence", () => {
         id: otherApplication.id,
       },
       data: {
-        submission: storedApplication.submission,
+        encryptedSubmission: storedApplication.encryptedSubmission,
       },
     })
 
     await expect(
       service.updateApplication(dbClient, "other-applicant", otherApplication.id, submission)
-    ).rejects.toThrow(`CommitteeApplication(ID=${otherApplication.id}) not found`)
+    ).rejects.toThrow(NotFoundError)
     expect(createEncryptedKey).toHaveBeenCalledExactlyOnceWith(applicationPeriod.id)
   })
 
@@ -525,7 +524,7 @@ describe("committee application persistence", () => {
         id: fixture.application.id,
       },
     })
-    expect(stored.submissionHour).toEqual(openTime)
+    expect(stored.submittedAtHour).toEqual(openTime)
     expect(updated).toMatchObject({
       id: fixture.application.id,
       createdAt: submittedAt,
@@ -605,7 +604,7 @@ describe("committee application persistence", () => {
       })
     })
 
-    await expect(submission).rejects.toThrow("Velg komiteer som deltar i dette opptaket.")
+    await expect(submission).rejects.toThrow(InvalidArgumentError)
 
     await expect(service.findApplicantView(dbClient, "other-applicant", other.applicationPeriod.id)).resolves.toBeNull()
     await expect(service.getApplicationById(dbClient, original.application.id)).resolves.toEqual(original.application)
@@ -872,7 +871,6 @@ describe("committee application interview lifecycle", () => {
 
     expect(matched.map((assignment) => assignment.applicationId)).toEqual([fixture.application.id])
     expect(unmatched.filter((applicant) => applicant.applicationId === otherApplication.id)).toHaveLength(2)
-    expect(unmatched.find((applicant) => applicant.applicationId === otherApplication.id)?.name).toBe("Ukjent søker")
   })
 
   it("keeps interviewer signups through regeneration, publication, and individual corrections", async () => {

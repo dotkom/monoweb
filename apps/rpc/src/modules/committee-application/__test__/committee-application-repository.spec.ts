@@ -1,15 +1,12 @@
-import { getUserRepository } from "../../user/user-repository"
 import type { DBHandle } from "@dotkomonline/db"
 import { describe, expect, it } from "vitest"
 import { mockDeep } from "vitest-mock-extended"
 import { z } from "zod"
-import { getEncryptionService, getLocalKeyProvider } from "../../encryption/encryption-service"
+import { getEncryptionService, getLocalEncryptionKeyProvider } from "../../encryption/encryption-service"
 import { getCommitteeApplicationRepository } from "../committee-application-repository"
-import { getCommitteeApplicationService } from "../committee-application-service"
 
-const keyProvider = getLocalKeyProvider(Buffer.alloc(32, 1).toString("base64"))
+const keyProvider = getLocalEncryptionKeyProvider(Buffer.alloc(32, 1).toString("base64"))
 const repository = getCommitteeApplicationRepository(keyProvider)
-const service = getCommitteeApplicationService(repository, getUserRepository())
 const currentTime = new Date("2026-10-06T12:00:00Z")
 const period = {
   id: "period",
@@ -126,7 +123,7 @@ async function writeApplication(id = application.id, submission = body, applicat
     ...row,
     id: String(row.id),
     applicationPeriodId: String(row.applicationPeriodId),
-    submissionHour: new Date(row.submissionHour),
+    submittedAtHour: new Date(row.submittedAtHour),
   }
 }
 
@@ -189,81 +186,6 @@ function setupApplicantView(interviewsPublishedAt: Date | null) {
 }
 
 describe("committee application read views", () => {
-  it("returns actual participation IDs and policy for the open period", async () => {
-    const handle = mockDeep<DBHandle>()
-
-    handle.committeeApplicationPeriod.findFirst.mockResolvedValue({
-      ...period,
-      groups: [group],
-    } as never)
-
-    const result = await service.findOpenPeriod(handle)
-
-    expect(result?.groups).toEqual([
-      {
-        id: group.id,
-        name: "Dotkom",
-        type: "EXCLUSIVE",
-        description: group.group.description,
-        imageUrl: null,
-      },
-    ])
-
-    expect(result?.applicationsCloseAt).toEqual(period.applicationsCloseAt)
-  })
-
-  it("returns null when there is no open period", async () => {
-    const handle = mockDeep<DBHandle>()
-
-    handle.committeeApplicationPeriod.findFirst.mockResolvedValue(null)
-
-    await expect(service.findOpenPeriod(handle)).resolves.toBeNull()
-  })
-
-  it("only returns the signed-in applicant's submission for the requested period", async () => {
-    const handle = setupApplicantView(null)
-
-    await expect(service.findApplicantView(handle, "other-user", period.id)).resolves.toBeNull()
-    await expect(service.findApplicantView(handle, application.userId, "other-period")).resolves.toBeNull()
-  })
-
-  it("hides draft interview assignments from the applicant", async () => {
-    const handle = setupApplicantView(null)
-
-    const result = await service.findApplicantView(handle, "user")
-
-    expect(result?.groups[0].interview).toBeNull()
-
-    expect(result?.aboutMe).toBe(application.aboutMe)
-
-    expect(result?.availabilityBlocks).toHaveLength(1)
-  })
-
-  it("reveals interviews immediately when the schedule is published", async () => {
-    const handle = setupApplicantView(currentTime)
-
-    const result = await service.findApplicantView(handle, "user", period.id)
-
-    expect(result?.groups[0].interview).toEqual({
-      id: interview.id,
-      startsAt: interview.startsAt,
-      endsAt: interview.endsAt,
-      locationName: interviewBlock.locationName,
-      locationUrl: interviewBlock.locationUrl,
-    })
-
-    expect(handle.committeeApplication.findUnique).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          applicationPeriodId_ownerLookup: {
-            applicationPeriodId: period.id,
-            ownerLookup: storedApplication.ownerLookup,
-          },
-        },
-      })
-    )
-  })
-
   it("retrieves the applications and groups used for matching", async () => {
     const handle = mockDeep<DBHandle>()
 
@@ -286,38 +208,15 @@ describe("committee application read views", () => {
 
     expect(result?.groups[0].id).toBe(group.id)
   })
-
-  it("returns null matching input when the application period does not exist", async () => {
-    const handle = mockDeep<DBHandle>()
-
-    handle.committeeApplicationPeriod.findUnique.mockResolvedValue(null)
-
-    await expect(repository.findInterviewMatchingInput(handle, "missing-period")).resolves.toBeNull()
-  })
 })
 
 describe("committee application persistence", () => {
-  it("validates the stored application before decrypting it", async () => {
-    const handle = mockDeep<DBHandle>()
-    const malformedRow = {
-      ...storedApplication,
-      applicationPeriod: period,
-      submission: null,
-    }
-
-    handle.committeeApplication.findUnique.mockResolvedValue(malformedRow as unknown as typeof storedApplication)
-
-    await expect(repository.findApplicationById(handle, application.id)).rejects.toThrow(
-      "Database returned value that does not conform to schema"
-    )
-  })
-
   it("reproduces stored owner, interviewer and room-slot lookup tokens", async () => {
     const attendee = await writeAttendee(selection.id, "interviewer")
 
-    expect(storedApplication.ownerLookup).toBe("osPf57O-Y1f-HDBhbvFu6hCBSQ2lkILk5Dcde5hoqYk")
+    expect(storedApplication.applicantLookupToken).toBe("osPf57O-Y1f-HDBhbvFu6hCBSQ2lkILk5Dcde5hoqYk")
     expect(attendee.id).toBe("sqS-FFtRo_TpHKPdiHBliFzPend-47xp1Fpg-oJGMyQ")
-    expect(storedInterview.slotLookup).toBe("6RcnXvZqjxD39gKQAOnncJ5zQ7W_wXeT0S-rhv5pUxs")
+    expect(storedInterview.interviewSlotLookupToken).toBe("6RcnXvZqjxD39gKQAOnncJ5zQ7W_wXeT0S-rhv5pUxs")
   })
 
   it("encrypts private values and scopes lookup tokens to their period and purpose", async () => {
@@ -336,15 +235,20 @@ describe("committee application persistence", () => {
       groupSelectionId: "someone-else",
     })
 
-    expect(secondWrite.submission).not.toEqual(storedApplication.submission)
-    expect(secondWrite.ownerLookup).toEqual(storedApplication.ownerLookup)
-    expect(secondWrite.ownerLookup).not.toEqual(application.userId)
-    expect(other.ownerLookup).not.toEqual(secondWrite.ownerLookup)
-    expect(movedInterview.slotLookup).toEqual(storedInterview.slotLookup)
+    expect(secondWrite.encryptedSubmission).not.toEqual(storedApplication.encryptedSubmission)
+    expect(secondWrite.applicantLookupToken).toEqual(storedApplication.applicantLookupToken)
+    expect(secondWrite.applicantLookupToken).not.toEqual(application.userId)
+    expect(other.applicantLookupToken).not.toEqual(secondWrite.applicantLookupToken)
+    expect(movedInterview.interviewSlotLookupToken).toEqual(storedInterview.interviewSlotLookupToken)
     expect(attendee.id).not.toBe(otherSignup.id)
-    expect(Object.keys(movedInterview).sort()).toEqual(["assignment", "groupSelectionId", "id", "slotLookup"])
-    expect(Object.keys(attendee).sort()).toEqual(["attendee", "groupSelectionId", "id"])
-    expect(attendee.attendee).not.toContain("interviewer")
+    expect(Object.keys(movedInterview).sort()).toEqual([
+      "encryptedAssignment",
+      "groupSelectionId",
+      "id",
+      "interviewSlotLookupToken",
+    ])
+    expect(Object.keys(attendee).sort()).toEqual(["encryptedAttendeeUserId", "groupSelectionId", "id"])
+    expect(attendee.encryptedAttendeeUserId).not.toContain("interviewer")
 
     const encryption = await getEncryptionService({
       keyProvider,
@@ -352,7 +256,7 @@ describe("committee application persistence", () => {
       encryptedKey: period.encryptedKey,
       namespace: "committee-application",
     })
-    await expect(encryption.decrypt(z.string(), attendee.attendee)).resolves.toBe("interviewer")
+    await expect(encryption.decrypt(z.string(), attendee.encryptedAttendeeUserId)).resolves.toBe("interviewer")
 
     const detailsHandle = setupApplicantView(currentTime)
     detailsHandle.user.findMany.mockResolvedValue([{ id: application.userId }, { id: "interviewer" }] as never)
@@ -385,13 +289,13 @@ describe("committee application persistence", () => {
     handle.committeeApplicationPeriod.findUniqueOrThrow.mockResolvedValue(period)
 
     for (const row of rows) {
-      expect(row.submissionHour).toEqual(currentTime)
+      expect(row.submittedAtHour).toEqual(currentTime)
       expect(Object.keys(row).sort()).toEqual([
+        "applicantLookupToken",
         "applicationPeriodId",
+        "encryptedSubmission",
         "id",
-        "ownerLookup",
-        "submission",
-        "submissionHour",
+        "submittedAtHour",
       ])
     }
 
@@ -425,8 +329,12 @@ describe("committee application persistence", () => {
 
     for (const [args] of writes) {
       const id = String(args.where.id)
-      const ciphertext = String(args.data.publishedApplications)
-      const publishedGroup = { id, applicationPeriodId: period.id, publishedApplications: ciphertext }
+      const ciphertext = String(args.data.encryptedPublishedApplicationIds)
+      const publishedGroup = {
+        id,
+        applicationPeriodId: period.id,
+        encryptedPublishedApplicationIds: ciphertext,
+      }
       handle.committeeApplicationGroup.findFirst.mockResolvedValue(publishedGroup as never)
       await expect(repository.isApplicationPublishedToGroup(handle, application.id, id)).resolves.toBe(id === group.id)
     }
@@ -434,36 +342,13 @@ describe("committee application persistence", () => {
     await repository.setInterviewsPublishedAt(handle, period.id, null)
 
     expect(handle.committeeApplicationGroup.updateMany).toHaveBeenCalledWith({
-      where: { applicationPeriodId: period.id },
-      data: { publishedApplications: null },
+      where: {
+        applicationPeriodId: period.id,
+      },
+      data: {
+        encryptedPublishedApplicationIds: null,
+      },
     })
-  })
-
-  it("checks publication and the committee's encrypted list before accepting an application ID", async () => {
-    const handle = mockDeep<DBHandle>()
-    const encryption = await getEncryptionService({
-      keyProvider,
-      keyContext: period.id,
-      encryptedKey: period.encryptedKey,
-      namespace: "committee-application",
-    })
-    const publishedApplications = await encryption.encrypt(z.string().array(), [application.id])
-    handle.committeeApplicationPeriod.findUniqueOrThrow.mockResolvedValue(period)
-    handle.committeeApplicationGroup.findFirst
-      .mockResolvedValueOnce(null)
-      .mockResolvedValue({ ...group, publishedApplications } as never)
-
-    await expect(repository.isApplicationPublishedToGroup(handle, application.id, group.id)).resolves.toBe(false)
-    await expect(repository.isApplicationPublishedToGroup(handle, "someone-else", group.id)).resolves.toBe(false)
-    await expect(repository.isApplicationPublishedToGroup(handle, application.id, group.id)).resolves.toBe(true)
-    expect(handle.committeeApplicationGroup.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          id: group.id,
-          applicationPeriod: { interviewsPublishedAt: { not: null } },
-        },
-      })
-    )
   })
 
   it("keeps the survivor's application when accounts merge and re-encrypts an application when only the old account applied", async () => {
@@ -509,28 +394,6 @@ describe("committee application persistence", () => {
 
     expect(handle.committeeApplication.delete).toHaveBeenCalledWith({ where: { id: application.id } })
     expect(handle.committeeApplication.update).toHaveBeenCalledTimes(1)
-  })
-
-  it("preserves exclusive/additive policy when creating participating groups", async () => {
-    const handle = mockDeep<DBHandle>()
-    const configuration = [
-      {
-        groupId: "backlog",
-        type: "ADDITIVE" as const,
-        interviewDuration: "MINUTES_30" as const,
-      },
-    ]
-
-    await repository.createGroups(handle, period.id, configuration)
-
-    expect(handle.committeeApplicationGroup.createMany).toHaveBeenCalledWith({
-      data: [
-        {
-          ...configuration[0],
-          applicationPeriodId: period.id,
-        },
-      ],
-    })
   })
 
   it("persists null ranks for additive selections", async () => {

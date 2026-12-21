@@ -27,21 +27,21 @@ export type AggregateCommitteeApplicationInterviewAttendee = {
 export type CommitteeApplicationInterviewAttendeeMinAggregateOutputType = {
   id: string | null
   createdAt: Date | null
-  attendee: string | null
+  encryptedAttendeeUserId: string | null
   groupSelectionId: string | null
 }
 
 export type CommitteeApplicationInterviewAttendeeMaxAggregateOutputType = {
   id: string | null
   createdAt: Date | null
-  attendee: string | null
+  encryptedAttendeeUserId: string | null
   groupSelectionId: string | null
 }
 
 export type CommitteeApplicationInterviewAttendeeCountAggregateOutputType = {
   id: number
   createdAt: number
-  attendee: number
+  encryptedAttendeeUserId: number
   groupSelectionId: number
   _all: number
 }
@@ -50,21 +50,21 @@ export type CommitteeApplicationInterviewAttendeeCountAggregateOutputType = {
 export type CommitteeApplicationInterviewAttendeeMinAggregateInputType = {
   id?: true
   createdAt?: true
-  attendee?: true
+  encryptedAttendeeUserId?: true
   groupSelectionId?: true
 }
 
 export type CommitteeApplicationInterviewAttendeeMaxAggregateInputType = {
   id?: true
   createdAt?: true
-  attendee?: true
+  encryptedAttendeeUserId?: true
   groupSelectionId?: true
 }
 
 export type CommitteeApplicationInterviewAttendeeCountAggregateInputType = {
   id?: true
   createdAt?: true
-  attendee?: true
+  encryptedAttendeeUserId?: true
   groupSelectionId?: true
   _all?: true
 }
@@ -144,7 +144,7 @@ export type CommitteeApplicationInterviewAttendeeGroupByArgs<ExtArgs extends run
 export type CommitteeApplicationInterviewAttendeeGroupByOutputType = {
   id: string
   createdAt: Date
-  attendee: string
+  encryptedAttendeeUserId: string
   groupSelectionId: string
   _count: CommitteeApplicationInterviewAttendeeCountAggregateOutputType | null
   _min: CommitteeApplicationInterviewAttendeeMinAggregateOutputType | null
@@ -172,7 +172,7 @@ export type CommitteeApplicationInterviewAttendeeWhereInput = {
   NOT?: Prisma.CommitteeApplicationInterviewAttendeeWhereInput | Prisma.CommitteeApplicationInterviewAttendeeWhereInput[]
   id?: Prisma.StringFilter<"CommitteeApplicationInterviewAttendee"> | string
   createdAt?: Prisma.DateTimeFilter<"CommitteeApplicationInterviewAttendee"> | Date | string
-  attendee?: Prisma.StringFilter<"CommitteeApplicationInterviewAttendee"> | string
+  encryptedAttendeeUserId?: Prisma.StringFilter<"CommitteeApplicationInterviewAttendee"> | string
   groupSelectionId?: Prisma.StringFilter<"CommitteeApplicationInterviewAttendee"> | string
   groupSelection?: Prisma.XOR<Prisma.CommitteeApplicationGroupSelectionScalarRelationFilter, Prisma.CommitteeApplicationGroupSelectionWhereInput>
 }
@@ -180,7 +180,7 @@ export type CommitteeApplicationInterviewAttendeeWhereInput = {
 export type CommitteeApplicationInterviewAttendeeOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
-  attendee?: Prisma.SortOrder
+  encryptedAttendeeUserId?: Prisma.SortOrder
   groupSelectionId?: Prisma.SortOrder
   groupSelection?: Prisma.CommitteeApplicationGroupSelectionOrderByWithRelationInput
 }
@@ -191,7 +191,7 @@ export type CommitteeApplicationInterviewAttendeeWhereUniqueInput = Prisma.AtLea
   OR?: Prisma.CommitteeApplicationInterviewAttendeeWhereInput[]
   NOT?: Prisma.CommitteeApplicationInterviewAttendeeWhereInput | Prisma.CommitteeApplicationInterviewAttendeeWhereInput[]
   createdAt?: Prisma.DateTimeFilter<"CommitteeApplicationInterviewAttendee"> | Date | string
-  attendee?: Prisma.StringFilter<"CommitteeApplicationInterviewAttendee"> | string
+  encryptedAttendeeUserId?: Prisma.StringFilter<"CommitteeApplicationInterviewAttendee"> | string
   groupSelectionId?: Prisma.StringFilter<"CommitteeApplicationInterviewAttendee"> | string
   groupSelection?: Prisma.XOR<Prisma.CommitteeApplicationGroupSelectionScalarRelationFilter, Prisma.CommitteeApplicationGroupSelectionWhereInput>
 }, "id">
@@ -199,7 +199,7 @@ export type CommitteeApplicationInterviewAttendeeWhereUniqueInput = Prisma.AtLea
 export type CommitteeApplicationInterviewAttendeeOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
-  attendee?: Prisma.SortOrder
+  encryptedAttendeeUserId?: Prisma.SortOrder
   groupSelectionId?: Prisma.SortOrder
   _count?: Prisma.CommitteeApplicationInterviewAttendeeCountOrderByAggregateInput
   _max?: Prisma.CommitteeApplicationInterviewAttendeeMaxOrderByAggregateInput
@@ -212,55 +212,55 @@ export type CommitteeApplicationInterviewAttendeeScalarWhereWithAggregatesInput 
   NOT?: Prisma.CommitteeApplicationInterviewAttendeeScalarWhereWithAggregatesInput | Prisma.CommitteeApplicationInterviewAttendeeScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"CommitteeApplicationInterviewAttendee"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"CommitteeApplicationInterviewAttendee"> | Date | string
-  attendee?: Prisma.StringWithAggregatesFilter<"CommitteeApplicationInterviewAttendee"> | string
+  encryptedAttendeeUserId?: Prisma.StringWithAggregatesFilter<"CommitteeApplicationInterviewAttendee"> | string
   groupSelectionId?: Prisma.StringWithAggregatesFilter<"CommitteeApplicationInterviewAttendee"> | string
 }
 
 export type CommitteeApplicationInterviewAttendeeCreateInput = {
   id: string
   createdAt?: Date | string
-  attendee: string
+  encryptedAttendeeUserId: string
   groupSelection: Prisma.CommitteeApplicationGroupSelectionCreateNestedOneWithoutInterviewAttendeesInput
 }
 
 export type CommitteeApplicationInterviewAttendeeUncheckedCreateInput = {
   id: string
   createdAt?: Date | string
-  attendee: string
+  encryptedAttendeeUserId: string
   groupSelectionId: string
 }
 
 export type CommitteeApplicationInterviewAttendeeUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  attendee?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedAttendeeUserId?: Prisma.StringFieldUpdateOperationsInput | string
   groupSelection?: Prisma.CommitteeApplicationGroupSelectionUpdateOneRequiredWithoutInterviewAttendeesNestedInput
 }
 
 export type CommitteeApplicationInterviewAttendeeUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  attendee?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedAttendeeUserId?: Prisma.StringFieldUpdateOperationsInput | string
   groupSelectionId?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 export type CommitteeApplicationInterviewAttendeeCreateManyInput = {
   id: string
   createdAt?: Date | string
-  attendee: string
+  encryptedAttendeeUserId: string
   groupSelectionId: string
 }
 
 export type CommitteeApplicationInterviewAttendeeUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  attendee?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedAttendeeUserId?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 export type CommitteeApplicationInterviewAttendeeUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  attendee?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedAttendeeUserId?: Prisma.StringFieldUpdateOperationsInput | string
   groupSelectionId?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
@@ -277,21 +277,21 @@ export type CommitteeApplicationInterviewAttendeeOrderByRelationAggregateInput =
 export type CommitteeApplicationInterviewAttendeeCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
-  attendee?: Prisma.SortOrder
+  encryptedAttendeeUserId?: Prisma.SortOrder
   groupSelectionId?: Prisma.SortOrder
 }
 
 export type CommitteeApplicationInterviewAttendeeMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
-  attendee?: Prisma.SortOrder
+  encryptedAttendeeUserId?: Prisma.SortOrder
   groupSelectionId?: Prisma.SortOrder
 }
 
 export type CommitteeApplicationInterviewAttendeeMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
-  attendee?: Prisma.SortOrder
+  encryptedAttendeeUserId?: Prisma.SortOrder
   groupSelectionId?: Prisma.SortOrder
 }
 
@@ -340,13 +340,13 @@ export type CommitteeApplicationInterviewAttendeeUncheckedUpdateManyWithoutGroup
 export type CommitteeApplicationInterviewAttendeeCreateWithoutGroupSelectionInput = {
   id: string
   createdAt?: Date | string
-  attendee: string
+  encryptedAttendeeUserId: string
 }
 
 export type CommitteeApplicationInterviewAttendeeUncheckedCreateWithoutGroupSelectionInput = {
   id: string
   createdAt?: Date | string
-  attendee: string
+  encryptedAttendeeUserId: string
 }
 
 export type CommitteeApplicationInterviewAttendeeCreateOrConnectWithoutGroupSelectionInput = {
@@ -381,32 +381,32 @@ export type CommitteeApplicationInterviewAttendeeScalarWhereInput = {
   NOT?: Prisma.CommitteeApplicationInterviewAttendeeScalarWhereInput | Prisma.CommitteeApplicationInterviewAttendeeScalarWhereInput[]
   id?: Prisma.StringFilter<"CommitteeApplicationInterviewAttendee"> | string
   createdAt?: Prisma.DateTimeFilter<"CommitteeApplicationInterviewAttendee"> | Date | string
-  attendee?: Prisma.StringFilter<"CommitteeApplicationInterviewAttendee"> | string
+  encryptedAttendeeUserId?: Prisma.StringFilter<"CommitteeApplicationInterviewAttendee"> | string
   groupSelectionId?: Prisma.StringFilter<"CommitteeApplicationInterviewAttendee"> | string
 }
 
 export type CommitteeApplicationInterviewAttendeeCreateManyGroupSelectionInput = {
   id: string
   createdAt?: Date | string
-  attendee: string
+  encryptedAttendeeUserId: string
 }
 
 export type CommitteeApplicationInterviewAttendeeUpdateWithoutGroupSelectionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  attendee?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedAttendeeUserId?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 export type CommitteeApplicationInterviewAttendeeUncheckedUpdateWithoutGroupSelectionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  attendee?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedAttendeeUserId?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 export type CommitteeApplicationInterviewAttendeeUncheckedUpdateManyWithoutGroupSelectionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  attendee?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedAttendeeUserId?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 
@@ -414,7 +414,7 @@ export type CommitteeApplicationInterviewAttendeeUncheckedUpdateManyWithoutGroup
 export type CommitteeApplicationInterviewAttendeeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   createdAt?: boolean
-  attendee?: boolean
+  encryptedAttendeeUserId?: boolean
   groupSelectionId?: boolean
   groupSelection?: boolean | Prisma.CommitteeApplicationGroupSelectionDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["committeeApplicationInterviewAttendee"]>
@@ -422,7 +422,7 @@ export type CommitteeApplicationInterviewAttendeeSelect<ExtArgs extends runtime.
 export type CommitteeApplicationInterviewAttendeeSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   createdAt?: boolean
-  attendee?: boolean
+  encryptedAttendeeUserId?: boolean
   groupSelectionId?: boolean
   groupSelection?: boolean | Prisma.CommitteeApplicationGroupSelectionDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["committeeApplicationInterviewAttendee"]>
@@ -430,7 +430,7 @@ export type CommitteeApplicationInterviewAttendeeSelectCreateManyAndReturn<ExtAr
 export type CommitteeApplicationInterviewAttendeeSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   createdAt?: boolean
-  attendee?: boolean
+  encryptedAttendeeUserId?: boolean
   groupSelectionId?: boolean
   groupSelection?: boolean | Prisma.CommitteeApplicationGroupSelectionDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["committeeApplicationInterviewAttendee"]>
@@ -438,11 +438,11 @@ export type CommitteeApplicationInterviewAttendeeSelectUpdateManyAndReturn<ExtAr
 export type CommitteeApplicationInterviewAttendeeSelectScalar = {
   id?: boolean
   createdAt?: boolean
-  attendee?: boolean
+  encryptedAttendeeUserId?: boolean
   groupSelectionId?: boolean
 }
 
-export type CommitteeApplicationInterviewAttendeeOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "attendee" | "groupSelectionId", ExtArgs["result"]["committeeApplicationInterviewAttendee"]>
+export type CommitteeApplicationInterviewAttendeeOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "encryptedAttendeeUserId" | "groupSelectionId", ExtArgs["result"]["committeeApplicationInterviewAttendee"]>
 export type CommitteeApplicationInterviewAttendeeInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   groupSelection?: boolean | Prisma.CommitteeApplicationGroupSelectionDefaultArgs<ExtArgs>
 }
@@ -461,7 +461,7 @@ export type $CommitteeApplicationInterviewAttendeePayload<ExtArgs extends runtim
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     createdAt: Date
-    attendee: string
+    encryptedAttendeeUserId: string
     groupSelectionId: string
   }, ExtArgs["result"]["committeeApplicationInterviewAttendee"]>
   composites: {}
@@ -889,7 +889,7 @@ export interface Prisma__CommitteeApplicationInterviewAttendeeClient<T, Null = n
 export interface CommitteeApplicationInterviewAttendeeFieldRefs {
   readonly id: Prisma.FieldRef<"CommitteeApplicationInterviewAttendee", 'String'>
   readonly createdAt: Prisma.FieldRef<"CommitteeApplicationInterviewAttendee", 'DateTime'>
-  readonly attendee: Prisma.FieldRef<"CommitteeApplicationInterviewAttendee", 'String'>
+  readonly encryptedAttendeeUserId: Prisma.FieldRef<"CommitteeApplicationInterviewAttendee", 'String'>
   readonly groupSelectionId: Prisma.FieldRef<"CommitteeApplicationInterviewAttendee", 'String'>
 }
     

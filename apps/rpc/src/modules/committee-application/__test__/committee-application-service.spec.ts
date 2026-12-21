@@ -712,7 +712,7 @@ describe("period configuration", () => {
     expect(repository.createPeriod).toHaveBeenLastCalledWith(handle, expect.anything(), ["organizer"])
     await expect(
       service.createPeriod(handle, { ...draft, otherOrganizerId: "organizer" }, "organizer")
-    ).rejects.toThrow("second person")
+    ).rejects.toThrow(InvalidArgumentError)
     await service.createPeriod(handle, { ...draft, otherOrganizerId: "other-user" }, "organizer")
 
     expect(repository.createPeriod).toHaveBeenLastCalledWith(handle, expect.anything(), ["organizer", "other-user"])
