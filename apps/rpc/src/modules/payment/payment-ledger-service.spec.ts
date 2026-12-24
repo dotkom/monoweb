@@ -62,6 +62,7 @@ function createFixture() {
   })
 
   const handle = mockDeep<DBHandle>()
+  handle.$transaction.mockImplementation(async (operation) => await operation(handle))
   handle.auditTransaction.create.mockResolvedValue(mock({ id: "audit" }))
   const client = mock<DBClient>()
   const taskSchedulingService = mock<TaskSchedulingService>()
@@ -105,10 +106,8 @@ function createFixture() {
       attempt.status = status ?? attempt.status
     }
   })
-  paymentRepository.updateAttempt.mockImplementation(async (_handle, _attemptId, data) => {
+  paymentRepository.updateAttempt.mockImplementation(async (_handle, _attempt, data) => {
     Object.assign(attempt, data)
-
-    return attempt
   })
 
   return {
@@ -179,7 +178,7 @@ describe("payment ledger service", () => {
   })
 
   it("reconciles a partial capture and refunds only the captured balance", async () => {
-    const { handle, ledger, stripe, attempt, payment, paymentRepository } = createCapturedFixture()
+    const { handle, ledger, stripe, attempt, payment } = createCapturedFixture()
     stripe.paymentIntents.retrieve.mockResolvedValue(
       mock({
         status: "succeeded",
@@ -187,11 +186,6 @@ describe("payment ledger service", () => {
         latest_charge: null,
       })
     )
-    paymentRepository.updateAttempt.mockImplementation(async (_handle, _attemptId, input) => {
-      Object.assign(attempt, input)
-
-      return attempt
-    })
     attempt.refunds = [mock<PaymentRefund>({ amountOre: 1000, status: "SUCCEEDED" })]
 
     await ledger.refund(handle, attempt.id, "administrator")
@@ -244,7 +238,7 @@ describe("payment ledger service", () => {
   })
 
   it("treats a fully refunded partial capture as settled when cancelling", async () => {
-    const { handle, ledger, stripe, attempt, paymentRepository } = createCapturedFixture()
+    const { handle, ledger, stripe, attempt } = createCapturedFixture()
     stripe.paymentIntents.retrieve.mockResolvedValue(
       mock({
         status: "succeeded",
@@ -252,11 +246,6 @@ describe("payment ledger service", () => {
         latest_charge: null,
       })
     )
-    paymentRepository.updateAttempt.mockImplementation(async (_handle, _attemptId, input) => {
-      Object.assign(attempt, input)
-
-      return attempt
-    })
     attempt.refunds = [mock<PaymentRefund>({ refundNumber: 1, amountOre: 5000, status: "SUCCEEDED" })]
 
     await ledger.cancel(handle, attempt.id)
@@ -289,13 +278,8 @@ describe("payment ledger service", () => {
   })
 
   it("does not capture again when reconciliation discovers an earlier successful capture", async () => {
-    const { handle, ledger, stripe, attempt, paymentRepository } = createCapturedFixture()
+    const { handle, ledger, stripe, attempt } = createCapturedFixture()
     attempt.status = "AUTHORIZED"
-    paymentRepository.updateAttempt.mockImplementation(async (_handle, _attemptId, input) => {
-      Object.assign(attempt, input)
-
-      return attempt
-    })
 
     await ledger.capture(handle, attempt.id)
 
@@ -424,7 +408,7 @@ describe("payment ledger service", () => {
 
     expect(paymentRepository.updateAttempt).toHaveBeenCalledExactlyOnceWith(
       handle,
-      attempt.id,
+      attempt,
       expect.objectContaining({
         status: "AUTHORIZED",
         authorizedAt: new Date("2026-11-08T09:30:00Z"),
@@ -581,16 +565,17 @@ describe("payment ledger service", () => {
   })
 
   it("reconciles a webhook before the checkout creation response was saved", async () => {
-    const { handle, ledger, stripe, attempt, paymentRepository } = createFixture()
+    const { client, handle, ledger, stripe, attempt, paymentRepository } = createFixture()
     attempt.status = "CREATED"
     attempt.stripeCheckoutSessionId = null
 
-    await ledger.syncAttempt(handle, attempt.id, { stripeCheckoutSessionId: "session" })
+    await ledger.syncAttempt(client, attempt.id, { stripeCheckoutSessionId: "session" })
 
     expect(stripe.checkout.sessions.retrieve).toHaveBeenCalledExactlyOnceWith("session")
+    expect(client.$transaction).toHaveBeenCalledOnce()
     expect(paymentRepository.updateAttempt).toHaveBeenCalledWith(
       handle,
-      attempt.id,
+      attempt,
       expect.objectContaining({
         stripeCheckoutSessionId: "session",
         status: "CHECKOUT_OPEN",
@@ -728,7 +713,7 @@ describe("payment ledger service", () => {
     const result = await ledger.cancel(handle, attempt.id)
 
     expect(result).toBe(payment)
-    expect(paymentRepository.updateAttempt).toHaveBeenCalledExactlyOnceWith(handle, attempt.id, {
+    expect(paymentRepository.updateAttempt).toHaveBeenCalledExactlyOnceWith(handle, attempt, {
       status: "CANCELLED",
     })
     expect(stripe.checkout.sessions.retrieve).not.toHaveBeenCalled()
