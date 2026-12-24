@@ -629,13 +629,24 @@ describe("attendance payment deadlines", () => {
   })
 
   it("schedules capture when the completion check discovers an authorization before the webhook does", async () => {
-    const { handle, attendee, attendanceService, taskSchedulingService, markService } = createPaymentContext(
-      new Date("2026-11-08T09:00:00Z"),
-      "AUTHORIZED"
-    )
+    const {
+      handle,
+      attendee,
+      attendanceService,
+      attendancePaymentService,
+      attendanceRepository,
+      taskSchedulingService,
+      markService,
+    } = createPaymentContext(new Date("2026-11-08T09:00:00Z"), "AUTHORIZED")
 
     await attendanceService.executeVerifyAttendanceCompletionTask(handle, { attendeeId: attendee.id })
 
+    expect(attendancePaymentService.syncPayment).toHaveBeenCalledExactlyOnceWith(handle, "payment")
+    expect(attendanceRepository.updateAttendeeCompletionDeadline).toHaveBeenCalledExactlyOnceWith(
+      handle,
+      attendee.id,
+      null
+    )
     expect(taskSchedulingService.scheduleAt).toHaveBeenCalledExactlyOnceWith(
       handle,
       tasks.CHARGE_ATTENDEE,
@@ -885,13 +896,16 @@ describe("payment reconciliation safeguards", () => {
     expect(attendanceRepository.updateAttendeeCompletionDeadline).not.toHaveBeenCalled()
   })
 
-  it("resumes enforcement when a delayed payment fails after the completion check finished", async () => {
+  it.each([
+    "RUNNING",
+    "COMPLETED",
+  ] as const)("resumes enforcement when a delayed payment fails while the check is %s", async (status) => {
     const { handle, attendee, attendanceService, taskSchedulingService } = createPaymentContext(
       addHours(getCurrentUTC(), 12),
       "FAILED"
     )
     taskSchedulingService.findVerifyAttendanceCompletionTask.mockResolvedValue(
-      mock<Task>({ id: "completed-check", status: "COMPLETED" })
+      mock<Task>({ id: "completed-check", status })
     )
     const beforeSync = getCurrentUTC()
 
