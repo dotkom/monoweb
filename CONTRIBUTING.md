@@ -16,6 +16,7 @@ architecture, the tools used, and the local development process.
         - [Integration tests](#integration-tests)
             - [Prerequisites](#prerequisites)
             - [How to run](#how-to-run)
+        - [Browser tests](#browser-tests)
     - [Deployment](#deployment)
         - [Database Migrations](#database-migrations)
 
@@ -142,6 +143,17 @@ _Example: run a spesific test_
 cd packages/core
 doppler run -- pnpm exec vitest run -c ./vitest-integration.config.ts user -t "can update users given their id"
 ```
+
+### Browser tests
+
+Start Docker and stop any running Next.js dev server for this checkout. From the repository root, install Chromium once and run the tests.
+
+```bash
+pnpm --filter @dotkomonline/web exec playwright install --only-shell chromium
+pnpm --filter @dotkomonline/web test:e2e
+```
+
+Playwright starts Next.js on port 3100 and the RPC server on port 4545. The tests use local Auth0 test sessions and a separate PostgreSQL database that resets on startup. You don't need Doppler credentials.
 
 ## Deployment
 

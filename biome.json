@@ -6,6 +6,7 @@
       "!**/node_modules",
       "!**/build",
       "!**/coverage",
+      "!**/test-results",
       "!**/dist",
       "!**/out",
       "!**/.next",

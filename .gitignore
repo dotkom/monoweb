@@ -3,6 +3,7 @@ node_modules/
 
 # Next.js build files
 .next/
+apps/web/test-results/
 
 # Environment variables
 .env

@@ -51,8 +51,13 @@ function migrateTestDatabase(dbUrl: string) {
   })
 }
 
+export async function prepareTestDatabase() {
+  const databaseUrl = await getTestContainerDatabase()
+  await migrateTestDatabase(databaseUrl)
+
+  return databaseUrl
+}
+
 export async function getPrismaClientForTest() {
-  const dbUrl = await getTestContainerDatabase()
-  await migrateTestDatabase(dbUrl)
-  return createPrisma(dbUrl)
+  return createPrisma(await prepareTestDatabase())
 }
