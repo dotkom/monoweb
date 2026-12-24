@@ -3,10 +3,15 @@ import Stripe from "stripe"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mock } from "vitest-mock-extended"
 import type { Configuration } from "../../configuration"
-import { TaskSkippedError } from "../../error"
-import type { PaymentWorkflowService } from "../payment/payment-workflow-service"
-import type { PaymentRecord } from "../payment/payment"
-import type { AttendanceService } from "./attendance-service"
+import { InvalidArgumentError, TaskSkippedError } from "../../error"
+import type { PaymentLedgerService } from "../payment/payment-ledger-service"
+import { getPaymentWorkflowService } from "../payment/payment-workflow-service"
+import type { PaymentRecord, PaymentView } from "../payment/payment"
+import type { Attendance, Attendee } from "./attendance"
+import type { AttendancePaymentService } from "./attendance-payment-service"
+import type { AttendanceRepository } from "./attendance-repository"
+import type { EventService } from "./event-service"
+import { getAttendanceService } from "./attendance-service"
 import type { RecurringTaskService } from "../task/recurring-task-service"
 import type { ClaimedTask, Task } from "../task/task"
 import { ATTENDANCE_TASKS, getAttendanceTaskHandlers } from "./attendance-tasks"
@@ -19,8 +24,26 @@ import { getTaskService } from "../task/task-service"
 function createFixture(type: Task["type"] = PAYMENT_TASKS.CHARGE_ATTENDEE.type) {
   const client = mock<DBClient>()
   const transactionHandle = mock<DBHandle>()
-  const attendanceService = mock<AttendanceService>()
-  const paymentWorkflowService = mock<PaymentWorkflowService>()
+  const attendanceRepository = mock<AttendanceRepository>()
+  const attendancePaymentService = mock<AttendancePaymentService>()
+  const eventService = mock<EventService>()
+  const attendanceService = getAttendanceService(
+    mock(),
+    attendanceRepository,
+    mock(),
+    mock(),
+    mock(),
+    mock(),
+    attendancePaymentService,
+    eventService,
+    mock(),
+    mock(),
+    mock(),
+    mock()
+  )
+  const paymentLedgerService = mock<PaymentLedgerService>()
+  const onPaymentChanged = vi.fn<(handle: DBHandle, payment: PaymentRecord) => Promise<void>>()
+  const paymentWorkflowService = getPaymentWorkflowService(paymentLedgerService, onPaymentChanged)
   const taskService = getTaskService(mock())
   const finishTask = vi.spyOn(taskService, "finishTask").mockResolvedValue(undefined)
   const discoveryService = mock<TaskDiscoveryService>()
@@ -45,6 +68,11 @@ function createFixture(type: Task["type"] = PAYMENT_TASKS.CHARGE_ATTENDEE.type) 
       workerInterval: 100,
     },
   })
+
+  const payment = mock<PaymentView>({ id: "payment", attemptId: "attempt", status: "AUTHORIZED" })
+  const attendee = mock<Attendee>({ id: "attendee", completionDeadline: null, payment })
+  attendanceRepository.findAttendanceByAttendeeId.mockResolvedValue(mock<Attendance>({ attendees: [attendee] }))
+  attendancePaymentService.syncPayment.mockResolvedValue(payment)
 
   discoveryService.querySchedulableRecurringTasks.mockResolvedValue([])
   const pendingTasks = [task]
@@ -81,10 +109,13 @@ function createFixture(type: Task["type"] = PAYMENT_TASKS.CHARGE_ATTENDEE.type) 
     pendingTasks,
     task,
     discoveryService,
-    attendanceService,
-    paymentWorkflowService,
+    attendanceRepository,
+    attendancePaymentService,
+    attendee,
+    eventService,
+    paymentLedgerService,
+    onPaymentChanged,
     finishTask,
-    payload,
     runTask,
   }
 }
@@ -99,13 +130,13 @@ describe("task executor transaction boundaries", () => {
   })
 
   it("drains due tasks in sequence without waiting for another poll", async () => {
-    const { client, paymentWorkflowService, pendingTasks, task, runTask, finishTask } = createFixture(
+    const { client, paymentLedgerService, pendingTasks, task, runTask, finishTask } = createFixture(
       PAYMENT_TASKS.OPEN_PAYMENT_CHECKOUT.type
     )
     const completionTask: ClaimedTask = { ...task, id: "deadline", type: "VERIFY_ATTENDANCE_COMPLETION" }
     const checkout = Promise.withResolvers<PaymentRecord>()
     pendingTasks.push(completionTask)
-    paymentWorkflowService.openCheckout.mockReturnValue(checkout.promise)
+    paymentLedgerService.startCheckout.mockReturnValue(checkout.promise)
 
     setTimeout(() => checkout.resolve(mock<PaymentRecord>()), 150)
 
@@ -118,16 +149,20 @@ describe("task executor transaction boundaries", () => {
   })
 
   it("captures payments without an enclosing transaction and marks the task completed", async () => {
-    const { client, attendanceService, finishTask, task, payload, runTask } = createFixture()
+    const { client, attendancePaymentService, finishTask, task, runTask } = createFixture()
 
     await runTask()
 
     expect(client.$transaction).not.toHaveBeenCalled()
-    expect(attendanceService.executeChargeAttendeeTask).toHaveBeenCalledExactlyOnceWith(client, payload)
+    expect(attendancePaymentService.capture).toHaveBeenCalledExactlyOnceWith(client, "payment")
     expect(finishTask).toHaveBeenCalledExactlyOnceWith(client, task, "COMPLETED")
   })
 
   it.each([
+    {
+      error: new Stripe.errors.StripeConnectionError({ type: "api_error", message: "Timeout" }),
+      expectedStatus: "PENDING",
+    },
     { error: new Error("Stripe unavailable"), expectedStatus: "FAILED" },
     { error: new TaskSkippedError("Attempt was replaced"), expectedStatus: "SKIPPED" },
     {
@@ -138,8 +173,8 @@ describe("task executor transaction boundaries", () => {
       expectedStatus: "FAILED",
     },
   ])("records $expectedStatus when capture does not complete", async ({ error, expectedStatus }) => {
-    const { client, attendanceService, finishTask, task, runTask } = createFixture()
-    attendanceService.executeChargeAttendeeTask.mockRejectedValue(error)
+    const { client, attendancePaymentService, finishTask, task, runTask } = createFixture()
+    attendancePaymentService.capture.mockRejectedValue(error)
 
     await runTask()
 
@@ -152,94 +187,121 @@ describe("task executor transaction boundaries", () => {
       code,
       clientVersion: "test",
     })
-    const { client, attendanceService, finishTask, task, runTask } = createFixture(
-      ATTENDANCE_TASKS.MERGE_ATTENDANCE_POOLS.type
-    )
-    attendanceService.executeMergeEventPoolsTask.mockRejectedValue(error)
+    const { client, finishTask, task, runTask } = createFixture(ATTENDANCE_TASKS.MERGE_ATTENDANCE_POOLS.type)
+    client.$transaction.mockRejectedValueOnce(error)
 
     await runTask()
 
     expect(finishTask).toHaveBeenCalledExactlyOnceWith(client, task, "PENDING")
   })
 
-  it("retries a transactional completion check after a Stripe timeout", async () => {
-    const { client, transactionHandle, attendanceService, finishTask, task, runTask } = createFixture(
+  it.each([
+    new Stripe.errors.StripeConnectionError({ type: "api_error", message: "Request timed out" }),
+    new Stripe.errors.StripeAPIError({ type: "api_error", message: "Server error" }),
+    new Stripe.errors.StripeRateLimitError({ type: "rate_limit_error", message: "Too many requests" }),
+  ])("retries a transactional completion check after %s", async (error) => {
+    const { client, transactionHandle, attendancePaymentService, attendee, finishTask, task, runTask } = createFixture(
       ATTENDANCE_TASKS.VERIFY_ATTENDANCE_COMPLETION.type
     )
-    const timeout = new Stripe.errors.StripeConnectionError({ message: "Request timed out" })
-    attendanceService.executeVerifyAttendanceCompletionTask.mockRejectedValue(timeout)
+    attendee.completionDeadline = new Date(0)
+    attendancePaymentService.syncPayment.mockRejectedValue(error)
 
     await runTask()
 
     expect(client.$transaction).toHaveBeenCalledOnce()
-    expect(attendanceService.executeVerifyAttendanceCompletionTask).toHaveBeenCalledExactlyOnceWith(transactionHandle, {
-      attendeeId: "attendee",
-    })
+    expect(attendancePaymentService.syncPayment).toHaveBeenCalledExactlyOnceWith(transactionHandle, "payment")
     expect(finishTask).toHaveBeenCalledExactlyOnceWith(client, task, "PENDING")
   })
 
-  it("does not replay feedback emails after a transaction timeout", async () => {
-    const { client, attendanceService, finishTask, task, runTask } = createFixture(
+  it("does not retry a database timeout unless the service requests it", async () => {
+    const { client, eventService, finishTask, task, runTask } = createFixture(
       ATTENDANCE_TASKS.SEND_FEEDBACK_FORM_EMAILS.type
     )
     const timeout = new Prisma.PrismaClientKnownRequestError("Transaction expired", {
       code: "P2028",
       clientVersion: "test",
     })
-    attendanceService.executeSendFeedbackFormLinkEmailsRecurringTask.mockRejectedValue(timeout)
+    eventService.findEvents.mockRejectedValue(timeout)
 
     await runTask()
 
+    expect(eventService.findEvents).toHaveBeenCalledOnce()
     expect(finishTask).toHaveBeenCalledExactlyOnceWith(client, task, "FAILED")
   })
 
   it("opens prepared checkouts outside a transaction through the payment workflow", async () => {
-    const { client, paymentWorkflowService, finishTask, task, runTask } = createFixture(
+    const { client, paymentLedgerService, finishTask, task, runTask } = createFixture(
       PAYMENT_TASKS.OPEN_PAYMENT_CHECKOUT.type
     )
-    paymentWorkflowService.openCheckout.mockResolvedValue(mock<PaymentRecord>({ attendeeId: "attendee" }))
+    paymentLedgerService.startCheckout.mockResolvedValue(mock<PaymentRecord>({ attendeeId: "attendee" }))
 
     await runTask()
 
     expect(client.$transaction).not.toHaveBeenCalled()
-    expect(paymentWorkflowService.openCheckout).toHaveBeenCalledExactlyOnceWith(client, "attempt")
+    expect(paymentLedgerService.startCheckout).toHaveBeenCalledExactlyOnceWith(client, "attempt")
     expect(finishTask).toHaveBeenCalledExactlyOnceWith(client, task, "COMPLETED")
   })
 
   it("retries checkout if updating the attendee fails after Stripe creates the session", async () => {
-    const { client, paymentWorkflowService, finishTask, task, runTask } = createFixture(
+    const { client, paymentLedgerService, onPaymentChanged, finishTask, task, runTask } = createFixture(
       PAYMENT_TASKS.OPEN_PAYMENT_CHECKOUT.type
     )
-    paymentWorkflowService.openCheckout.mockRejectedValue(new Error("Could not update attendee"))
+    paymentLedgerService.startCheckout.mockResolvedValue(mock<PaymentRecord>())
+    onPaymentChanged.mockRejectedValue(new Error("Could not update attendee"))
 
     await runTask()
 
     expect(finishTask).toHaveBeenCalledExactlyOnceWith(client, task, "PENDING")
   })
 
+  it.each([
+    { error: new InvalidArgumentError("Invalid attempt"), expectedStatus: "FAILED" },
+    { error: new TaskSkippedError("Attempt was replaced"), expectedStatus: "SKIPPED" },
+  ])("records $expectedStatus for a checkout that cannot be retried", async ({ error, expectedStatus }) => {
+    const { client, paymentLedgerService, finishTask, task, runTask } = createFixture(
+      PAYMENT_TASKS.OPEN_PAYMENT_CHECKOUT.type
+    )
+    paymentLedgerService.startCheckout.mockRejectedValue(error)
+
+    await runTask()
+
+    expect(finishTask).toHaveBeenCalledExactlyOnceWith(client, task, expectedStatus)
+  })
+
+  it("fails an invalid checkout payload without calling the workflow or retrying", async () => {
+    const { client, paymentLedgerService, finishTask, task, runTask } = createFixture(
+      PAYMENT_TASKS.OPEN_PAYMENT_CHECKOUT.type
+    )
+    task.payload = {}
+
+    await runTask()
+
+    expect(paymentLedgerService.startCheckout).not.toHaveBeenCalled()
+    expect(finishTask).toHaveBeenCalledExactlyOnceWith(client, task, "FAILED")
+  })
+
   it("does not execute or acknowledge a checkout claimed by another worker", async () => {
-    const { discoveryService, paymentWorkflowService, finishTask, runTask } = createFixture(
+    const { discoveryService, paymentLedgerService, finishTask, runTask } = createFixture(
       PAYMENT_TASKS.OPEN_PAYMENT_CHECKOUT.type
     )
     discoveryService.claimNextTask.mockReset().mockResolvedValue(null)
 
     await runTask()
 
-    expect(paymentWorkflowService.openCheckout).not.toHaveBeenCalled()
+    expect(paymentLedgerService.startCheckout).not.toHaveBeenCalled()
     expect(finishTask).not.toHaveBeenCalled()
   })
 
   it("keeps attendance pool changes inside a transaction", async () => {
-    const { client, transactionHandle, attendanceService, finishTask, task, runTask } = createFixture(
+    const { client, transactionHandle, attendanceRepository, finishTask, task, runTask } = createFixture(
       ATTENDANCE_TASKS.MERGE_ATTENDANCE_POOLS.type
     )
+    attendanceRepository.findAttendanceById.mockResolvedValue(mock<Attendance>({ pools: [] }))
 
     await runTask()
 
     expect(client.$transaction).toHaveBeenCalledOnce()
-    expect(attendanceService.executeMergeEventPoolsTask).toHaveBeenCalledExactlyOnceWith(transactionHandle, {
-      attendanceId: "attendance",
-    })
+    expect(attendanceRepository.findAttendanceById).toHaveBeenCalledExactlyOnceWith(transactionHandle, "attendance")
     expect(finishTask).toHaveBeenCalledExactlyOnceWith(client, task, "COMPLETED")
   })
 })

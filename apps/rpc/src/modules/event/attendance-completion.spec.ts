@@ -1,11 +1,11 @@
 import { TZDate } from "@date-fns/tz"
 import { EventEmitter } from "node:events"
-import type { DBClient, DBHandle } from "@dotkomonline/db"
+import { type DBClient, Prisma } from "@dotkomonline/db"
 import { getCurrentUTC } from "@dotkomonline/utils"
 import { addHours, addMinutes, subMinutes } from "date-fns"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mock } from "vitest-mock-extended"
-import { TaskSkippedError } from "../../error"
+import { RetryableTaskError, TaskSkippedError } from "../../error"
 import { DEFAULT_MARK_DURATION, type Mark } from "../mark/mark"
 import type { PaymentView } from "../payment/payment"
 import type { Task } from "../task/task"
@@ -195,13 +195,17 @@ describe("attendance completion helpers", () => {
 
 function createPaymentContext(deregisterDeadline: Date, paymentStatus: PaymentView["status"]) {
   const eventEmitter = new EventEmitter()
-  const handle = mock<DBHandle>()
+  const handle = mock<DBClient>()
+  handle.$transaction.mockImplementation(async (operation) => operation(handle))
   const attendanceRepository = mock<Parameters<typeof getAttendanceService>[1]>()
   const taskSchedulingService = mock<Parameters<typeof getAttendanceService>[2]>()
   const markService = mock<Parameters<typeof getAttendanceService>[4]>()
   const personalMarkService = mock<Parameters<typeof getAttendanceService>[5]>()
   const attendancePaymentService = mock<Parameters<typeof getAttendanceService>[6]>()
   const eventService = mock<Parameters<typeof getAttendanceService>[7]>()
+  const emailService = mock<Parameters<typeof getAttendanceService>[11]>()
+  emailService.send.mockResolvedValue(undefined)
+
   const attendee = createAttendee({
     payment: mock<PaymentView>({
       id: "payment",
@@ -233,20 +237,25 @@ function createPaymentContext(deregisterDeadline: Date, paymentStatus: PaymentVi
 
     return attendee
   })
-  const findCompletion = taskSchedulingService.findLatestBy.calledWith(
-    handle,
-    ATTENDANCE_TASKS.VERIFY_ATTENDANCE_COMPLETION,
-    "attendeeId",
-    attendee.id
-  )
-  const findCharge = taskSchedulingService.findLatestBy.calledWith(
-    handle,
-    PAYMENT_TASKS.CHARGE_ATTENDEE,
-    "attendeeId",
-    attendee.id
-  )
-  findCompletion.mockResolvedValue(null)
-  findCharge.mockResolvedValue(null)
+
+  const findCompletion = vi.fn<() => Promise<Task | null>>().mockResolvedValue(null)
+  const findCharge = vi.fn<() => Promise<Task | null>>().mockResolvedValue(null)
+  taskSchedulingService.findLatestBy.mockImplementation(async (database, task, key, value) => {
+    if (database !== handle || key !== "attendeeId" || value !== attendee.id) {
+      return null
+    }
+
+    if (task.type === ATTENDANCE_TASKS.VERIFY_ATTENDANCE_COMPLETION.type) {
+      return findCompletion()
+    }
+
+    if (task.type === PAYMENT_TASKS.CHARGE_ATTENDEE.type) {
+      return findCharge()
+    }
+
+    return null
+  })
+
   eventService.getByAttendanceId.mockResolvedValue(event)
   const payment = mock<PaymentView>({
     id: "payment",
@@ -283,11 +292,13 @@ function createPaymentContext(deregisterDeadline: Date, paymentStatus: PaymentVi
     mock(),
     mock(),
     mock({ WEB_PUBLIC_ORIGIN: "https://online.ntnu.no" }),
-    mock()
+    emailService
   )
 
   return {
     eventEmitter,
+    emailService,
+    eventService,
     handle,
     attendee,
     attendance,
@@ -359,6 +370,60 @@ describe("checkout recovery after registration", () => {
     expect(result.payment).not.toBeNull()
     expect(attendancePaymentService.openCheckout).toHaveBeenCalledExactlyOnceWith(client, attendee.payment?.id)
     expect(attendanceRepository.deleteAttendeeById).not.toHaveBeenCalled()
+  })
+})
+
+describe("attendance task transactions", () => {
+  it("only notifies organizers about missed attendance after the marks commit", async () => {
+    const { handle, attendance, attendanceService, eventService, emailService, personalMarkService } =
+      createPaymentContext(getCurrentUTC(), "PAID")
+    eventService.findEvents.mockResolvedValue([
+      mock<Event>({
+        id: "event",
+        title: "Test event",
+        attendanceId: attendance.id,
+        markForMissedAttendance: true,
+        hostingGroups: [],
+      }),
+    ])
+    handle.$transaction.mockImplementationOnce(async (operation) => {
+      const result = await operation(handle)
+
+      expect(personalMarkService.addToUser).toHaveBeenCalledOnce()
+      expect(emailService.send).not.toHaveBeenCalled()
+
+      return result
+    })
+
+    await attendanceService.executeVerifyAttendeeAttendedTaskRecurringTask(handle)
+
+    expect(handle.$transaction).toHaveBeenCalledOnce()
+    expect(emailService.send).toHaveBeenCalledOnce()
+  })
+
+  it("retries a failed reservation commit without sending a confirmation", async () => {
+    const { handle, attendee, attendance, attendanceService, emailService, attendanceRepository } =
+      createPaymentContext(addHours(getCurrentUTC(), 48), "UNPAID")
+    attendee.registeredAt = null
+    attendee.payment = null
+    attendance.pools = [mock<AttendancePool>({ id: attendee.attendancePoolId, capacity: 1 })]
+    handle.$transaction.mockImplementationOnce(async (operation) => {
+      await operation(handle)
+
+      throw new Prisma.PrismaClientKnownRequestError("Write conflict", {
+        code: "P2034",
+        clientVersion: "test",
+      })
+    })
+
+    const reservation = attendanceService.executeReserveAttendeeTask(handle, {
+      attendanceId: attendance.id,
+      attendeeId: attendee.id,
+    })
+
+    await expect(reservation).rejects.toBeInstanceOf(RetryableTaskError)
+    expect(attendanceRepository.updateAttendeeById).toHaveBeenCalledOnce()
+    expect(emailService.send).not.toHaveBeenCalled()
   })
 })
 

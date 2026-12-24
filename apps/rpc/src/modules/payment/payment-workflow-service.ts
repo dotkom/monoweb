@@ -1,4 +1,7 @@
 import type { DBClient, DBHandle } from "@dotkomonline/db"
+import { InvalidArgumentError, RetryableTaskError, TaskSkippedError } from "../../error"
+import type { InferTaskData } from "../task/task-definition"
+import type { PAYMENT_TASKS } from "./payment-tasks"
 import type { PaymentAttemptIdentifiers, PaymentRecord } from "./payment"
 import type { PaymentLedgerService } from "./payment-ledger-service"
 
@@ -12,6 +15,11 @@ export interface PaymentWorkflowService {
    * Updates the payment attempt using Stripe data, then runs the payment change handler.
    */
   syncAttempt(handle: DBHandle, attemptId: string, identifiers: PaymentAttemptIdentifiers): Promise<PaymentRecord>
+
+  executeOpenPaymentCheckoutTask(
+    client: DBClient,
+    task: InferTaskData<typeof PAYMENT_TASKS.OPEN_PAYMENT_CHECKOUT>
+  ): Promise<void>
 }
 
 /**
@@ -42,6 +50,19 @@ export function getPaymentWorkflowService(
       await onPaymentChanged(handle, payment)
 
       return payment
+    },
+
+    async executeOpenPaymentCheckoutTask(client, { paymentAttemptId }) {
+      try {
+        await this.openCheckout(client, paymentAttemptId)
+      } catch (error) {
+        if (error instanceof TaskSkippedError || error instanceof InvalidArgumentError) {
+          throw error
+        }
+
+        // We reuse the attempt's idempotency key even if Stripe already created the session.
+        throw new RetryableTaskError(error)
+      }
     },
   }
 }

@@ -7,9 +7,6 @@ export interface TaskDefinition<Data = unknown, Type extends TaskType = TaskType
   type: Type
   getSchema(): z.ZodType<Data>
   isHighPriority?: boolean
-  canRestart?: boolean
-  canRetry?: boolean
-  isTransientError?(error: unknown): boolean
 }
 
 export type InferTaskData<Definition extends TaskDefinition> = z.output<ReturnType<Definition["getSchema"]>>
