@@ -25,6 +25,12 @@ export class ResourceExhaustedError extends ApplicationError {}
 export class ForbiddenError extends ApplicationError {}
 export class TaskSkippedError extends ApplicationError {}
 
+export class RetryableTaskError extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : "Task failed", { cause })
+  }
+}
+
 /**
  * This should probably have been called UnauthenticatedError, but this follows tRPC Error code naming scheme.
  *

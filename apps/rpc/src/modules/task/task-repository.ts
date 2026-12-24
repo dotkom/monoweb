@@ -32,7 +32,6 @@ export interface TaskRepository {
 
 export function getTaskRepository(definitions: TaskDefinition[]): TaskRepository {
   const supportedTypes = definitions.map((task) => task.type)
-  const retriableTypes = definitions.filter((task) => task.canRestart === true).map((task) => task.type)
   const priorityTypes = definitions.filter((task) => task.isHighPriority === true).map((task) => task.type)
 
   return {
@@ -102,7 +101,7 @@ export function getTaskRepository(definitions: TaskDefinition[]): TaskRepository
     async claimNextTask(handle, claimedAt, retryIfStartedBefore) {
       // We use SQL because Prisma 7.8 doesn't support FOR UPDATE SKIP LOCKED in its query API.
       const [task] = await handle.$queryRawTyped(
-        sql.claimNextTask(claimedAt, retryIfStartedBefore, supportedTypes, retriableTypes, priorityTypes)
+        sql.claimNextTask(claimedAt, retryIfStartedBefore, supportedTypes, priorityTypes)
       )
 
       return parseOrReport(ClaimedTaskSchema.nullable(), task ?? null)

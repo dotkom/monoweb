@@ -1,5 +1,5 @@
 import { TZDate } from "@date-fns/tz"
-import type { DBClient, DBHandle } from "@dotkomonline/db"
+import { type DBClient, type DBHandle, Prisma, PRISMA_TRANSIENT_ERRORS } from "@dotkomonline/db"
 import { type Logger, getLogger } from "@dotkomonline/logger"
 import {
   type Attendance,
@@ -67,6 +67,7 @@ import {
   InvalidArgumentError,
   NotFoundError,
   ResourceExhaustedError,
+  RetryableTaskError,
   TaskSkippedError,
 } from "../../error"
 import { validateTurnstileToken } from "../../turnstile"
@@ -83,6 +84,7 @@ import {
 } from "../mark/mark"
 import type { MarkService } from "../mark/mark-service"
 import type { PersonalMarkService } from "../mark/personal-mark-service"
+import { isTransientStripeError } from "../payment/stripe-payment"
 import type { PaymentView } from "../payment/payment"
 import type { AttendancePaymentService } from "./attendance-payment-service"
 import type { TaskId } from "../task/task"
@@ -274,16 +276,11 @@ export interface AttendanceService {
    * Updates attendee details and handles payment creation or cancellation when registration changes.
    */
   updateAttendeeById(handle: DBHandle, attendeeId: AttendeeId, data: Partial<AttendeeWrite>): Promise<Attendee>
-  executeReserveAttendeeTask(
-    handle: DBHandle,
-    task: InferTaskData<typeof ATTENDANCE_TASKS.RESERVE_ATTENDEE>
-  ): Promise<void>
   deregisterAttendee(handle: DBHandle, attendeeId: AttendeeId, options: EventDeregistrationOptions): Promise<void>
   findChargeAttendeeScheduleDate(handle: DBHandle, attendeeId: AttendeeId): Promise<Date | null>
 
   updateAttendancePaymentPrice(handle: DBHandle, attendanceId: AttendanceId, priceNok: number | null): Promise<void>
   deleteAttendancePayment(handle: DBHandle, attendance: Attendance): Promise<void>
-  executeChargeAttendeeTask(handle: DBHandle, task: InferTaskData<typeof PAYMENT_TASKS.CHARGE_ATTENDEE>): Promise<void>
   openAttendeeCheckout(client: DBClient, attendeeId: AttendeeId): Promise<Attendee>
   prepareAttendeePayment(handle: DBHandle, attendeeId: AttendeeId, completionDeadline: TZDate): Promise<PaymentView>
   cancelAttendeePayment(handle: DBHandle, attendeeId: AttendeeId, refundedByUserId: UserId): Promise<void>
@@ -299,16 +296,6 @@ export interface AttendanceService {
    */
   syncAttendeePayment(handle: DBHandle, attendeeId: AttendeeId): Promise<void>
   createAttendeePaymentCharge(handle: DBHandle, attendeeId: AttendeeId): Promise<void>
-  executeVerifyAttendanceCompletionTask(
-    handle: DBHandle,
-    task: InferTaskData<typeof ATTENDANCE_TASKS.VERIFY_ATTENDANCE_COMPLETION>
-  ): Promise<void>
-  executeVerifyFeedbackAnsweredTask(
-    handle: DBHandle,
-    task: InferTaskData<typeof ATTENDANCE_TASKS.VERIFY_FEEDBACK_ANSWERED>
-  ): Promise<void>
-  executeSendFeedbackFormLinkEmailsRecurringTask(handle: DBHandle): Promise<void>
-  executeVerifyAttendeeAttendedTaskRecurringTask(handle: DBHandle): Promise<void>
 
   /**
    * Register that an attendee has physically attended an event.
@@ -323,12 +310,28 @@ export interface AttendanceService {
     existingTaskId: TaskId | null,
     mergeTime: TZDate | null
   ): Promise<TaskId | null>
-  executeMergeEventPoolsTask(
-    handle: DBHandle,
-    task: InferTaskData<typeof ATTENDANCE_TASKS.MERGE_ATTENDANCE_POOLS>
-  ): Promise<void>
 
   notifyAttendees(handle: DBHandle, attendanceId: AttendanceId, message: string, title: string): Promise<void>
+
+  executeChargeAttendeeTask(client: DBClient, task: InferTaskData<typeof PAYMENT_TASKS.CHARGE_ATTENDEE>): Promise<void>
+  executeMergeEventPoolsTask(
+    client: DBClient,
+    task: InferTaskData<typeof ATTENDANCE_TASKS.MERGE_ATTENDANCE_POOLS>
+  ): Promise<void>
+  executeReserveAttendeeTask(
+    client: DBClient,
+    task: InferTaskData<typeof ATTENDANCE_TASKS.RESERVE_ATTENDEE>
+  ): Promise<void>
+  executeSendFeedbackFormLinkEmailsRecurringTask(client: DBClient): Promise<void>
+  executeVerifyAttendanceCompletionTask(
+    client: DBClient,
+    task: InferTaskData<typeof ATTENDANCE_TASKS.VERIFY_ATTENDANCE_COMPLETION>
+  ): Promise<void>
+  executeVerifyAttendeeAttendedTaskRecurringTask(client: DBClient): Promise<void>
+  executeVerifyFeedbackAnsweredTask(
+    client: DBClient,
+    task: InferTaskData<typeof ATTENDANCE_TASKS.VERIFY_FEEDBACK_ANSWERED>
+  ): Promise<void>
 }
 
 export function getAttendanceService(
@@ -534,6 +537,16 @@ export function getAttendanceService(
       return await attendanceRepository.createAttendance(handle, data)
     },
 
+    async deleteAttendance(handle, attendanceId) {
+      const attendance = await this.getAttendanceById(handle, attendanceId)
+
+      if (attendance.pools.length > 0) {
+        throw new FailedPreconditionError(`Cannot delete Attendance(ID=${attendanceId}) because it still has pools`)
+      }
+
+      await attendanceRepository.deleteAttendanceById(handle, attendanceId)
+    },
+
     async findAttendanceById(handle, attendanceId) {
       return await attendanceRepository.findAttendanceById(handle, attendanceId)
     },
@@ -556,6 +569,14 @@ export function getAttendanceService(
       return attendance
     },
 
+    async getAttendancesByIds(handle, attendanceIds) {
+      return await attendanceRepository.findAttendancesByIds(handle, attendanceIds)
+    },
+
+    async getAttendanceSummariesByIds(handle, attendanceIds, userId) {
+      return await attendanceRepository.findAttendanceSummariesByIds(handle, attendanceIds, userId)
+    },
+
     async getAttendanceByPoolId(handle, attendancePoolId) {
       const attendance = await attendanceRepository.findAttendanceByPoolId(handle, attendancePoolId)
 
@@ -574,14 +595,6 @@ export function getAttendanceService(
       }
 
       return attendance
-    },
-
-    async getAttendancesByIds(handle, attendanceIds) {
-      return await attendanceRepository.findAttendancesByIds(handle, attendanceIds)
-    },
-
-    async getAttendanceSummariesByIds(handle, attendanceIds, userId) {
-      return await attendanceRepository.findAttendanceSummariesByIds(handle, attendanceIds, userId)
     },
 
     async updateAttendanceById(handle, attendanceId, data) {
@@ -666,6 +679,10 @@ export function getAttendanceService(
       return await attendanceRepository.createAttendancePool(handle, attendanceId, taskId, data)
     },
 
+    async deleteAttendancePool(handle, attendancePoolId) {
+      await attendanceRepository.deleteAttendancePoolById(handle, attendancePoolId)
+    },
+
     async updateAttendancePool(handle, attendancePoolId, data) {
       validateAttendancePoolWrite(data)
 
@@ -688,20 +705,6 @@ export function getAttendanceService(
       const taskId = await this.rescheduleMergeEventPoolsTask(handle, attendance.id, pool.taskId, mergeTime)
 
       return await attendanceRepository.updateAttendancePoolById(handle, attendancePoolId, taskId, data)
-    },
-
-    async deleteAttendancePool(handle, attendancePoolId) {
-      await attendanceRepository.deleteAttendancePoolById(handle, attendancePoolId)
-    },
-
-    async deleteAttendance(handle, attendanceId) {
-      const attendance = await this.getAttendanceById(handle, attendanceId)
-
-      if (attendance.pools.length > 0) {
-        throw new FailedPreconditionError(`Cannot delete Attendance(ID=${attendanceId}) because it still has pools`)
-      }
-
-      await attendanceRepository.deleteAttendanceById(handle, attendanceId)
     },
 
     async getRegistrationAvailability(handle, attendanceId, turnstileToken, userId, options) {
@@ -1070,45 +1073,6 @@ export function getAttendanceService(
       return updatedAttendee
     },
 
-    async executeReserveAttendeeTask(handle, { attendanceId, attendeeId }) {
-      const attendance = await this.findAttendanceById(handle, attendanceId)
-      if (attendance === null) {
-        throw new TaskSkippedError(`Attendance(ID=${attendanceId}) no longer exists`)
-      }
-
-      const event = await eventService.getByAttendanceId(handle, attendance.id)
-
-      const attendee = attendance.attendees.find((a) => a.id === attendeeId)
-      if (attendee === undefined) {
-        throw new TaskSkippedError(`Attendee(ID=${attendeeId}) no longer exists in Attendance(ID=${attendanceId})`)
-      }
-
-      if (attendee.registeredAt !== null) {
-        return
-      }
-
-      const hasRoom = await attendanceRepository.hasRoomForReservation(handle, attendee.attendancePoolId)
-
-      if (!hasRoom) {
-        return
-      }
-
-      if (isFuture(attendee.registrationEligibleAt)) {
-        logger.warn(
-          "ReserveAttendee task for Attendee(ID=%s) ran before registrationEligibleAt %s.",
-          attendee.id,
-          attendee.registrationEligibleAt.toUTCString()
-        )
-      }
-
-      const data = AttendeeWriteSchema.parse(attendee)
-      data.registeredAt = getCurrentUTC()
-
-      const updatedAttendee = await this.updateAttendeeById(handle, attendeeId, data)
-
-      sendEventRegistrationEmail(event, attendance, updatedAttendee)
-    },
-
     async deregisterAttendee(handle, attendeeId, options) {
       const attendance = await this.getAttendanceByAttendeeId(handle, attendeeId)
       const attendee = attendance.attendees.find((attendee) => attendee.id === attendeeId)
@@ -1221,6 +1185,22 @@ export function getAttendanceService(
       return job.scheduledAt
     },
 
+    async updateAttendancePaymentPrice(handle, attendanceId, priceNok) {
+      if (priceNok !== null && priceNok < 0) {
+        throw new InvalidArgumentError(
+          `Tried to set negative price (${priceNok} NOK) for Attendance(ID=${attendanceId})`
+        )
+      }
+
+      const attendance = await this.getAttendanceById(handle, attendanceId)
+
+      if (priceNok === null || priceNok === 0) {
+        await this.deleteAttendancePayment(handle, attendance)
+      }
+
+      await attendanceRepository.updateAttendancePaymentPrice(handle, attendanceId, priceNok)
+    },
+
     async deleteAttendancePayment(handle, attendance: Attendance) {
       for (const attendee of attendance.attendees) {
         if (attendee.payment === null) {
@@ -1280,44 +1260,6 @@ export function getAttendanceService(
       if (errors.length !== 0) {
         throw new AggregateError(errors, "Failed to cancel one or more tasks")
       }
-    },
-
-    async updateAttendancePaymentPrice(handle, attendanceId, priceNok) {
-      if (priceNok !== null && priceNok < 0) {
-        throw new InvalidArgumentError(
-          `Tried to set negative price (${priceNok} NOK) for Attendance(ID=${attendanceId})`
-        )
-      }
-
-      const attendance = await this.getAttendanceById(handle, attendanceId)
-
-      if (priceNok === null || priceNok === 0) {
-        await this.deleteAttendancePayment(handle, attendance)
-      }
-
-      await attendanceRepository.updateAttendancePaymentPrice(handle, attendanceId, priceNok)
-    },
-
-    async executeChargeAttendeeTask(handle, { attendeeId, paymentAttemptId }) {
-      const attendance = await this.findAttendanceByAttendeeId(handle, attendeeId)
-
-      if (attendance === null) {
-        throw new TaskSkippedError(`Attendance for Attendee(ID=${attendeeId}) no longer exists`)
-      }
-
-      const attendee = attendance.attendees.find((candidate) => candidate.id === attendeeId)
-
-      if (attendee === undefined) {
-        throw new TaskSkippedError(`Attendee(ID=${attendeeId}) no longer exists in Attendance(ID=${attendance.id})`)
-      }
-
-      logger.info("Executing Stripe charge for Attendee(ID=%s) of Attendance(ID=%s)", attendee.id, attendance.id)
-
-      if (attendee.payment?.attemptId !== paymentAttemptId) {
-        throw new TaskSkippedError(`PaymentAttempt(ID=${paymentAttemptId}) is no longer the attendee's current attempt`)
-      }
-
-      await this.createAttendeePaymentCharge(handle, attendee.id)
     },
 
     async openAttendeeCheckout(client, attendeeId) {
@@ -1380,34 +1322,6 @@ export function getAttendanceService(
       }
 
       return payment
-    },
-
-    async createAttendeePaymentCharge(handle, attendeeId) {
-      const attendance = await this.getAttendanceByAttendeeId(handle, attendeeId)
-      const attendee = attendance.attendees.find((attendee) => attendee.id === attendeeId)
-
-      if (attendee === undefined) {
-        throw new NotFoundError(`Attendee(ID=${attendeeId}) not found in Attendance(ID=${attendance.id})`)
-      }
-
-      if (attendee.payment === null) {
-        return
-      }
-
-      const payment = await attendancePaymentService.syncPayment(handle, attendee.payment.id)
-
-      if (payment.status === "PAID") {
-        return
-      }
-
-      if (payment.status !== "AUTHORIZED") {
-        throw new TaskSkippedError(
-          `Payment(ID=${attendee.payment.id}) has status ${payment.status} and has no reservation to capture`
-        )
-      }
-
-      await attendancePaymentService.capture(handle, attendee.payment.id)
-      await broadcastPaymentChange(handle, attendance, attendeeId)
     },
 
     async cancelAttendeePayment(handle, attendeeId, refundedByUserId: UserId) {
@@ -1500,308 +1414,32 @@ export function getAttendanceService(
       await completePaymentRequirement(handle, attendance, attendeeId, payment)
     },
 
-    async executeVerifyAttendanceCompletionTask(handle, { attendeeId }) {
-      const attendance = await this.findAttendanceByAttendeeId(handle, attendeeId)
-      if (attendance === null) {
-        throw new TaskSkippedError(`Attendance for Attendee(ID=${attendeeId}) no longer exists`)
-      }
-
-      const event = await eventService.getByAttendanceId(handle, attendance.id)
+    async createAttendeePaymentCharge(handle, attendeeId) {
+      const attendance = await this.getAttendanceByAttendeeId(handle, attendeeId)
       const attendee = attendance.attendees.find((attendee) => attendee.id === attendeeId)
 
       if (attendee === undefined) {
-        throw new TaskSkippedError(`Attendee(ID=${attendeeId}) no longer exists in Attendance(ID=${attendance.id})`)
+        throw new NotFoundError(`Attendee(ID=${attendeeId}) not found in Attendance(ID=${attendance.id})`)
       }
 
-      if (attendee.completionDeadline === null || isAfter(attendee.completionDeadline, getCurrentUTC())) {
+      if (attendee.payment === null) {
         return
       }
 
-      const payment =
-        attendee.payment === null ? null : await attendancePaymentService.syncPayment(handle, attendee.payment.id)
-      const synchronizedAttendee = { ...attendee, payment }
+      const payment = await attendancePaymentService.syncPayment(handle, attendee.payment.id)
 
-      if (getMissingAttendanceCompletionRequirements(attendance, synchronizedAttendee).length === 0) {
-        if (payment?.isRequirementSatisfied) {
-          await completePaymentRequirement(handle, attendance, attendeeId, payment)
-        } else {
-          await clearAttendeeCompletionDeadline(handle, attendeeId)
-        }
-
-        await broadcastPaymentChange(handle, attendance, attendeeId)
-
+      if (payment.status === "PAID") {
         return
       }
 
-      if (payment === null) {
-        return
-      }
-
-      // The reservation timeout bounds checkout outages, but an unavailable checkout is not a missed payment.
-      if (payment.isCheckoutPending) {
-        await this.deregisterAttendee(handle, attendeeId, {
-          ignoreDeregistrationWindow: true,
-        })
-
-        return
-      }
-
-      const hasUnpaidAttempt =
-        payment.status === "UNPAID" ||
-        payment.status === "CANCELLED" ||
-        payment.status === "EXPIRED" ||
-        payment.status === "FAILED"
-
-      // Based on whether the deadline has passed, we either kick them off the event, or suspend them indefinitely
-      if (hasUnpaidAttempt && isPast(attendance.deregisterDeadline)) {
-        const mark = await markService.create(
-          handle,
-          {
-            details: `Suspensjon for å ikke betale for arrangement ${event.title}`,
-            // We do not have a method for indefinite duration yet.
-            duration: INDEFINITE_SUSPENSION_DURATION,
-            title: "Suspensjon for manglende betaling",
-            type: "MISSING_PAYMENT",
-            // Immediate suspension
-            weight: SUSPENSION_MARK_WEIGHT,
-          },
-          event.hostingGroups.map((group) => group.slug)
+      if (payment.status !== "AUTHORIZED") {
+        throw new TaskSkippedError(
+          `Payment(ID=${attendee.payment.id}) has status ${payment.status} and has no reservation to capture`
         )
-
-        await personalMarkService.addToUser(handle, attendee.userId, mark.id)
-
-        const missingPaymentMark = await markService.create(
-          handle,
-          {
-            details: `Betalingsfristen for arrangement ${event.title} ble ikke overholdt`,
-            duration: DEFAULT_MARK_DURATION,
-            title: `Manglende betaling for ${event.title}`,
-            type: "MISSING_PAYMENT",
-            weight: 1,
-          },
-          event.hostingGroups.map((group) => group.slug)
-        )
-
-        await personalMarkService.addToUser(handle, attendee.userId, missingPaymentMark.id)
-
-        await clearAttendeeCompletionDeadline(handle, attendeeId)
-
-        logger.info(
-          "Suspended User(ID=%s) for missing payment for Event(ID=%s,Title=%s) with deregister deadline %s",
-          attendee.userId,
-          event.id,
-          event.title,
-          attendance.deregisterDeadline
-        )
-      } else if (hasUnpaidAttempt) {
-        await this.deregisterAttendee(handle, attendeeId, {
-          // TODO: Maybe this should be false?
-          ignoreDeregistrationWindow: true,
-          automaticDeregistrationReason: {
-            title: "Påmeldingen ble ikke fullført",
-            details: "Betalingen ble ikke gjennomført innen fristen.",
-          },
-        })
-      } else {
-        await broadcastPaymentChange(handle, attendance, attendeeId)
-      }
-    },
-
-    async executeVerifyFeedbackAnsweredTask(handle, { feedbackFormId }) {
-      const previousTask = await taskSchedulingService.findLatestBy(
-        handle,
-        ATTENDANCE_TASKS.VERIFY_FEEDBACK_ANSWERED,
-        "feedbackFormId",
-        feedbackFormId
-      )
-
-      if (previousTask?.status === "COMPLETED") {
-        throw new Error("executeVerifyFeedbackAnsweredTask tried to run after already having completed")
       }
 
-      const feedbackForm = await feedbackFormService.findById(handle, feedbackFormId)
-      if (feedbackForm === null) {
-        throw new TaskSkippedError(`FeedbackForm(ID=${feedbackFormId}) no longer exists`)
-      }
-
-      if (!isPast(feedbackForm.answerDeadline)) {
-        throw new Error("executeVerifyFeedbackAnsweredTask tried to run before answerDeadline on feedback form passed")
-      }
-
-      const attendance = await attendanceRepository.findAttendanceByEventId(handle, feedbackForm.eventId)
-      const attendees = attendance?.attendees ?? []
-
-      if (attendees.length === 0) {
-        return
-      }
-
-      const attendedAttendees = attendees.filter((attendee) => Boolean(attendee.attendedAt))
-
-      const event = await eventService.getEventById(handle, feedbackForm.eventId)
-
-      if (!isPast(event.end)) {
-        throw new Error("executeVerifyFeedbackAnsweredTask tried to run before end on event passed")
-      }
-
-      const answers = await feedbackAnswerService.findManyByFeedbackFormId(handle, feedbackForm.id)
-
-      const attendeesWithoutAnswers = attendedAttendees.filter(
-        (attendee) => !answers.some((answer) => answer.attendeeId === attendee.id)
-      )
-
-      if (attendeesWithoutAnswers.length === 0) return
-
-      const mark = await markService.create(
-        handle,
-        {
-          title: `Manglende tilbakemelding på ${event.title}`,
-          duration: DEFAULT_MARK_DURATION,
-          type: "MISSING_FEEDBACK",
-          weight: 2,
-          details: null,
-        },
-        event.hostingGroups.map((group) => group.slug)
-      )
-
-      const personalMarkPromises = attendeesWithoutAnswers.map(async (attendee) =>
-        personalMarkService.addToUser(handle, attendee.user.id, mark.id)
-      )
-
-      await Promise.all([...personalMarkPromises])
-    },
-
-    async executeSendFeedbackFormLinkEmailsRecurringTask(handle) {
-      const eventsEndedYesterday = await eventService.findEvents(handle, {
-        byHasFeedbackForm: true,
-        byEndDate: {
-          min: new TZDate(startOfYesterday()),
-          max: new TZDate(endOfYesterday()),
-        },
-      })
-
-      const promises = eventsEndedYesterday.map(async (event) => {
-        if (!event.attendanceId) {
-          return
-        }
-
-        const feedbackForm = await feedbackFormService.findByEventId(handle, event.id)
-        if (!feedbackForm) {
-          return
-        }
-
-        const attendance = await this.getAttendanceById(handle, event.attendanceId)
-
-        const attendees = attendance.attendees
-        const attendedAttendees = attendees.filter((attendee) => Boolean(attendee.attendedAt))
-
-        const answers = await feedbackAnswerService.findManyByFeedbackFormId(handle, feedbackForm.id)
-
-        const attendeesWithoutAnswers = attendedAttendees.filter(
-          (attendee) => !answers.some((answer) => answer.attendeeId === attendee.id)
-        )
-        const bcc = attendeesWithoutAnswers.map((a) => a.user.email).filter((email) => email !== null)
-
-        if (bcc.length === 0) {
-          return
-        }
-
-        const hostingGroupEmail = findFirstHostingGroupEmail(event) ?? "bedkom@online.ntnu.no"
-        logger.info(
-          "Sending feedback form email for Event(ID=%s) to %d attendees from email %s",
-          event.id,
-          bcc.length,
-          hostingGroupEmail
-        )
-
-        await emailService.send({
-          fromEmailAddress: hostingGroupEmail,
-          bcc,
-          subject: formatEmailSubject(`Tilbakemelding på ${event.title}`),
-          definition: emails.FEEDBACK_FORM_LINK,
-          data: {
-            eventName: event.title,
-            eventLink: createAbsoluteEventPageUrl(configuration.WEB_PUBLIC_ORIGIN, event.id, event.title),
-            eventImageUrl: event.imageUrl,
-            feedbackLink: `${configuration.WEB_PUBLIC_ORIGIN}/tilbakemelding/${event.id}`,
-            eventStart: event.start.toISOString(),
-            feedbackDeadline: feedbackForm.answerDeadline.toISOString(),
-            organizerEmail: hostingGroupEmail,
-          },
-        })
-      })
-
-      await Promise.all(promises)
-    },
-
-    async executeVerifyAttendeeAttendedTaskRecurringTask(handle) {
-      const eventsEndedYesterday = await eventService.findEvents(handle, {
-        byEndDate: {
-          min: new TZDate(startOfYesterday()),
-          max: new TZDate(endOfYesterday()),
-        },
-      })
-
-      const errors: Error[] = []
-
-      for (const event of eventsEndedYesterday) {
-        if (event.attendanceId === null || !event.markForMissedAttendance) {
-          continue
-        }
-
-        try {
-          const attendance = await this.getAttendanceById(handle, event.attendanceId)
-          const attendeesNotAttended = attendance.attendees.filter(
-            (attendee) => attendee.registeredAt !== null && attendee.attendedAt === null
-          )
-
-          if (attendeesNotAttended.length === 0) {
-            continue
-          }
-
-          const mark = await markService.create(
-            handle,
-            {
-              title: `Manglende oppmøte på ${event.title}`,
-              duration: DEFAULT_MARK_DURATION,
-              type: "MISSED_ATTENDANCE",
-              weight: 3,
-              details: null,
-            },
-            event.hostingGroups.map((group) => group.slug)
-          )
-
-          await Promise.all(
-            attendeesNotAttended.map((attendee) => personalMarkService.addToUser(handle, attendee.user.id, mark.id))
-          )
-
-          const organizerEmails = [...new Set(getOrganizerEmails(event))]
-
-          const eventLink = createAbsoluteEventPageUrl(configuration.WEB_PUBLIC_ORIGIN, event.id, event.title)
-          const markLink = new URL(`/admin/prikker/${mark.id}`, configuration.WEB_PUBLIC_ORIGIN).toString()
-
-          await emailService.send({
-            replyTo: [DEFAULT_EMAIL_FROM_EMAIL_ADDRESS],
-            to: organizerEmails,
-            subject: formatEmailSubject(`Automatiske prikker for manglende oppmøte på ${event.title}`),
-            definition: emails.EVENT_MISSED_ATTENDANCE_MARKS,
-            data: {
-              eventName: event.title,
-              eventLink,
-              markLink,
-              affectedAttendeeCount: attendeesNotAttended.length,
-            },
-          })
-        } catch (e) {
-          logger.error("Received error when attempting to create marks: %o", e)
-          if (e instanceof Error) {
-            errors.push(e)
-          }
-        }
-      }
-
-      if (errors.length !== 0) {
-        throw new AggregateError(errors, "Failed to give marks to one or more attendees")
-      }
+      await attendancePaymentService.capture(handle, attendee.payment.id)
+      await broadcastPaymentChange(handle, attendance, attendeeId)
     },
 
     async registerAttendance(handle, attendeeId, attendedAt = getCurrentUTC()) {
@@ -1846,59 +1484,6 @@ export function getAttendanceService(
       return await this.scheduleMergeEventPoolsTask(handle, attendanceId, mergeTime)
     },
 
-    async executeMergeEventPoolsTask(handle, { attendanceId }) {
-      const attendance = await this.findAttendanceById(handle, attendanceId)
-      if (attendance === null) {
-        throw new TaskSkippedError(`Attendance(ID=${attendanceId}) no longer exists`)
-      }
-
-      const isMergeable = (pool: AttendancePool) => {
-        if (pool.mergeDelayHours === null || pool.mergeDelayHours <= 0) {
-          return true
-        }
-
-        const mergeTime = addHours(new TZDate(attendance.registerStart), pool.mergeDelayHours)
-        return !isFuture(mergeTime)
-      }
-
-      // TODO: Maybe use a utility for partitioning the pools rather than two filters?
-      // A pending pool is one that is not yet mergeable, in other words; it has not yet passed the merge delay hours
-      // from registration start.
-      const mergeablePools = attendance.pools.filter((pool) => isMergeable(pool))
-      const pendingPools = attendance.pools.filter((pool) => !isMergeable(pool))
-
-      if (mergeablePools.length <= 1) {
-        return
-      }
-
-      // We compute the next properties by summing up for all the pools. The next pool should not have a merge delay
-      // since a potential pending pool should be merged into it.
-      const defaultMergePool = {
-        title: "Gruppe",
-        mergeDelayHours: null,
-        capacity: 0,
-        yearCriteria: [] as number[],
-      } satisfies AttendancePoolWrite
-
-      const input = mergeablePools.reduce((acc, curr) => {
-        const newYearCriteria = acc.yearCriteria.concat(...curr.yearCriteria)
-        return {
-          title: createPoolName(newYearCriteria),
-          mergeDelayHours: acc.mergeDelayHours,
-          capacity: acc.capacity + curr.capacity,
-          yearCriteria: newYearCriteria,
-        }
-      }, defaultMergePool)
-
-      validateAttendancePoolWrite(input)
-      validateAttendancePoolDisjunction(input.yearCriteria, pendingPools)
-
-      const pool = await attendanceRepository.createAttendancePool(handle, attendanceId, null, input)
-      const mergeablePoolIds = mergeablePools.map((pool) => pool.id)
-
-      await attendanceRepository.updateAttendeeAttendancePoolIdByAttendancePoolIds(handle, mergeablePoolIds, pool.id)
-      await attendanceRepository.deleteAttendancePoolsByIds(handle, mergeablePoolIds)
-    },
     async notifyAttendees(handle, attendanceId, message, title) {
       const attendance = await this.getAttendanceById(handle, attendanceId)
       const event = await eventService.getByAttendanceId(handle, attendanceId)
@@ -1973,7 +1558,486 @@ export function getAttendanceService(
 
       await Promise.all(sendPromises)
     },
+
+    async executeChargeAttendeeTask(client, { attendeeId, paymentAttemptId }) {
+      try {
+        const attendance = await this.findAttendanceByAttendeeId(client, attendeeId)
+
+        if (attendance === null) {
+          throw new TaskSkippedError(`Attendance for Attendee(ID=${attendeeId}) no longer exists`)
+        }
+
+        const attendee = attendance.attendees.find((candidate) => candidate.id === attendeeId)
+
+        if (attendee === undefined) {
+          throw new TaskSkippedError(`Attendee(ID=${attendeeId}) no longer exists in Attendance(ID=${attendance.id})`)
+        }
+
+        logger.info("Executing Stripe charge for Attendee(ID=%s) of Attendance(ID=%s)", attendee.id, attendance.id)
+
+        if (attendee.payment?.attemptId !== paymentAttemptId) {
+          throw new TaskSkippedError(
+            `PaymentAttempt(ID=${paymentAttemptId}) is no longer the attendee's current attempt`
+          )
+        }
+
+        await this.createAttendeePaymentCharge(client, attendee.id)
+      } catch (error) {
+        rethrowAttendanceTaskError(error)
+      }
+    },
+
+    async executeMergeEventPoolsTask(client, { attendanceId }) {
+      try {
+        await client.$transaction(async (handle) => {
+          const attendance = await this.findAttendanceById(handle, attendanceId)
+
+          if (attendance === null) {
+            throw new TaskSkippedError(`Attendance(ID=${attendanceId}) no longer exists`)
+          }
+
+          const isMergeable = (pool: AttendancePool) => {
+            if (pool.mergeDelayHours === null || pool.mergeDelayHours <= 0) {
+              return true
+            }
+
+            const mergeTime = addHours(new TZDate(attendance.registerStart), pool.mergeDelayHours)
+
+            return !isFuture(mergeTime)
+          }
+
+          // TODO: Maybe use a utility for partitioning the pools rather than two filters?
+          // A pending pool is one that is not yet mergeable, in other words; it has not yet passed the merge delay hours
+          // from registration start.
+          const mergeablePools = attendance.pools.filter((pool) => isMergeable(pool))
+          const pendingPools = attendance.pools.filter((pool) => !isMergeable(pool))
+
+          if (mergeablePools.length <= 1) {
+            return
+          }
+
+          // We compute the next properties by summing up for all the pools. The next pool should not have a merge delay
+          // since a potential pending pool should be merged into it.
+          const defaultMergePool = {
+            title: "Gruppe",
+            mergeDelayHours: null,
+            capacity: 0,
+            yearCriteria: [] as number[],
+          } satisfies AttendancePoolWrite
+
+          const input = mergeablePools.reduce((mergedPool, pool) => {
+            const newYearCriteria = mergedPool.yearCriteria.concat(...pool.yearCriteria)
+
+            return {
+              title: createPoolName(newYearCriteria),
+              mergeDelayHours: mergedPool.mergeDelayHours,
+              capacity: mergedPool.capacity + pool.capacity,
+              yearCriteria: newYearCriteria,
+            }
+          }, defaultMergePool)
+
+          validateAttendancePoolWrite(input)
+          validateAttendancePoolDisjunction(input.yearCriteria, pendingPools)
+
+          const pool = await attendanceRepository.createAttendancePool(handle, attendanceId, null, input)
+          const mergeablePoolIds = mergeablePools.map((pool) => pool.id)
+
+          await attendanceRepository.updateAttendeeAttendancePoolIdByAttendancePoolIds(
+            handle,
+            mergeablePoolIds,
+            pool.id
+          )
+          await attendanceRepository.deleteAttendancePoolsByIds(handle, mergeablePoolIds)
+        })
+      } catch (error) {
+        rethrowAttendanceTaskError(error)
+      }
+    },
+
+    async executeReserveAttendeeTask(client, { attendanceId, attendeeId }) {
+      try {
+        const reservation = await client.$transaction(async (handle) => {
+          const attendance = await this.findAttendanceById(handle, attendanceId)
+
+          if (attendance === null) {
+            throw new TaskSkippedError(`Attendance(ID=${attendanceId}) no longer exists`)
+          }
+
+          const event = await eventService.getByAttendanceId(handle, attendance.id)
+
+          const attendee = attendance.attendees.find((candidate) => candidate.id === attendeeId)
+
+          if (attendee === undefined) {
+            throw new TaskSkippedError(`Attendee(ID=${attendeeId}) no longer exists in Attendance(ID=${attendanceId})`)
+          }
+
+          if (attendee.registeredAt !== null) {
+            return
+          }
+
+          const hasRoom = await attendanceRepository.hasRoomForReservation(handle, attendee.attendancePoolId)
+
+          if (!hasRoom) {
+            return
+          }
+
+          if (isFuture(attendee.registrationEligibleAt)) {
+            logger.warn(
+              "ReserveAttendee task for Attendee(ID=%s) ran before registrationEligibleAt %s.",
+              attendee.id,
+              attendee.registrationEligibleAt.toUTCString()
+            )
+          }
+
+          const data = AttendeeWriteSchema.parse(attendee)
+          data.registeredAt = getCurrentUTC()
+
+          const updatedAttendee = await this.updateAttendeeById(handle, attendeeId, data)
+
+          return { event, attendance, updatedAttendee }
+        })
+
+        if (reservation !== undefined) {
+          sendEventRegistrationEmail(reservation.event, reservation.attendance, reservation.updatedAttendee)
+        }
+      } catch (error) {
+        rethrowAttendanceTaskError(error)
+      }
+    },
+
+    async executeSendFeedbackFormLinkEmailsRecurringTask(client) {
+      const eventsEndedYesterday = await eventService.findEvents(client, {
+        byHasFeedbackForm: true,
+        byEndDate: {
+          min: new TZDate(startOfYesterday()),
+          max: new TZDate(endOfYesterday()),
+        },
+      })
+
+      const promises = eventsEndedYesterday.map(async (event) => {
+        if (event.attendanceId === null) {
+          return
+        }
+
+        const feedbackForm = await feedbackFormService.findByEventId(client, event.id)
+
+        if (feedbackForm === null) {
+          return
+        }
+
+        const attendance = await this.getAttendanceById(client, event.attendanceId)
+
+        const attendees = attendance.attendees
+        const attendedAttendees = attendees.filter((attendee) => attendee.attendedAt !== null)
+
+        const answers = await feedbackAnswerService.findManyByFeedbackFormId(client, feedbackForm.id)
+
+        const attendeesWithoutAnswers = attendedAttendees.filter(
+          (attendee) => !answers.some((answer) => answer.attendeeId === attendee.id)
+        )
+        const bcc = attendeesWithoutAnswers.map((attendee) => attendee.user.email).filter((email) => email !== null)
+
+        if (bcc.length === 0) {
+          return
+        }
+
+        const hostingGroupEmail = findFirstHostingGroupEmail(event) ?? "bedkom@online.ntnu.no"
+        logger.info(
+          "Sending feedback form email for Event(ID=%s) to %d attendees from email %s",
+          event.id,
+          bcc.length,
+          hostingGroupEmail
+        )
+
+        await emailService.send({
+          fromEmailAddress: hostingGroupEmail,
+          bcc,
+          subject: formatEmailSubject(`Tilbakemelding på ${event.title}`),
+          definition: emails.FEEDBACK_FORM_LINK,
+          data: {
+            eventName: event.title,
+            eventLink: createAbsoluteEventPageUrl(configuration.WEB_PUBLIC_ORIGIN, event.id, event.title),
+            eventImageUrl: event.imageUrl,
+            feedbackLink: `${configuration.WEB_PUBLIC_ORIGIN}/tilbakemelding/${event.id}`,
+            eventStart: event.start.toISOString(),
+            feedbackDeadline: feedbackForm.answerDeadline.toISOString(),
+            organizerEmail: hostingGroupEmail,
+          },
+        })
+      })
+
+      await Promise.all(promises)
+    },
+
+    async executeVerifyAttendanceCompletionTask(client, { attendeeId }) {
+      try {
+        await client.$transaction(async (handle) => {
+          const attendance = await this.findAttendanceByAttendeeId(handle, attendeeId)
+
+          if (attendance === null) {
+            throw new TaskSkippedError(`Attendance for Attendee(ID=${attendeeId}) no longer exists`)
+          }
+
+          const event = await eventService.getByAttendanceId(handle, attendance.id)
+          const attendee = attendance.attendees.find((attendee) => attendee.id === attendeeId)
+
+          if (attendee === undefined) {
+            throw new TaskSkippedError(`Attendee(ID=${attendeeId}) no longer exists in Attendance(ID=${attendance.id})`)
+          }
+
+          if (attendee.completionDeadline === null || isAfter(attendee.completionDeadline, getCurrentUTC())) {
+            return
+          }
+
+          const payment =
+            attendee.payment === null ? null : await attendancePaymentService.syncPayment(handle, attendee.payment.id)
+          const synchronizedAttendee = { ...attendee, payment }
+
+          if (getMissingAttendanceCompletionRequirements(attendance, synchronizedAttendee).length === 0) {
+            if (payment?.isRequirementSatisfied) {
+              await completePaymentRequirement(handle, attendance, attendeeId, payment)
+            } else {
+              await clearAttendeeCompletionDeadline(handle, attendeeId)
+            }
+
+            await broadcastPaymentChange(handle, attendance, attendeeId)
+
+            return
+          }
+
+          if (payment === null) {
+            return
+          }
+
+          // The reservation timeout bounds checkout outages, but an unavailable checkout is not a missed payment.
+          if (payment.isCheckoutPending) {
+            await this.deregisterAttendee(handle, attendeeId, {
+              ignoreDeregistrationWindow: true,
+            })
+
+            return
+          }
+
+          const hasUnpaidAttempt =
+            payment.status === "UNPAID" ||
+            payment.status === "CANCELLED" ||
+            payment.status === "EXPIRED" ||
+            payment.status === "FAILED"
+
+          // Based on whether the deadline has passed, we either kick them off the event, or suspend them indefinitely
+          if (hasUnpaidAttempt && isPast(attendance.deregisterDeadline)) {
+            const mark = await markService.create(
+              handle,
+              {
+                details: `Suspensjon for å ikke betale for arrangement ${event.title}`,
+                // We do not have a method for indefinite duration yet.
+                duration: INDEFINITE_SUSPENSION_DURATION,
+                title: "Suspensjon for manglende betaling",
+                type: "MISSING_PAYMENT",
+                // Immediate suspension
+                weight: SUSPENSION_MARK_WEIGHT,
+              },
+              event.hostingGroups.map((group) => group.slug)
+            )
+
+            await personalMarkService.addToUser(handle, attendee.userId, mark.id)
+
+            const missingPaymentMark = await markService.create(
+              handle,
+              {
+                details: `Betalingsfristen for arrangement ${event.title} ble ikke overholdt`,
+                duration: DEFAULT_MARK_DURATION,
+                title: `Manglende betaling for ${event.title}`,
+                type: "MISSING_PAYMENT",
+                weight: 1,
+              },
+              event.hostingGroups.map((group) => group.slug)
+            )
+
+            await personalMarkService.addToUser(handle, attendee.userId, missingPaymentMark.id)
+
+            await clearAttendeeCompletionDeadline(handle, attendeeId)
+
+            logger.info(
+              "Suspended User(ID=%s) for missing payment for Event(ID=%s,Title=%s) with deregister deadline %s",
+              attendee.userId,
+              event.id,
+              event.title,
+              attendance.deregisterDeadline
+            )
+          } else if (hasUnpaidAttempt) {
+            await this.deregisterAttendee(handle, attendeeId, {
+              // TODO: Maybe this should be false?
+              ignoreDeregistrationWindow: true,
+              automaticDeregistrationReason: {
+                title: "Påmeldingen ble ikke fullført",
+                details: "Betalingen ble ikke gjennomført innen fristen.",
+              },
+            })
+          } else {
+            await broadcastPaymentChange(handle, attendance, attendeeId)
+          }
+        })
+      } catch (error) {
+        rethrowAttendanceTaskError(error)
+      }
+    },
+
+    async executeVerifyAttendeeAttendedTaskRecurringTask(client) {
+      const notifications = await client.$transaction(async (handle) => {
+        const eventsEndedYesterday = await eventService.findEvents(handle, {
+          byEndDate: {
+            min: new TZDate(startOfYesterday()),
+            max: new TZDate(endOfYesterday()),
+          },
+        })
+
+        const pendingNotifications = []
+
+        for (const event of eventsEndedYesterday) {
+          if (event.attendanceId === null || !event.markForMissedAttendance) {
+            continue
+          }
+
+          const attendance = await this.getAttendanceById(handle, event.attendanceId)
+          const attendeesNotAttended = attendance.attendees.filter(
+            (attendee) => attendee.registeredAt !== null && attendee.attendedAt === null
+          )
+
+          if (attendeesNotAttended.length === 0) {
+            continue
+          }
+
+          const mark = await markService.create(
+            handle,
+            {
+              title: `Manglende oppmøte på ${event.title}`,
+              duration: DEFAULT_MARK_DURATION,
+              type: "MISSED_ATTENDANCE",
+              weight: 3,
+              details: null,
+            },
+            event.hostingGroups.map((group) => group.slug)
+          )
+
+          await Promise.all(
+            attendeesNotAttended.map((attendee) => personalMarkService.addToUser(handle, attendee.user.id, mark.id))
+          )
+
+          pendingNotifications.push({
+            event,
+            markId: mark.id,
+            affectedAttendeeCount: attendeesNotAttended.length,
+          })
+        }
+
+        return pendingNotifications
+      })
+
+      await Promise.all(
+        notifications.map(async ({ event, markId, affectedAttendeeCount }) => {
+          const organizerEmails = [...new Set(getOrganizerEmails(event))]
+
+          const eventLink = createAbsoluteEventPageUrl(configuration.WEB_PUBLIC_ORIGIN, event.id, event.title)
+          const markLink = new URL(`/admin/prikker/${markId}`, configuration.WEB_PUBLIC_ORIGIN).toString()
+
+          await emailService.send({
+            replyTo: [DEFAULT_EMAIL_FROM_EMAIL_ADDRESS],
+            to: organizerEmails,
+            subject: formatEmailSubject(`Automatiske prikker for manglende oppmøte på ${event.title}`),
+            definition: emails.EVENT_MISSED_ATTENDANCE_MARKS,
+            data: {
+              eventName: event.title,
+              eventLink,
+              markLink,
+              affectedAttendeeCount,
+            },
+          })
+        })
+      )
+    },
+
+    async executeVerifyFeedbackAnsweredTask(client, { feedbackFormId }) {
+      await client.$transaction(async (handle) => {
+        const previousTask = await taskSchedulingService.findLatestBy(
+          handle,
+          ATTENDANCE_TASKS.VERIFY_FEEDBACK_ANSWERED,
+          "feedbackFormId",
+          feedbackFormId
+        )
+
+        if (previousTask?.status === "COMPLETED") {
+          throw new Error("executeVerifyFeedbackAnsweredTask tried to run after already having completed")
+        }
+
+        const feedbackForm = await feedbackFormService.findById(handle, feedbackFormId)
+
+        if (feedbackForm === null) {
+          throw new TaskSkippedError(`FeedbackForm(ID=${feedbackFormId}) no longer exists`)
+        }
+
+        if (!isPast(feedbackForm.answerDeadline)) {
+          throw new Error(
+            "executeVerifyFeedbackAnsweredTask tried to run before answerDeadline on feedback form passed"
+          )
+        }
+
+        const attendance = await attendanceRepository.findAttendanceByEventId(handle, feedbackForm.eventId)
+        const attendees = attendance?.attendees ?? []
+
+        if (attendees.length === 0) {
+          return
+        }
+
+        const attendedAttendees = attendees.filter((attendee) => attendee.attendedAt !== null)
+
+        const event = await eventService.getEventById(handle, feedbackForm.eventId)
+
+        if (!isPast(event.end)) {
+          throw new Error("executeVerifyFeedbackAnsweredTask tried to run before end on event passed")
+        }
+
+        const answers = await feedbackAnswerService.findManyByFeedbackFormId(handle, feedbackForm.id)
+
+        const attendeesWithoutAnswers = attendedAttendees.filter(
+          (attendee) => !answers.some((answer) => answer.attendeeId === attendee.id)
+        )
+
+        if (attendeesWithoutAnswers.length === 0) {
+          return
+        }
+
+        const mark = await markService.create(
+          handle,
+          {
+            title: `Manglende tilbakemelding på ${event.title}`,
+            duration: DEFAULT_MARK_DURATION,
+            type: "MISSING_FEEDBACK",
+            weight: 2,
+            details: null,
+          },
+          event.hostingGroups.map((group) => group.slug)
+        )
+
+        const personalMarkPromises = attendeesWithoutAnswers.map(async (attendee) =>
+          personalMarkService.addToUser(handle, attendee.user.id, mark.id)
+        )
+
+        await Promise.all(personalMarkPromises)
+      })
+    },
   }
+}
+
+function rethrowAttendanceTaskError(error: unknown): never {
+  const isTransientDatabaseError =
+    error instanceof Prisma.PrismaClientKnownRequestError && PRISMA_TRANSIENT_ERRORS.has(error.code)
+
+  if (isTransientDatabaseError || isTransientStripeError(error)) {
+    throw new RetryableTaskError(error)
+  }
+
+  throw error
 }
 
 function isSelectionEqual(left: AttendanceSelection, right: AttendanceSelection): boolean {
