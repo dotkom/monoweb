@@ -18,6 +18,15 @@ export interface TaskSchedulingService {
     recurringTaskId?: RecurringTaskId
   ): Promise<TaskId>
   /**
+   * This schedules a batch of tasks for the same time.
+   */
+  scheduleManyAt<Definition extends TaskDefinition>(
+    handle: DBHandle,
+    kind: Definition,
+    data: InferTaskData<Definition>[],
+    executeAt: TZDate
+  ): Promise<void>
+  /**
    * This cancels the task if it is still pending.
    */
   cancel(handle: DBHandle, id: TaskId): Promise<void>
@@ -51,6 +60,20 @@ export function getLocalTaskSchedulingService(
       })
 
       return scheduledTask.id
+    },
+
+    async scheduleManyAt(handle, task, data, executeAt) {
+      const scheduledTasks = data.map((payload) => {
+        return {
+          payload: taskService.parse(task, payload) as Prisma.JsonValue,
+          processedAt: null,
+          scheduledAt: executeAt,
+          status: "PENDING" as const,
+          recurringTaskId: null,
+        }
+      })
+
+      await taskRepository.createMany(handle, task.type, scheduledTasks)
     },
 
     async cancel(handle, id) {

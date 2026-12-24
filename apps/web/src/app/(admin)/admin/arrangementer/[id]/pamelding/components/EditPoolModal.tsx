@@ -16,7 +16,7 @@ interface EditPoolModalProps {
 
 export function EditPoolModal({ open, onOpenChange, attendanceId, poolId, defaultValues }: EditPoolModalProps) {
   const { data: attendance } = useAttendanceGetQuery(attendanceId, open)
-  const { mutate: updatePool } = useUpdatePoolMutation()
+  const { mutate: updatePool, isPending } = useUpdatePoolMutation()
 
   const disabledYears = attendance
     ? [...new Set(attendance.pools.filter((pool) => pool.id !== poolId).flatMap(({ yearCriteria }) => yearCriteria))]
@@ -43,19 +43,25 @@ export function EditPoolModal({ open, onOpenChange, attendanceId, poolId, defaul
               }}
               onClose={() => onOpenChange(false)}
               onSubmit={(values: PoolFormValues) => {
-                updatePool({
-                  input: {
-                    capacity: values.capacity,
-                    title: values.title,
-                    yearCriteria: values.yearCriteria,
-                    mergeDelayHours: values.mergeDelayHours,
+                updatePool(
+                  {
+                    input: {
+                      capacity: values.capacity,
+                      title: values.title,
+                      yearCriteria: values.yearCriteria,
+                      mergeDelayHours: values.mergeDelayHours,
+                    },
+                    id: poolId,
+                    fillAddedSeats: values.fillAddedSeats,
                   },
-                  id: poolId,
-                })
-                onOpenChange(false)
+                  {
+                    onSuccess: () => onOpenChange(false),
+                  }
+                )
               }}
               disabledYears={disabledYears}
               mode="update"
+              isPending={isPending}
             />
           )}
         </DialogBody>

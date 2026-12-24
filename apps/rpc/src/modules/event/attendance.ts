@@ -188,6 +188,15 @@ export const AttendanceSchema = AttendanceBaseSchema.extend({
   attendees: z.array(AttendeeSchema),
 })
 
+export const AttendeeWithAttendanceSchema = AttendeeSchema.extend({
+  attendance: AttendanceBaseSchema.pick({
+    attendancePrice: true,
+    deregisterDeadline: true,
+  }),
+})
+
+export type AttendeeWithAttendance = z.infer<typeof AttendeeWithAttendanceSchema>
+
 export function getRegistrationDeadline(
   attendance: Pick<Attendance, "registerEnd">,
   poolDelayHours: number | null,
