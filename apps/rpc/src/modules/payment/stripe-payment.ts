@@ -1,4 +1,4 @@
-import type Stripe from "stripe"
+import Stripe from "stripe"
 import {
   PaymentAttemptStatusSchema,
   PaymentRefundStatusSchema,
@@ -61,4 +61,12 @@ export function getStripeRefundStatus(refund: Stripe.Refund): PaymentRefundStatu
     default:
       return PaymentRefundStatusSchema.enum.PENDING
   }
+}
+
+export function isTransientStripeError(error: unknown): boolean {
+  return (
+    error instanceof Stripe.errors.StripeConnectionError ||
+    error instanceof Stripe.errors.StripeAPIError ||
+    error instanceof Stripe.errors.StripeRateLimitError
+  )
 }

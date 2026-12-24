@@ -7,7 +7,7 @@ import { FailedPreconditionError } from "../../error"
 import type { UserRepository } from "../user/user-repository"
 import { buildPaymentView, type PaymentRecord, type PaymentRefund } from "./payment"
 import type { TaskSchedulingService } from "../task/task-scheduling-service"
-import { tasks } from "../task/task-definition"
+import { PAYMENT_TASKS } from "./payment-tasks"
 import { getPaymentLedgerService } from "./payment-ledger-service"
 import type { PaymentRepository } from "./payment-repository"
 
@@ -459,7 +459,7 @@ describe("payment ledger service", () => {
     })
     expect(taskSchedulingService.scheduleAt).toHaveBeenCalledExactlyOnceWith(
       handle,
-      tasks.OPEN_PAYMENT_CHECKOUT,
+      PAYMENT_TASKS.OPEN_PAYMENT_CHECKOUT,
       { paymentAttemptId: "prepared-attempt" },
       expect.any(Date)
     )

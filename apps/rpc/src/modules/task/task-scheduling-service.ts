@@ -1,8 +1,6 @@
 import type { TZDate } from "@date-fns/tz"
 import type { DBHandle, Prisma } from "@dotkomonline/db"
 import { getLogger } from "@dotkomonline/logger"
-import type { AttendanceId, AttendeeId } from "../event/attendance"
-import type { FeedbackFormId } from "../feedback-form/feedback-form"
 import type { RecurringTaskId, Task, TaskId } from "./task"
 import type { InferTaskData, TaskDefinition } from "./task-definition"
 import type { TaskRepository } from "./task-repository"
@@ -10,25 +8,26 @@ import type { TaskService } from "./task-service"
 
 export interface TaskSchedulingService {
   /**
-   * Schedule a task of a given kind with the expected payload for the task.
+   * This schedules a task with a payload that matches its definition.
    */
-  // biome-ignore lint/suspicious/noExplicitAny: Any is used for type inference here
-  scheduleAt<TTaskDef extends TaskDefinition<any, any>>(
+  scheduleAt<Definition extends TaskDefinition>(
     handle: DBHandle,
-    kind: TTaskDef,
-    data: InferTaskData<TTaskDef>,
+    kind: Definition,
+    data: InferTaskData<Definition>,
     executeAt: TZDate,
     recurringTaskId?: RecurringTaskId
   ): Promise<TaskId>
   /**
-   * Cancel a pending task.
+   * This cancels the task if it is still pending.
    */
   cancel(handle: DBHandle, id: TaskId): Promise<void>
 
-  findReserveAttendeeTask(handle: DBHandle, attendeeId: AttendeeId, attendanceId: AttendanceId): Promise<Task | null>
-  findVerifyAttendanceCompletionTask(handle: DBHandle, attendeeId: AttendeeId): Promise<Task | null>
-  findChargeAttendeeTask(handle: DBHandle, attendeeId: AttendeeId): Promise<Task | null>
-  findVerifyFeedbackAnsweredTask(handle: DBHandle, feedbackFormId: FeedbackFormId): Promise<Task | null>
+  findLatestBy<Definition extends TaskDefinition>(
+    handle: DBHandle,
+    task: Definition,
+    key: keyof InferTaskData<Definition> & string,
+    value: string
+  ): Promise<Task | null>
 }
 
 export function getLocalTaskSchedulingService(
@@ -65,20 +64,8 @@ export function getLocalTaskSchedulingService(
       await taskRepository.update(handle, task.id, { status: "CANCELED" }, task.status)
     },
 
-    async findReserveAttendeeTask(handle, attendeeId, attendanceId) {
-      return taskRepository.findReserveAttendeeTask(handle, attendeeId, attendanceId)
-    },
-
-    async findVerifyAttendanceCompletionTask(handle, attendeeId) {
-      return await taskRepository.findVerifyAttendanceCompletionTask(handle, attendeeId)
-    },
-
-    async findChargeAttendeeTask(handle, attendeeId) {
-      return await taskRepository.findChargeAttendeeTask(handle, attendeeId)
-    },
-
-    async findVerifyFeedbackAnsweredTask(handle, feedbackFormId) {
-      return await taskRepository.findVerifyFeedbackAnsweredTask(handle, feedbackFormId)
+    async findLatestBy(handle, task, key, value) {
+      return taskRepository.findLatestBy(handle, task.type, key, value)
     },
   }
 }

@@ -15,7 +15,7 @@ import { isEqual, isFuture, isPast } from "date-fns"
 import { NotFoundError } from "../../error"
 import type { AttendanceRepository } from "../event/attendance-repository"
 import type { EventService } from "../event/event-service"
-import { tasks } from "../task/task-definition"
+import { ATTENDANCE_TASKS } from "../event/attendance-tasks"
 import type { TaskSchedulingService } from "../task/task-scheduling-service"
 import type { FeedbackFormAnswerRepository } from "./feedback-form-answer-repository"
 import type { FeedbackFormRepository } from "./feedback-form-repository"
@@ -78,7 +78,7 @@ export function getFeedbackFormService(
 
       await taskSchedulingService.scheduleAt(
         handle,
-        tasks.VERIFY_FEEDBACK_ANSWERED,
+        ATTENDANCE_TASKS.VERIFY_FEEDBACK_ANSWERED,
         { feedbackFormId: row.id },
         new TZDate(row.answerDeadline)
       )
@@ -109,7 +109,12 @@ export function getFeedbackFormService(
 
     async update(handle, feedbackFormId, feedbackFormData, questionsData) {
       const previousRow = await this.getById(handle, feedbackFormId)
-      const task = await taskSchedulingService.findVerifyFeedbackAnsweredTask(handle, feedbackFormId)
+      const task = await taskSchedulingService.findLatestBy(
+        handle,
+        ATTENDANCE_TASKS.VERIFY_FEEDBACK_ANSWERED,
+        "feedbackFormId",
+        feedbackFormId
+      )
 
       if (task?.status === "COMPLETED" && !isEqual(previousRow.answerDeadline, feedbackFormData.answerDeadline)) {
         throw new Error("Can't change answer deadline of a feedback form that has already given out marks")
@@ -130,7 +135,7 @@ export function getFeedbackFormService(
       if (!task || cancelled) {
         await taskSchedulingService.scheduleAt(
           handle,
-          tasks.VERIFY_FEEDBACK_ANSWERED,
+          ATTENDANCE_TASKS.VERIFY_FEEDBACK_ANSWERED,
           { feedbackFormId: row.id },
           new TZDate(row.answerDeadline)
         )
@@ -142,7 +147,12 @@ export function getFeedbackFormService(
     async delete(handle, feedbackFormId) {
       await formRepository.delete(handle, feedbackFormId)
 
-      const task = await taskSchedulingService.findVerifyFeedbackAnsweredTask(handle, feedbackFormId)
+      const task = await taskSchedulingService.findLatestBy(
+        handle,
+        ATTENDANCE_TASKS.VERIFY_FEEDBACK_ANSWERED,
+        "feedbackFormId",
+        feedbackFormId
+      )
       if (task) {
         await taskSchedulingService.cancel(handle, task.id)
       }
