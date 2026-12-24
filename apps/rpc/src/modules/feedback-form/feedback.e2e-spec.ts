@@ -1,3 +1,4 @@
+import { ATTENDANCE_TASKS } from "../event/attendance-tasks"
 import { randomUUID } from "node:crypto"
 import {
   type FeedbackFormWrite,
@@ -172,7 +173,12 @@ describe("feedback integration tests", () => {
     const mockFeedbackForm = getMockFeedbackForm({ eventId: event.id })
     const feedbackForm = await core.feedbackFormService.create(dbClient, mockFeedbackForm, [])
 
-    const task = await core.taskSchedulingService.findVerifyFeedbackAnsweredTask(dbClient, feedbackForm.id)
+    const task = await core.taskSchedulingService.findLatestBy(
+      dbClient,
+      ATTENDANCE_TASKS.VERIFY_FEEDBACK_ANSWERED,
+      "feedbackFormId",
+      feedbackForm.id
+    )
     invariant(task, "Scheduled task should exist")
     expect(task.scheduledAt.getTime()).toBe(feedbackForm.answerDeadline.getTime())
   })
@@ -185,7 +191,12 @@ describe("feedback integration tests", () => {
     const mockFeedbackForm = getMockFeedbackForm({ eventId: event.id })
     const feedbackForm = await core.feedbackFormService.create(dbClient, mockFeedbackForm, [])
 
-    const task = await core.taskSchedulingService.findVerifyFeedbackAnsweredTask(dbClient, feedbackForm.id)
+    const task = await core.taskSchedulingService.findLatestBy(
+      dbClient,
+      ATTENDANCE_TASKS.VERIFY_FEEDBACK_ANSWERED,
+      "feedbackFormId",
+      feedbackForm.id
+    )
     invariant(task, "Scheduled task should exist")
     expect(task.scheduledAt.getTime()).toBe(feedbackForm.answerDeadline.getTime())
 
@@ -202,7 +213,12 @@ describe("feedback integration tests", () => {
 
     expect(cancelSpy).toHaveBeenCalledWith(expect.anything(), task.id)
 
-    const updatedTask = await core.taskSchedulingService.findVerifyFeedbackAnsweredTask(dbClient, feedbackForm.id)
+    const updatedTask = await core.taskSchedulingService.findLatestBy(
+      dbClient,
+      ATTENDANCE_TASKS.VERIFY_FEEDBACK_ANSWERED,
+      "feedbackFormId",
+      feedbackForm.id
+    )
     invariant(updatedTask, "Updated scheduled task should exist")
 
     expect(updatedTask.scheduledAt.getTime()).toBe(newAnswerDeadline.getTime())

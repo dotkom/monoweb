@@ -8,6 +8,7 @@
       "import": "./src/index.ts",
       "types": "./src/index.ts"
     },
+    "./enums": "./generated/prisma/enums.ts",
     "./fixtures/*": "./src/fixtures/*.ts",
     "./test-harness": {
       "import": "./src/test-harness.ts",

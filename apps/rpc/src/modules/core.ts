@@ -30,6 +30,7 @@ import { getEmailService, getEmptyEmailService } from "./email/email-service"
 import { getKmsEncryptionKeyProvider, getLocalEncryptionKeyProvider } from "./encryption/encryption-service"
 import { getAttendancePaymentService } from "./event/attendance-payment-service"
 import { getAttendanceRepository } from "./event/attendance-repository"
+import { ATTENDANCE_TASKS, getAttendanceTaskHandlers } from "./event/attendance-tasks"
 import { getAttendanceService } from "./event/attendance-service"
 import { getEventRepository } from "./event/event-repository"
 import { getEventService } from "./event/event-service"
@@ -54,6 +55,7 @@ import { getNotificationRepository } from "./notification/notification-repositor
 import { getNotificationService } from "./notification/notification-service"
 import { getOfflineRepository } from "./offline/offline-repository"
 import { getOfflineService } from "./offline/offline-service"
+import { PAYMENT_TASKS, getPaymentTaskHandlers } from "./payment/payment-tasks"
 import { getPaymentRepository } from "./payment/payment-repository"
 import { getPaymentLedgerService } from "./payment/payment-ledger-service"
 import { getPaymentWorkflowService } from "./payment/payment-workflow-service"
@@ -187,7 +189,7 @@ export async function createServiceLayer(
       ? getLocalEncryptionKeyProvider(localRootKey)
       : getKmsEncryptionKeyProvider(clients.kms, kmsKeyArn)
 
-  const taskRepository = getTaskRepository()
+  const taskRepository = getTaskRepository([...Object.values(ATTENDANCE_TASKS), ...Object.values(PAYMENT_TASKS)])
   const taskService = getTaskService(taskRepository)
   const recurringTaskRepository = getRecurringTaskRepository()
   const recurringTaskService = getRecurringTaskService(recurringTaskRepository)
@@ -344,8 +346,10 @@ export async function createServiceLayer(
     recurringTaskService,
     taskDiscoveryService,
     taskSchedulingService,
-    attendanceService,
-    paymentWorkflowService,
+    {
+      ...getAttendanceTaskHandlers(attendanceService),
+      ...getPaymentTaskHandlers(attendanceService, paymentWorkflowService),
+    },
     configuration
   )
 
