@@ -106,8 +106,6 @@ export const ModelName = {
   CommitteeApplicationGroup: 'CommitteeApplicationGroup',
   CommitteeApplication: 'CommitteeApplication',
   CommitteeApplicationGroupSelection: 'CommitteeApplicationGroupSelection',
-  CommitteeApplicationInterviewAttendee: 'CommitteeApplicationInterviewAttendee',
-  CommitteeApplicationAvailability: 'CommitteeApplicationAvailability',
   CommitteeApplicationInterviewBlock: 'CommitteeApplicationInterviewBlock',
   CommitteeApplicationInterview: 'CommitteeApplicationInterview'
 } as const
@@ -847,6 +845,8 @@ export type SidequestRequestScalarFieldEnum = (typeof SidequestRequestScalarFiel
 
 export const CommitteeApplicationPeriodScalarFieldEnum = {
   id: 'id',
+  encryptedKey: 'encryptedKey',
+  organizerIds: 'organizerIds',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   interviewsPublishedAt: 'interviewsPublishedAt',
@@ -871,7 +871,8 @@ export const CommitteeApplicationGroupScalarFieldEnum = {
   interviewDuration: 'interviewDuration',
   type: 'type',
   groupId: 'groupId',
-  applicationPeriodId: 'applicationPeriodId'
+  applicationPeriodId: 'applicationPeriodId',
+  encryptedPublishedApplicationIds: 'encryptedPublishedApplicationIds'
 } as const
 
 export type CommitteeApplicationGroupScalarFieldEnum = (typeof CommitteeApplicationGroupScalarFieldEnum)[keyof typeof CommitteeApplicationGroupScalarFieldEnum]
@@ -881,9 +882,8 @@ export const CommitteeApplicationScalarFieldEnum = {
   id: 'id',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  aboutMe: 'aboutMe',
-  studyYear: 'studyYear',
-  userId: 'userId',
+  encryptedSubmission: 'encryptedSubmission',
+  applicantLookupToken: 'applicantLookupToken',
   applicationPeriodId: 'applicationPeriodId'
 } as const
 
@@ -892,36 +892,10 @@ export type CommitteeApplicationScalarFieldEnum = (typeof CommitteeApplicationSc
 
 export const CommitteeApplicationGroupSelectionScalarFieldEnum = {
   id: 'id',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  rank: 'rank',
-  applicationId: 'applicationId',
-  applicationGroupId: 'applicationGroupId',
-  applicationPeriodId: 'applicationPeriodId'
-} as const
-
-export type CommitteeApplicationGroupSelectionScalarFieldEnum = (typeof CommitteeApplicationGroupSelectionScalarFieldEnum)[keyof typeof CommitteeApplicationGroupSelectionScalarFieldEnum]
-
-
-export const CommitteeApplicationInterviewAttendeeScalarFieldEnum = {
-  createdAt: 'createdAt',
-  groupSelectionId: 'groupSelectionId',
-  userId: 'userId'
-} as const
-
-export type CommitteeApplicationInterviewAttendeeScalarFieldEnum = (typeof CommitteeApplicationInterviewAttendeeScalarFieldEnum)[keyof typeof CommitteeApplicationInterviewAttendeeScalarFieldEnum]
-
-
-export const CommitteeApplicationAvailabilityScalarFieldEnum = {
-  id: 'id',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  startsAt: 'startsAt',
-  endsAt: 'endsAt',
   applicationId: 'applicationId'
 } as const
 
-export type CommitteeApplicationAvailabilityScalarFieldEnum = (typeof CommitteeApplicationAvailabilityScalarFieldEnum)[keyof typeof CommitteeApplicationAvailabilityScalarFieldEnum]
+export type CommitteeApplicationGroupSelectionScalarFieldEnum = (typeof CommitteeApplicationGroupSelectionScalarFieldEnum)[keyof typeof CommitteeApplicationGroupSelectionScalarFieldEnum]
 
 
 export const CommitteeApplicationInterviewBlockScalarFieldEnum = {
@@ -942,11 +916,9 @@ export const CommitteeApplicationInterviewScalarFieldEnum = {
   id: 'id',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  startsAt: 'startsAt',
-  endsAt: 'endsAt',
-  groupSelectionId: 'groupSelectionId',
-  applicationGroupId: 'applicationGroupId',
-  interviewBlockId: 'interviewBlockId'
+  encryptedAssignment: 'encryptedAssignment',
+  interviewSlotLookupToken: 'interviewSlotLookupToken',
+  groupSelectionId: 'groupSelectionId'
 } as const
 
 export type CommitteeApplicationInterviewScalarFieldEnum = (typeof CommitteeApplicationInterviewScalarFieldEnum)[keyof typeof CommitteeApplicationInterviewScalarFieldEnum]

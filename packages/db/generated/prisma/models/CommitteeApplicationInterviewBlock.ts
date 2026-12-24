@@ -14,7 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace"
 
 /**
  * Model CommitteeApplicationInterviewBlock
- * A time interval reserved by a participating group for conducting interviews at a location.
+ * 
  */
 export type CommitteeApplicationInterviewBlockModel = runtime.Types.Result.DefaultSelection<Prisma.$CommitteeApplicationInterviewBlockPayload>
 
@@ -207,7 +207,6 @@ export type CommitteeApplicationInterviewBlockWhereInput = {
   locationUrl?: Prisma.StringNullableFilter<"CommitteeApplicationInterviewBlock"> | string | null
   applicationGroupId?: Prisma.StringFilter<"CommitteeApplicationInterviewBlock"> | string
   applicationGroup?: Prisma.XOR<Prisma.CommitteeApplicationGroupScalarRelationFilter, Prisma.CommitteeApplicationGroupWhereInput>
-  interviews?: Prisma.CommitteeApplicationInterviewListRelationFilter
 }
 
 export type CommitteeApplicationInterviewBlockOrderByWithRelationInput = {
@@ -220,12 +219,10 @@ export type CommitteeApplicationInterviewBlockOrderByWithRelationInput = {
   locationUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   applicationGroupId?: Prisma.SortOrder
   applicationGroup?: Prisma.CommitteeApplicationGroupOrderByWithRelationInput
-  interviews?: Prisma.CommitteeApplicationInterviewOrderByRelationAggregateInput
 }
 
 export type CommitteeApplicationInterviewBlockWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  id_applicationGroupId?: Prisma.CommitteeApplicationInterviewBlockIdApplicationGroupIdCompoundUniqueInput
   AND?: Prisma.CommitteeApplicationInterviewBlockWhereInput | Prisma.CommitteeApplicationInterviewBlockWhereInput[]
   OR?: Prisma.CommitteeApplicationInterviewBlockWhereInput[]
   NOT?: Prisma.CommitteeApplicationInterviewBlockWhereInput | Prisma.CommitteeApplicationInterviewBlockWhereInput[]
@@ -237,8 +234,7 @@ export type CommitteeApplicationInterviewBlockWhereUniqueInput = Prisma.AtLeast<
   locationUrl?: Prisma.StringNullableFilter<"CommitteeApplicationInterviewBlock"> | string | null
   applicationGroupId?: Prisma.StringFilter<"CommitteeApplicationInterviewBlock"> | string
   applicationGroup?: Prisma.XOR<Prisma.CommitteeApplicationGroupScalarRelationFilter, Prisma.CommitteeApplicationGroupWhereInput>
-  interviews?: Prisma.CommitteeApplicationInterviewListRelationFilter
-}, "id" | "id_applicationGroupId">
+}, "id">
 
 export type CommitteeApplicationInterviewBlockOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -277,7 +273,6 @@ export type CommitteeApplicationInterviewBlockCreateInput = {
   locationName: string
   locationUrl?: string | null
   applicationGroup: Prisma.CommitteeApplicationGroupCreateNestedOneWithoutInterviewBlocksInput
-  interviews?: Prisma.CommitteeApplicationInterviewCreateNestedManyWithoutInterviewBlockInput
 }
 
 export type CommitteeApplicationInterviewBlockUncheckedCreateInput = {
@@ -289,7 +284,6 @@ export type CommitteeApplicationInterviewBlockUncheckedCreateInput = {
   locationName: string
   locationUrl?: string | null
   applicationGroupId: string
-  interviews?: Prisma.CommitteeApplicationInterviewUncheckedCreateNestedManyWithoutInterviewBlockInput
 }
 
 export type CommitteeApplicationInterviewBlockUpdateInput = {
@@ -301,7 +295,6 @@ export type CommitteeApplicationInterviewBlockUpdateInput = {
   locationName?: Prisma.StringFieldUpdateOperationsInput | string
   locationUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationGroup?: Prisma.CommitteeApplicationGroupUpdateOneRequiredWithoutInterviewBlocksNestedInput
-  interviews?: Prisma.CommitteeApplicationInterviewUpdateManyWithoutInterviewBlockNestedInput
 }
 
 export type CommitteeApplicationInterviewBlockUncheckedUpdateInput = {
@@ -313,7 +306,6 @@ export type CommitteeApplicationInterviewBlockUncheckedUpdateInput = {
   locationName?: Prisma.StringFieldUpdateOperationsInput | string
   locationUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationGroupId?: Prisma.StringFieldUpdateOperationsInput | string
-  interviews?: Prisma.CommitteeApplicationInterviewUncheckedUpdateManyWithoutInterviewBlockNestedInput
 }
 
 export type CommitteeApplicationInterviewBlockCreateManyInput = {
@@ -358,11 +350,6 @@ export type CommitteeApplicationInterviewBlockOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
-export type CommitteeApplicationInterviewBlockIdApplicationGroupIdCompoundUniqueInput = {
-  id: string
-  applicationGroupId: string
-}
-
 export type CommitteeApplicationInterviewBlockCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -394,11 +381,6 @@ export type CommitteeApplicationInterviewBlockMinOrderByAggregateInput = {
   locationName?: Prisma.SortOrder
   locationUrl?: Prisma.SortOrder
   applicationGroupId?: Prisma.SortOrder
-}
-
-export type CommitteeApplicationInterviewBlockScalarRelationFilter = {
-  is?: Prisma.CommitteeApplicationInterviewBlockWhereInput
-  isNot?: Prisma.CommitteeApplicationInterviewBlockWhereInput
 }
 
 export type CommitteeApplicationInterviewBlockCreateNestedManyWithoutApplicationGroupInput = {
@@ -443,20 +425,6 @@ export type CommitteeApplicationInterviewBlockUncheckedUpdateManyWithoutApplicat
   deleteMany?: Prisma.CommitteeApplicationInterviewBlockScalarWhereInput | Prisma.CommitteeApplicationInterviewBlockScalarWhereInput[]
 }
 
-export type CommitteeApplicationInterviewBlockCreateNestedOneWithoutInterviewsInput = {
-  create?: Prisma.XOR<Prisma.CommitteeApplicationInterviewBlockCreateWithoutInterviewsInput, Prisma.CommitteeApplicationInterviewBlockUncheckedCreateWithoutInterviewsInput>
-  connectOrCreate?: Prisma.CommitteeApplicationInterviewBlockCreateOrConnectWithoutInterviewsInput
-  connect?: Prisma.CommitteeApplicationInterviewBlockWhereUniqueInput
-}
-
-export type CommitteeApplicationInterviewBlockUpdateOneRequiredWithoutInterviewsNestedInput = {
-  create?: Prisma.XOR<Prisma.CommitteeApplicationInterviewBlockCreateWithoutInterviewsInput, Prisma.CommitteeApplicationInterviewBlockUncheckedCreateWithoutInterviewsInput>
-  connectOrCreate?: Prisma.CommitteeApplicationInterviewBlockCreateOrConnectWithoutInterviewsInput
-  upsert?: Prisma.CommitteeApplicationInterviewBlockUpsertWithoutInterviewsInput
-  connect?: Prisma.CommitteeApplicationInterviewBlockWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.CommitteeApplicationInterviewBlockUpdateToOneWithWhereWithoutInterviewsInput, Prisma.CommitteeApplicationInterviewBlockUpdateWithoutInterviewsInput>, Prisma.CommitteeApplicationInterviewBlockUncheckedUpdateWithoutInterviewsInput>
-}
-
 export type CommitteeApplicationInterviewBlockCreateWithoutApplicationGroupInput = {
   id?: string
   createdAt?: Date | string
@@ -465,7 +433,6 @@ export type CommitteeApplicationInterviewBlockCreateWithoutApplicationGroupInput
   endsAt: Date | string
   locationName: string
   locationUrl?: string | null
-  interviews?: Prisma.CommitteeApplicationInterviewCreateNestedManyWithoutInterviewBlockInput
 }
 
 export type CommitteeApplicationInterviewBlockUncheckedCreateWithoutApplicationGroupInput = {
@@ -476,7 +443,6 @@ export type CommitteeApplicationInterviewBlockUncheckedCreateWithoutApplicationG
   endsAt: Date | string
   locationName: string
   locationUrl?: string | null
-  interviews?: Prisma.CommitteeApplicationInterviewUncheckedCreateNestedManyWithoutInterviewBlockInput
 }
 
 export type CommitteeApplicationInterviewBlockCreateOrConnectWithoutApplicationGroupInput = {
@@ -519,66 +485,6 @@ export type CommitteeApplicationInterviewBlockScalarWhereInput = {
   applicationGroupId?: Prisma.StringFilter<"CommitteeApplicationInterviewBlock"> | string
 }
 
-export type CommitteeApplicationInterviewBlockCreateWithoutInterviewsInput = {
-  id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  startsAt: Date | string
-  endsAt: Date | string
-  locationName: string
-  locationUrl?: string | null
-  applicationGroup: Prisma.CommitteeApplicationGroupCreateNestedOneWithoutInterviewBlocksInput
-}
-
-export type CommitteeApplicationInterviewBlockUncheckedCreateWithoutInterviewsInput = {
-  id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  startsAt: Date | string
-  endsAt: Date | string
-  locationName: string
-  locationUrl?: string | null
-  applicationGroupId: string
-}
-
-export type CommitteeApplicationInterviewBlockCreateOrConnectWithoutInterviewsInput = {
-  where: Prisma.CommitteeApplicationInterviewBlockWhereUniqueInput
-  create: Prisma.XOR<Prisma.CommitteeApplicationInterviewBlockCreateWithoutInterviewsInput, Prisma.CommitteeApplicationInterviewBlockUncheckedCreateWithoutInterviewsInput>
-}
-
-export type CommitteeApplicationInterviewBlockUpsertWithoutInterviewsInput = {
-  update: Prisma.XOR<Prisma.CommitteeApplicationInterviewBlockUpdateWithoutInterviewsInput, Prisma.CommitteeApplicationInterviewBlockUncheckedUpdateWithoutInterviewsInput>
-  create: Prisma.XOR<Prisma.CommitteeApplicationInterviewBlockCreateWithoutInterviewsInput, Prisma.CommitteeApplicationInterviewBlockUncheckedCreateWithoutInterviewsInput>
-  where?: Prisma.CommitteeApplicationInterviewBlockWhereInput
-}
-
-export type CommitteeApplicationInterviewBlockUpdateToOneWithWhereWithoutInterviewsInput = {
-  where?: Prisma.CommitteeApplicationInterviewBlockWhereInput
-  data: Prisma.XOR<Prisma.CommitteeApplicationInterviewBlockUpdateWithoutInterviewsInput, Prisma.CommitteeApplicationInterviewBlockUncheckedUpdateWithoutInterviewsInput>
-}
-
-export type CommitteeApplicationInterviewBlockUpdateWithoutInterviewsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  locationName?: Prisma.StringFieldUpdateOperationsInput | string
-  locationUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  applicationGroup?: Prisma.CommitteeApplicationGroupUpdateOneRequiredWithoutInterviewBlocksNestedInput
-}
-
-export type CommitteeApplicationInterviewBlockUncheckedUpdateWithoutInterviewsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  locationName?: Prisma.StringFieldUpdateOperationsInput | string
-  locationUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  applicationGroupId?: Prisma.StringFieldUpdateOperationsInput | string
-}
-
 export type CommitteeApplicationInterviewBlockCreateManyApplicationGroupInput = {
   id?: string
   createdAt?: Date | string
@@ -597,7 +503,6 @@ export type CommitteeApplicationInterviewBlockUpdateWithoutApplicationGroupInput
   endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   locationName?: Prisma.StringFieldUpdateOperationsInput | string
   locationUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  interviews?: Prisma.CommitteeApplicationInterviewUpdateManyWithoutInterviewBlockNestedInput
 }
 
 export type CommitteeApplicationInterviewBlockUncheckedUpdateWithoutApplicationGroupInput = {
@@ -608,7 +513,6 @@ export type CommitteeApplicationInterviewBlockUncheckedUpdateWithoutApplicationG
   endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   locationName?: Prisma.StringFieldUpdateOperationsInput | string
   locationUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  interviews?: Prisma.CommitteeApplicationInterviewUncheckedUpdateManyWithoutInterviewBlockNestedInput
 }
 
 export type CommitteeApplicationInterviewBlockUncheckedUpdateManyWithoutApplicationGroupInput = {
@@ -622,35 +526,6 @@ export type CommitteeApplicationInterviewBlockUncheckedUpdateManyWithoutApplicat
 }
 
 
-/**
- * Count Type CommitteeApplicationInterviewBlockCountOutputType
- */
-
-export type CommitteeApplicationInterviewBlockCountOutputType = {
-  interviews: number
-}
-
-export type CommitteeApplicationInterviewBlockCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  interviews?: boolean | CommitteeApplicationInterviewBlockCountOutputTypeCountInterviewsArgs
-}
-
-/**
- * CommitteeApplicationInterviewBlockCountOutputType without action
- */
-export type CommitteeApplicationInterviewBlockCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the CommitteeApplicationInterviewBlockCountOutputType
-   */
-  select?: Prisma.CommitteeApplicationInterviewBlockCountOutputTypeSelect<ExtArgs> | null
-}
-
-/**
- * CommitteeApplicationInterviewBlockCountOutputType without action
- */
-export type CommitteeApplicationInterviewBlockCountOutputTypeCountInterviewsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.CommitteeApplicationInterviewWhereInput
-}
-
 
 export type CommitteeApplicationInterviewBlockSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -662,8 +537,6 @@ export type CommitteeApplicationInterviewBlockSelect<ExtArgs extends runtime.Typ
   locationUrl?: boolean
   applicationGroupId?: boolean
   applicationGroup?: boolean | Prisma.CommitteeApplicationGroupDefaultArgs<ExtArgs>
-  interviews?: boolean | Prisma.CommitteeApplicationInterviewBlock$interviewsArgs<ExtArgs>
-  _count?: boolean | Prisma.CommitteeApplicationInterviewBlockCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["committeeApplicationInterviewBlock"]>
 
 export type CommitteeApplicationInterviewBlockSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -704,8 +577,6 @@ export type CommitteeApplicationInterviewBlockSelectScalar = {
 export type CommitteeApplicationInterviewBlockOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "startsAt" | "endsAt" | "locationName" | "locationUrl" | "applicationGroupId", ExtArgs["result"]["committeeApplicationInterviewBlock"]>
 export type CommitteeApplicationInterviewBlockInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   applicationGroup?: boolean | Prisma.CommitteeApplicationGroupDefaultArgs<ExtArgs>
-  interviews?: boolean | Prisma.CommitteeApplicationInterviewBlock$interviewsArgs<ExtArgs>
-  _count?: boolean | Prisma.CommitteeApplicationInterviewBlockCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CommitteeApplicationInterviewBlockIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   applicationGroup?: boolean | Prisma.CommitteeApplicationGroupDefaultArgs<ExtArgs>
@@ -718,7 +589,6 @@ export type $CommitteeApplicationInterviewBlockPayload<ExtArgs extends runtime.T
   name: "CommitteeApplicationInterviewBlock"
   objects: {
     applicationGroup: Prisma.$CommitteeApplicationGroupPayload<ExtArgs>
-    interviews: Prisma.$CommitteeApplicationInterviewPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1124,7 +994,6 @@ readonly fields: CommitteeApplicationInterviewBlockFieldRefs;
 export interface Prisma__CommitteeApplicationInterviewBlockClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   applicationGroup<T extends Prisma.CommitteeApplicationGroupDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CommitteeApplicationGroupDefaultArgs<ExtArgs>>): Prisma.Prisma__CommitteeApplicationGroupClient<runtime.Types.Result.GetResult<Prisma.$CommitteeApplicationGroupPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-  interviews<T extends Prisma.CommitteeApplicationInterviewBlock$interviewsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CommitteeApplicationInterviewBlock$interviewsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommitteeApplicationInterviewPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1569,30 +1438,6 @@ export type CommitteeApplicationInterviewBlockDeleteManyArgs<ExtArgs extends run
    * Limit how many CommitteeApplicationInterviewBlocks to delete.
    */
   limit?: number
-}
-
-/**
- * CommitteeApplicationInterviewBlock.interviews
- */
-export type CommitteeApplicationInterviewBlock$interviewsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the CommitteeApplicationInterview
-   */
-  select?: Prisma.CommitteeApplicationInterviewSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the CommitteeApplicationInterview
-   */
-  omit?: Prisma.CommitteeApplicationInterviewOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.CommitteeApplicationInterviewInclude<ExtArgs> | null
-  where?: Prisma.CommitteeApplicationInterviewWhereInput
-  orderBy?: Prisma.CommitteeApplicationInterviewOrderByWithRelationInput | Prisma.CommitteeApplicationInterviewOrderByWithRelationInput[]
-  cursor?: Prisma.CommitteeApplicationInterviewWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.CommitteeApplicationInterviewScalarFieldEnum | Prisma.CommitteeApplicationInterviewScalarFieldEnum[]
 }
 
 /**

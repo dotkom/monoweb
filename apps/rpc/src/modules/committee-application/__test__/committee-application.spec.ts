@@ -4,7 +4,7 @@ import {
   getInterviewDays,
   getInterviewWindow,
   isInterviewAvailabilityValid,
-} from "./committee-application"
+} from "../committee-application"
 
 describe("daily interview hours in Europe/Oslo", () => {
   const period = {

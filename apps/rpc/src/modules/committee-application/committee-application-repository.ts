@@ -1,344 +1,233 @@
-import type { DBHandle, Prisma } from "@dotkomonline/db"
+import type { DBHandle, Prisma, User } from "@dotkomonline/db"
 import { type Pageable, pageQuery } from "@dotkomonline/utils"
 import { z } from "zod"
-import { parseOrReport } from "../../invariant"
+import type { EncryptionKeyProvider, EncryptionService } from "../encryption/encryption-service"
 import type { UserId } from "../user/user"
-import {
-  CommitteeApplicationSchema,
-  type CommitteeApplicationPeriodId,
-  CommitteeApplicationPeriodSchema,
-  type CommitteeApplicationPeriodConfiguration,
-  CommitteeApplicationPeriodConfigurationSchema,
-  type CommitteeApplicationGroupConfiguration,
-  type CommitteeApplicationGroupId,
-  CommitteeApplicationGroupSchema,
-  CommitteeApplicationGroupWithInterviewBlocksSchema,
-  type CommitteeApplicationGroupSelectionId,
-  CommitteeApplicationGroupSelectionSchema,
-  type CommitteeApplicationId,
-  type CommitteeApplicationSubmit,
-  type CommitteeApplicationUpdate,
-  type CommitteeApplicationInterviewBlockId,
-  type CommitteeApplicationInterviewBlockInput,
-  CommitteeApplicationInterviewBlockSchema,
-  type CommitteeApplicationInterviewId,
-  type CommitteeApplicationInterviewAssignment,
-  CommitteeApplicationInterviewSchema,
+import type {
+  CommitteeApplication,
+  CommitteeApplicationGroupId,
+  CommitteeApplicationGroupSelection,
+  CommitteeApplicationGroupSelectionId,
+  CommitteeApplicationId,
+  CommitteeApplicationInterview,
+  CommitteeApplicationPeriodId,
 } from "./committee-application"
+import {
+  PERIOD_KEY_SELECT,
+  decryptApplication,
+  decryptInterview,
+  encryptApplication,
+  getCommitteeApplicationEncryption,
+} from "./committee-application-encryption"
+import {
+  type CommitteeApplicationPeriodRepository,
+  getCommitteeApplicationPeriodRepository,
+} from "./committee-application-period-repository"
+import {
+  type CommitteeApplicationInterviewRepository,
+  getCommitteeApplicationInterviewRepository,
+} from "./committee-application-interview-repository"
 
-// Prisma represents PostgreSQL TIME as a Date based at the Unix epoch in UTC. This turns it into a string in the format
-// "HH:mm", which we use in our domain.
-const INTERVIEW_TIME_CODEC = z.codec(
-  z.date().refine((time) => time.getUTCSeconds() === 0),
-  CommitteeApplicationPeriodSchema.shape.interviewsStartTime,
-  {
-    // .toISOString() => "Sun Dec 06 2026 18:50:03 GMT+0100 (Central European Standard Time)"
-    // .slice(11, 16) => "18:50"
-    decode: (time) => time.toISOString().slice(11, 16),
-    encode: (time) => new Date(`1970-01-01T${time}:00Z`),
-  }
-)
+const PublishedApplicationIdsSchema = z.string().array()
 
-const STORED_INTERVIEW_HOURS = {
-  interviewsStartTime: INTERVIEW_TIME_CODEC,
-  interviewsEndTime: INTERVIEW_TIME_CODEC,
-}
-
-const StoredPeriodSchema = CommitteeApplicationPeriodSchema.extend(STORED_INTERVIEW_HOURS)
-const StoredPeriodConfigurationSchema = CommitteeApplicationPeriodConfigurationSchema.extend(STORED_INTERVIEW_HOURS)
-
-const APPLICATION_INCLUDE = {
+const INCLUDE_INTERVIEWS = {
   groupSelections: {
-    orderBy: [
-      {
-        rank: "asc",
-      },
-      {
-        id: "asc",
-      },
-    ],
-  },
-  availabilityBlocks: {
-    orderBy: {
-      startsAt: "asc",
+    include: {
+      interview: true,
     },
   },
 } satisfies Prisma.CommitteeApplicationInclude
 
-export type CommitteeApplicationRepository = ReturnType<typeof getCommitteeApplicationRepository>
+type StoredApplicationWithInterviews = Prisma.CommitteeApplicationGetPayload<{ include: typeof INCLUDE_INTERVIEWS }>
 
-export function getCommitteeApplicationRepository() {
+export type CommitteeApplicationUser = Pick<User, "id" | "name" | "imageUrl" | "email" | "phone">
+
+export interface CommitteeApplicationSelectionWithInterview extends CommitteeApplicationGroupSelection {
+  interview: CommitteeApplicationInterview | null
+}
+
+export interface CommitteeApplicationWithInterviews extends CommitteeApplication {
+  groupSelections: CommitteeApplicationSelectionWithInterview[]
+}
+
+export interface PublishedApplicationList {
+  applicationGroupId: CommitteeApplicationGroupId
+  applicationIds: CommitteeApplicationId[]
+}
+
+export interface CommitteeApplicationRepository
+  extends CommitteeApplicationPeriodRepository,
+    CommitteeApplicationInterviewRepository {
+  create(handle: DBHandle, data: CommitteeApplication): Promise<CommitteeApplication>
+  update(handle: DBHandle, data: CommitteeApplication): Promise<CommitteeApplication>
+  updateApplicant(handle: DBHandle, application: CommitteeApplication, userId: UserId): Promise<void>
+  delete(handle: DBHandle, applicationId: CommitteeApplicationId): Promise<void>
+  findById(handle: DBHandle, applicationId: CommitteeApplicationId): Promise<CommitteeApplication | null>
+  findManyByPeriodId(
+    handle: DBHandle,
+    applicationPeriodId: CommitteeApplicationPeriodId,
+    page?: Pageable
+  ): Promise<CommitteeApplication[]>
+  findWithInterviewsById(
+    handle: DBHandle,
+    applicationId: CommitteeApplicationId
+  ): Promise<CommitteeApplicationWithInterviews | null>
+  findWithInterviewsByPeriodIdAndUserId(
+    handle: DBHandle,
+    applicationPeriodId: CommitteeApplicationPeriodId,
+    userId: UserId
+  ): Promise<CommitteeApplicationWithInterviews | null>
+  findManyWithInterviewsByPeriodId(
+    handle: DBHandle,
+    applicationPeriodId: CommitteeApplicationPeriodId,
+    applicationIds?: CommitteeApplicationId[]
+  ): Promise<CommitteeApplicationWithInterviews[]>
+  findManyUsersByIds(handle: DBHandle, userIds: UserId[]): Promise<CommitteeApplicationUser[]>
+  findByGroupSelectionId(
+    handle: DBHandle,
+    groupSelectionId: CommitteeApplicationGroupSelectionId
+  ): Promise<CommitteeApplication | null>
+  findPublishedApplicationIdsByGroupId(
+    handle: DBHandle,
+    applicationGroupId: CommitteeApplicationGroupId
+  ): Promise<CommitteeApplicationId[]>
+  updatePublishedApplicationLists(
+    handle: DBHandle,
+    applicationPeriodId: CommitteeApplicationPeriodId,
+    lists: PublishedApplicationList[]
+  ): Promise<void>
+  clearPublishedApplicationLists(handle: DBHandle, applicationPeriodId: CommitteeApplicationPeriodId): Promise<void>
+}
+
+async function decryptApplicationWithInterviews(
+  encryptionService: EncryptionService,
+  row: StoredApplicationWithInterviews
+): Promise<CommitteeApplicationWithInterviews> {
+  const application = await decryptApplication(encryptionService, row)
+  const selectionsById = new Map(row.groupSelections.map((selection) => [selection.id, selection]))
+
+  const pendingSelections = application.groupSelections.map(async (selection) => {
+    const stored = selectionsById.get(selection.id)
+
+    if (stored === undefined) {
+      throw new Error("The encrypted application references a missing selection")
+    }
+
+    const interview = stored.interview === null ? null : await decryptInterview(encryptionService, stored.interview)
+
+    return {
+      ...selection,
+      interview,
+    }
+  })
+  const groupSelections = await Promise.all(pendingSelections)
+
+  return { ...application, groupSelections }
+}
+
+export function getCommitteeApplicationRepository(keyProvider: EncryptionKeyProvider): CommitteeApplicationRepository {
+  const encryption = getCommitteeApplicationEncryption(keyProvider)
+
   return {
-    async createPeriod(handle: DBHandle, data: CommitteeApplicationPeriodConfiguration) {
-      const storedApplicationPeriod = await handle.committeeApplicationPeriod.create({
-        data: StoredPeriodConfigurationSchema.encode(data),
-      })
+    ...getCommitteeApplicationPeriodRepository(keyProvider),
+    ...getCommitteeApplicationInterviewRepository(encryption),
 
-      return parseOrReport(StoredPeriodSchema, storedApplicationPeriod)
-    },
+    async create(handle, data) {
+      const encryptionService = await encryption.forPeriodId(handle, data.applicationPeriodId)
+      const encrypted = await encryptApplication(encryptionService, data)
+      const groupSelections = data.groupSelections.map(({ id }) => ({ id }))
 
-    async deletePeriod(handle: DBHandle, applicationPeriodId: CommitteeApplicationPeriodId) {
-      await handle.committeeApplicationPeriod.delete({
-        where: {
-          id: applicationPeriodId,
-        },
-      })
-    },
-
-    async findPeriodById(handle: DBHandle, applicationPeriodId: CommitteeApplicationPeriodId) {
-      const storedApplicationPeriod = await handle.committeeApplicationPeriod.findUnique({
-        where: {
-          id: applicationPeriodId,
-        },
-      })
-
-      return parseOrReport(StoredPeriodSchema.nullable(), storedApplicationPeriod)
-    },
-
-    async findManyPeriods(handle: DBHandle, page: Pageable) {
-      const storedApplicationPeriods = await handle.committeeApplicationPeriod.findMany({
-        ...pageQuery(page),
-        orderBy: [
-          {
-            applicationsOpenAt: "desc",
-          },
-          {
-            id: "asc",
-          },
-        ],
-      })
-
-      return parseOrReport(StoredPeriodSchema.array(), storedApplicationPeriods)
-    },
-
-    async findOpenPeriod(handle: DBHandle, currentTime: Date) {
-      const applicationPeriod = await handle.committeeApplicationPeriod.findFirst({
-        where: {
-          isDraft: false,
-          isAcceptingApplications: true,
-          applicationsOpenAt: {
-            lte: currentTime,
-          },
-          applicationsCloseAt: {
-            gt: currentTime,
-          },
-        },
-        orderBy: [
-          {
-            applicationsOpenAt: "desc",
-          },
-          {
-            id: "asc",
-          },
-        ],
-        include: {
-          groups: {
-            orderBy: [
-              {
-                group: {
-                  name: "asc",
-                },
-              },
-              {
-                id: "asc",
-              },
-            ],
-            include: {
-              group: true,
-            },
-          },
-        },
-      })
-
-      if (applicationPeriod === null) {
-        return null
-      }
-
-      return {
-        ...parseOrReport(StoredPeriodSchema, applicationPeriod),
-        groups: applicationPeriod.groups,
-      }
-    },
-
-    async updatePeriod(
-      handle: DBHandle,
-      applicationPeriodId: CommitteeApplicationPeriodId,
-      data: Partial<CommitteeApplicationPeriodConfiguration>
-    ) {
-      const storedApplicationPeriod = await handle.committeeApplicationPeriod.update({
-        where: {
-          id: applicationPeriodId,
-        },
-        data: StoredPeriodConfigurationSchema.partial().encode(data),
-      })
-
-      return parseOrReport(StoredPeriodSchema, storedApplicationPeriod)
-    },
-
-    async setInterviewsPublishedAt(
-      handle: DBHandle,
-      applicationPeriodId: CommitteeApplicationPeriodId,
-      publishedAt: Date | null
-    ) {
-      const data = await handle.committeeApplicationPeriod.update({
-        where: {
-          id: applicationPeriodId,
-        },
+      await handle.committeeApplication.create({
         data: {
-          interviewsPublishedAt: publishedAt,
-        },
-      })
-
-      return parseOrReport(StoredPeriodSchema, data)
-    },
-
-    async createGroups(
-      handle: DBHandle,
-      applicationPeriodId: CommitteeApplicationPeriodId,
-      groups: CommitteeApplicationGroupConfiguration[]
-    ) {
-      await handle.committeeApplicationGroup.createMany({
-        data: groups.map((group) => {
-          return {
-            ...group,
-            applicationPeriodId,
-          }
-        }),
-      })
-    },
-
-    async deleteGroups(handle: DBHandle, applicationGroupIds: CommitteeApplicationGroupId[]) {
-      await handle.committeeApplicationGroup.deleteMany({
-        where: {
-          id: {
-            in: applicationGroupIds,
-          },
-        },
-      })
-    },
-
-    async findApplicationGroupById(handle: DBHandle, applicationGroupId: CommitteeApplicationGroupId) {
-      const storedApplicationGroup = await handle.committeeApplicationGroup.findUnique({
-        where: {
-          id: applicationGroupId,
-        },
-      })
-
-      return parseOrReport(CommitteeApplicationGroupSchema.nullable(), storedApplicationGroup)
-    },
-
-    async findManyGroupsByPeriodId(handle: DBHandle, applicationPeriodId: CommitteeApplicationPeriodId) {
-      const applicationGroups = await handle.committeeApplicationGroup.findMany({
-        where: {
-          applicationPeriodId,
-        },
-        orderBy: {
-          groupId: "asc",
-        },
-      })
-
-      return parseOrReport(CommitteeApplicationGroupSchema.array(), applicationGroups)
-    },
-
-    async findManyGroupsWithInterviewBlocksByPeriodId(
-      handle: DBHandle,
-      applicationPeriodId: CommitteeApplicationPeriodId
-    ) {
-      const applicationGroups = await handle.committeeApplicationGroup.findMany({
-        where: {
-          applicationPeriodId,
-        },
-        orderBy: {
-          groupId: "asc",
-        },
-        include: {
-          interviewBlocks: {
-            orderBy: {
-              updatedAt: "desc",
-            },
-          },
-        },
-      })
-
-      return parseOrReport(CommitteeApplicationGroupWithInterviewBlocksSchema.array(), applicationGroups)
-    },
-
-    async findGroupSelectionById(handle: DBHandle, groupSelectionId: CommitteeApplicationGroupSelectionId) {
-      const storedGroupSelection = await handle.committeeApplicationGroupSelection.findUnique({
-        where: {
-          id: groupSelectionId,
-        },
-      })
-
-      return parseOrReport(CommitteeApplicationGroupSelectionSchema.nullable(), storedGroupSelection)
-    },
-
-    async updateGroup(
-      handle: DBHandle,
-      applicationGroupId: CommitteeApplicationGroupId,
-      data: CommitteeApplicationGroupConfiguration
-    ) {
-      await handle.committeeApplicationGroup.update({
-        where: {
-          id: applicationGroupId,
-        },
-        data,
-      })
-    },
-
-    async countGroupSelections(handle: DBHandle, applicationGroupId: CommitteeApplicationGroupId) {
-      return handle.committeeApplicationGroupSelection.count({
-        where: {
-          applicationGroupId,
-        },
-      })
-    },
-
-    async submitApplication(handle: DBHandle, userId: UserId, data: CommitteeApplicationSubmit) {
-      const application = await handle.committeeApplication.create({
-        data: {
-          userId,
+          id: data.id,
           applicationPeriodId: data.applicationPeriodId,
-          aboutMe: data.aboutMe,
-          studyYear: data.studyYear,
+          createdAt: data.createdAt,
+          updatedAt: data.updatedAt,
+          ...encrypted,
           groupSelections: {
             createMany: {
-              data: data.groupSelections,
-            },
-          },
-          availabilityBlocks: {
-            createMany: {
-              data: data.interviewAvailability,
+              data: groupSelections,
             },
           },
         },
-        include: APPLICATION_INCLUDE,
       })
 
-      return parseOrReport(CommitteeApplicationSchema, application)
+      return data
     },
 
-    async findApplicationById(handle: DBHandle, applicationId: CommitteeApplicationId) {
-      const storedApplication = await handle.committeeApplication.findUnique({
+    async update(handle, data) {
+      const encryptionService = await encryption.forPeriodId(handle, data.applicationPeriodId)
+      const encrypted = await encryptApplication(encryptionService, data)
+      const groupSelections = data.groupSelections.map(({ id }) => ({ id }))
+
+      await handle.committeeApplication.update({
+        where: {
+          id: data.id,
+          applicationPeriodId: data.applicationPeriodId,
+        },
+        data: {
+          updatedAt: data.updatedAt,
+          ...encrypted,
+          groupSelections: {
+            deleteMany: {},
+            createMany: {
+              data: groupSelections,
+            },
+          },
+        },
+      })
+
+      return data
+    },
+
+    async updateApplicant(handle, application, userId) {
+      const encryptionService = await encryption.forPeriodId(handle, application.applicationPeriodId)
+      const encrypted = await encryptApplication(encryptionService, { ...application, userId })
+
+      await handle.committeeApplication.update({
+        where: {
+          id: application.id,
+          applicationPeriodId: application.applicationPeriodId,
+        },
+        data: {
+          ...encrypted,
+          updatedAt: application.updatedAt,
+        },
+      })
+    },
+
+    async delete(handle, applicationId) {
+      await handle.committeeApplication.delete({
         where: {
           id: applicationId,
         },
-        include: APPLICATION_INCLUDE,
       })
-
-      return parseOrReport(CommitteeApplicationSchema.nullable(), storedApplication)
     },
 
-    async findManyApplicationsByPeriodId(
-      handle: DBHandle,
-      applicationPeriodId: CommitteeApplicationPeriodId,
-      page: Pageable
-    ) {
-      const storedApplications = await handle.committeeApplication.findMany({
-        ...pageQuery(page),
+    async findById(handle, applicationId) {
+      const row = await handle.committeeApplication.findUnique({
         where: {
-          applicationPeriodId,
+          id: applicationId,
         },
+        include: {
+          applicationPeriod: {
+            select: PERIOD_KEY_SELECT,
+          },
+        },
+      })
+
+      if (row === null) {
+        return null
+      }
+
+      const encryptionService = await encryption.forPeriod(row.applicationPeriod)
+
+      return decryptApplication(encryptionService, row)
+    },
+
+    async findManyByPeriodId(handle, applicationPeriodId, page) {
+      const rows = await handle.committeeApplication.findMany({
+        ...(page === undefined ? {} : pageQuery(page)),
         orderBy: [
           {
             createdAt: "desc",
@@ -347,405 +236,183 @@ export function getCommitteeApplicationRepository() {
             id: "asc",
           },
         ],
-        include: APPLICATION_INCLUDE,
+        where: {
+          applicationPeriodId,
+        },
       })
 
-      return parseOrReport(CommitteeApplicationSchema.array(), storedApplications)
+      if (rows.length === 0) {
+        return []
+      }
+
+      const encryptionService = await encryption.forPeriodId(handle, applicationPeriodId)
+      const applications = rows.map((row) => decryptApplication(encryptionService, row))
+
+      return Promise.all(applications)
     },
 
-    async findApplicantView(handle: DBHandle, userId: UserId, applicationPeriodId?: CommitteeApplicationPeriodId) {
-      return handle.committeeApplication.findFirst({
+    async findWithInterviewsById(handle, applicationId) {
+      const row = await handle.committeeApplication.findUnique({
         where: {
-          userId,
-          applicationPeriodId,
+          id: applicationId,
+        },
+        include: {
+          ...INCLUDE_INTERVIEWS,
           applicationPeriod: {
-            isDraft: false,
-          },
-        },
-        orderBy: [
-          {
-            applicationPeriod: {
-              applicationsOpenAt: "desc",
-            },
-          },
-          {
-            id: "asc",
-          },
-        ],
-        include: {
-          ...APPLICATION_INCLUDE,
-          applicationPeriod: true,
-          groupSelections: {
-            orderBy: [
-              {
-                rank: "asc",
-              },
-              {
-                id: "asc",
-              },
-            ],
-            include: {
-              applicationGroup: {
-                include: {
-                  group: true,
-                },
-              },
-              interview: {
-                include: {
-                  interviewBlock: true,
-                },
-              },
-            },
+            select: PERIOD_KEY_SELECT,
           },
         },
       })
+
+      if (row === null) {
+        return null
+      }
+
+      const encryptionService = await encryption.forPeriod(row.applicationPeriod)
+
+      return decryptApplicationWithInterviews(encryptionService, row)
     },
 
-    async findApplicantDetailsById(handle: DBHandle, applicationId: CommitteeApplicationId) {
-      return handle.committeeApplication.findUnique({
+    async findWithInterviewsByPeriodIdAndUserId(handle, applicationPeriodId, userId) {
+      const encryptionService = await encryption.forPeriodId(handle, applicationPeriodId)
+      const applicantLookupToken = encryptionService.createLookupToken("owner", userId)
+      const row = await handle.committeeApplication.findUnique({
         where: {
-          id: applicationId,
-        },
-        include: {
-          user: true,
-          availabilityBlocks: {
-            orderBy: {
-              startsAt: "asc",
-            },
-          },
-          groupSelections: {
-            orderBy: [
-              {
-                rank: "asc",
-              },
-              {
-                id: "asc",
-              },
-            ],
-            include: {
-              applicationGroup: true,
-              interview: {
-                include: {
-                  interviewBlock: true,
-                },
-              },
-              interviewAttendees: {
-                orderBy: {
-                  createdAt: "asc",
-                },
-                include: {
-                  user: true,
-                },
-              },
-            },
-          },
-        },
-      })
-    },
-
-    async updateApplication(handle: DBHandle, applicationId: CommitteeApplicationId, data: CommitteeApplicationUpdate) {
-      const application = await handle.committeeApplication.update({
-        where: {
-          id: applicationId,
-        },
-        data: {
-          aboutMe: data.aboutMe,
-          studyYear: data.studyYear,
-          groupSelections: {
-            deleteMany: {},
-            createMany: {
-              data: data.groupSelections,
-            },
-          },
-          availabilityBlocks: {
-            deleteMany: {},
-            createMany: {
-              data: data.interviewAvailability,
-            },
-          },
-        },
-        include: APPLICATION_INCLUDE,
-      })
-
-      return parseOrReport(CommitteeApplicationSchema, application)
-    },
-
-    async findGroupSelection(
-      handle: DBHandle,
-      applicationId: CommitteeApplicationId,
-      applicationGroupId: CommitteeApplicationGroupId
-    ) {
-      return handle.committeeApplicationGroupSelection.findUnique({
-        where: {
-          applicationId_applicationGroupId: {
-            applicationId,
-            applicationGroupId,
-          },
-        },
-      })
-    },
-
-    async addInterviewAttendee(
-      handle: DBHandle,
-      groupSelectionId: CommitteeApplicationGroupSelectionId,
-      userId: UserId
-    ) {
-      await handle.committeeApplicationInterviewAttendee.upsert({
-        where: {
-          groupSelectionId_userId: {
-            groupSelectionId,
-            userId,
-          },
-        },
-        create: {
-          groupSelectionId,
-          userId,
-        },
-        update: {},
-      })
-    },
-
-    async removeInterviewAttendee(
-      handle: DBHandle,
-      groupSelectionId: CommitteeApplicationGroupSelectionId,
-      userId: UserId
-    ) {
-      await handle.committeeApplicationInterviewAttendee.deleteMany({
-        where: {
-          groupSelectionId,
-          userId,
-        },
-      })
-    },
-
-    async findInterviewBlockById(handle: DBHandle, interviewBlockId: CommitteeApplicationInterviewBlockId) {
-      const storedInterviewBlock = await handle.committeeApplicationInterviewBlock.findUnique({
-        where: {
-          id: interviewBlockId,
-        },
-      })
-
-      return parseOrReport(CommitteeApplicationInterviewBlockSchema.nullable(), storedInterviewBlock)
-    },
-
-    async findManyInterviewBlocksByGroupId(handle: DBHandle, applicationGroupId: CommitteeApplicationGroupId) {
-      const storedInterviewBlocks = await handle.committeeApplicationInterviewBlock.findMany({
-        where: {
-          applicationGroupId,
-        },
-        orderBy: [
-          {
-            startsAt: "asc",
-          },
-          {
-            id: "asc",
-          },
-        ],
-      })
-
-      return parseOrReport(CommitteeApplicationInterviewBlockSchema.array(), storedInterviewBlocks)
-    },
-
-    async deleteInterviewBlocksExcept(
-      handle: DBHandle,
-      applicationGroupId: CommitteeApplicationGroupId,
-      retainedBlockIds: string[]
-    ) {
-      await handle.committeeApplicationInterviewBlock.deleteMany({
-        where: {
-          applicationGroupId,
-          id: {
-            notIn: retainedBlockIds,
-          },
-        },
-      })
-    },
-
-    async upsertInterviewBlock(
-      handle: DBHandle,
-      applicationGroupId: CommitteeApplicationGroupId,
-      block: CommitteeApplicationInterviewBlockInput
-    ) {
-      const { id: interviewBlockId, ...configuration } = block
-
-      await handle.committeeApplicationInterviewBlock.upsert({
-        where: {
-          id: interviewBlockId,
-        },
-        create: {
-          id: interviewBlockId,
-          applicationGroupId,
-          ...configuration,
-        },
-        update: configuration,
-      })
-    },
-
-    async createInterview(handle: DBHandle, data: CommitteeApplicationInterviewAssignment) {
-      const storedInterview = await handle.committeeApplicationInterview.create({
-        data,
-      })
-
-      return parseOrReport(CommitteeApplicationInterviewSchema, storedInterview)
-    },
-
-    async deleteInterview(handle: DBHandle, interviewId: CommitteeApplicationInterviewId) {
-      await handle.committeeApplicationInterview.delete({
-        where: {
-          id: interviewId,
-        },
-      })
-    },
-
-    async findInterviewById(handle: DBHandle, interviewId: CommitteeApplicationInterviewId) {
-      const storedInterview = await handle.committeeApplicationInterview.findUnique({
-        where: {
-          id: interviewId,
-        },
-      })
-
-      return parseOrReport(CommitteeApplicationInterviewSchema.nullable(), storedInterview)
-    },
-
-    async updateInterview(
-      handle: DBHandle,
-      interviewId: CommitteeApplicationInterviewId,
-      data: CommitteeApplicationInterviewAssignment
-    ) {
-      const result = await handle.committeeApplicationInterview.update({
-        where: {
-          id: interviewId,
-        },
-        data,
-      })
-
-      return parseOrReport(CommitteeApplicationInterviewSchema, result)
-    },
-
-    async findManyInterviewsByPeriodId(handle: DBHandle, applicationPeriodId: CommitteeApplicationPeriodId) {
-      const storedInterviews = await handle.committeeApplicationInterview.findMany({
-        where: {
-          groupSelection: {
+          applicationPeriodId_applicantLookupToken: {
             applicationPeriodId,
+            applicantLookupToken,
           },
         },
-        orderBy: [
-          {
-            startsAt: "asc",
-          },
-          {
-            id: "asc",
-          },
-        ],
+        include: INCLUDE_INTERVIEWS,
       })
 
-      return parseOrReport(CommitteeApplicationInterviewSchema.array(), storedInterviews)
+      if (row === null) {
+        return null
+      }
+
+      return decryptApplicationWithInterviews(encryptionService, row)
     },
 
-    async findManyGroupMatchingsByPeriodId(handle: DBHandle, applicationPeriodId: CommitteeApplicationPeriodId) {
-      return handle.committeeApplicationGroup.findMany({
+    async findManyWithInterviewsByPeriodId(handle, applicationPeriodId, applicationIds) {
+      const rows = await handle.committeeApplication.findMany({
         where: {
           applicationPeriodId,
-        },
-        orderBy: {
-          groupId: "asc",
-        },
-        include: {
-          groupSelections: {
-            include: {
-              interview: {
-                include: {
-                  interviewBlock: true,
-                },
-              },
-              interviewAttendees: {
-                orderBy: {
-                  createdAt: "asc",
-                },
-                include: {
-                  user: true,
-                },
-              },
-              application: {
-                include: {
-                  user: true,
-                  availabilityBlocks: {
-                    orderBy: {
-                      startsAt: "asc",
-                    },
-                  },
-                },
-              },
-            },
+          id: {
+            in: applicationIds,
           },
         },
+        include: INCLUDE_INTERVIEWS,
       })
+
+      if (rows.length === 0) {
+        return []
+      }
+
+      const encryptionService = await encryption.forPeriodId(handle, applicationPeriodId)
+      const applications = rows.map((row) => decryptApplicationWithInterviews(encryptionService, row))
+
+      return Promise.all(applications)
     },
 
-    async findInterviewMatchingInput(handle: DBHandle, applicationPeriodId: CommitteeApplicationPeriodId) {
-      return handle.committeeApplicationPeriod.findUnique({
+    async findManyUsersByIds(handle, userIds) {
+      return handle.user.findMany({
         where: {
-          id: applicationPeriodId,
+          id: {
+            in: userIds,
+          },
         },
         select: {
-          applications: {
-            select: {
-              id: true,
-              groupSelections: {
-                orderBy: APPLICATION_INCLUDE.groupSelections.orderBy,
-                select: {
-                  id: true,
-                  applicationId: true,
-                  applicationGroupId: true,
-                },
-              },
-              availabilityBlocks: {
-                orderBy: APPLICATION_INCLUDE.availabilityBlocks.orderBy,
-                select: {
-                  applicationId: true,
-                  startsAt: true,
-                  endsAt: true,
-                },
-              },
-            },
-          },
-          groups: {
-            select: {
-              id: true,
-              interviewDuration: true,
-              interviewBlocks: {
-                select: {
-                  id: true,
-                  applicationGroupId: true,
-                  startsAt: true,
-                  endsAt: true,
-                  locationName: true,
-                },
-              },
-            },
-          },
+          id: true,
+          name: true,
+          imageUrl: true,
+          email: true,
+          phone: true,
         },
       })
     },
 
-    async replaceInterviews(
-      handle: DBHandle,
-      applicationPeriodId: CommitteeApplicationPeriodId,
-      interviews: CommitteeApplicationInterviewAssignment[]
-    ) {
-      await handle.committeeApplicationInterview.deleteMany({
+    async findByGroupSelectionId(handle, groupSelectionId) {
+      const selection = await handle.committeeApplicationGroupSelection.findUnique({
         where: {
-          groupSelection: {
-            applicationPeriodId,
+          id: groupSelectionId,
+        },
+        include: {
+          application: {
+            include: {
+              applicationPeriod: {
+                select: PERIOD_KEY_SELECT,
+              },
+            },
           },
         },
       })
 
-      if (interviews.length > 0) {
-        await handle.committeeApplicationInterview.createMany({
-          data: interviews,
+      if (selection === null) {
+        return null
+      }
+
+      const encryptionService = await encryption.forPeriod(selection.application.applicationPeriod)
+
+      return decryptApplication(encryptionService, selection.application)
+    },
+
+    async findPublishedApplicationIdsByGroupId(handle, applicationGroupId) {
+      const group = await handle.committeeApplicationGroup.findFirst({
+        where: {
+          id: applicationGroupId,
+          applicationPeriod: {
+            interviewsPublishedAt: {
+              not: null,
+            },
+          },
+        },
+        select: {
+          encryptedPublishedApplicationIds: true,
+          applicationPeriod: {
+            select: PERIOD_KEY_SELECT,
+          },
+        },
+      })
+
+      if (group === null || group.encryptedPublishedApplicationIds === null) {
+        return []
+      }
+
+      const encryptionService = await encryption.forPeriod(group.applicationPeriod)
+
+      return encryptionService.decrypt(PublishedApplicationIdsSchema, group.encryptedPublishedApplicationIds)
+    },
+
+    async updatePublishedApplicationLists(handle, applicationPeriodId, lists) {
+      const encryptionService = await encryption.forPeriodId(handle, applicationPeriodId)
+
+      for (const list of lists) {
+        const encryptedPublishedApplicationIds = await encryptionService.encrypt(
+          PublishedApplicationIdsSchema,
+          list.applicationIds
+        )
+
+        await handle.committeeApplicationGroup.update({
+          where: {
+            id: list.applicationGroupId,
+            applicationPeriodId,
+          },
+          data: {
+            encryptedPublishedApplicationIds,
+          },
         })
       }
+    },
+
+    async clearPublishedApplicationLists(handle, applicationPeriodId) {
+      await handle.committeeApplicationGroup.updateMany({
+        where: {
+          applicationPeriodId,
+        },
+        data: {
+          encryptedPublishedApplicationIds: null,
+        },
+      })
     },
   }
 }

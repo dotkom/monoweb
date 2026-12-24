@@ -38,6 +38,7 @@ export const CommitteeApplicationPeriodSchema = z.object({
   createdAt: z.date(),
   updatedAt: z.date(),
   interviewsPublishedAt: z.date().nullable(),
+  organizerIds: z.array(z.string()).min(1),
   name: z.string(),
   isDraft: z.boolean(),
   isAcceptingApplications: z.boolean(),
@@ -56,6 +57,13 @@ export const CommitteeApplicationPeriodSchema = z.object({
 export type CommitteeApplicationPeriod = z.infer<typeof CommitteeApplicationPeriodSchema>
 
 export type CommitteeApplicationPeriodId = CommitteeApplicationPeriod["id"]
+
+export type CommitteeApplicationPeriodTarget =
+  | { applicationGroupId: string }
+  | { applicationPeriodId: string }
+  | { applicationId: string }
+  | { groupSelectionId: string }
+  | { interviewId: string }
 
 export const CommitteeApplicationGroupTypeSchema = z.enum(["EXCLUSIVE", "ADDITIVE"])
 
@@ -77,10 +85,6 @@ export type CommitteeApplicationGroupId = CommitteeApplicationGroup["id"]
 
 export const CommitteeApplicationGroupSelectionSchema = z.object({
   id: z.string(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
-  applicationId: z.string(),
-  applicationPeriodId: z.string(),
   applicationGroupId: z.string(),
   rank: z.int().positive().nullable(),
 })
@@ -88,15 +92,6 @@ export const CommitteeApplicationGroupSelectionSchema = z.object({
 export type CommitteeApplicationGroupSelection = z.infer<typeof CommitteeApplicationGroupSelectionSchema>
 
 export type CommitteeApplicationGroupSelectionId = CommitteeApplicationGroupSelection["id"]
-
-export const CommitteeApplicationAvailabilitySchema = CommitteeApplicationInterviewIntervalSchema.safeExtend({
-  id: z.string(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
-  applicationId: z.string(),
-})
-
-export type CommitteeApplicationAvailability = z.infer<typeof CommitteeApplicationAvailabilitySchema>
 
 export const CommitteeApplicationSchema = z.object({
   id: z.string(),
@@ -107,7 +102,7 @@ export const CommitteeApplicationSchema = z.object({
   userId: z.string(),
   applicationPeriodId: z.string(),
   groupSelections: CommitteeApplicationGroupSelectionSchema.array(),
-  availabilityBlocks: CommitteeApplicationAvailabilitySchema.array(),
+  availabilityBlocks: CommitteeApplicationInterviewIntervalSchema.array(),
 })
 
 export type CommitteeApplication = z.infer<typeof CommitteeApplicationSchema>
@@ -135,16 +130,33 @@ export type CommitteeApplicationGroupWithInterviewBlocks = z.infer<
   typeof CommitteeApplicationGroupWithInterviewBlocksSchema
 >
 
-export const CommitteeApplicationInterviewAssignmentSchema = CommitteeApplicationInterviewIntervalSchema.safeExtend({
+const InterviewSlotSchema = CommitteeApplicationInterviewIntervalSchema.safeExtend({
   groupSelectionId: z.string(),
   applicationGroupId: z.string(),
+  interviewBlockId: z.string().nullable(),
+  roomOverride: z.string().optional(),
+})
+
+export type InterviewSlot = z.infer<typeof InterviewSlotSchema>
+
+export const CommitteeApplicationInterviewAssignmentSchema = InterviewSlotSchema.safeExtend({
   interviewBlockId: z.string(),
 })
 
 export type CommitteeApplicationInterviewAssignment = z.infer<typeof CommitteeApplicationInterviewAssignmentSchema>
 
-export const CommitteeApplicationInterviewSchema = CommitteeApplicationInterviewAssignmentSchema.safeExtend({
+const InterviewMoveSchema = z.object({
+  startsAt: z.coerce.date(),
+  endsAt: z.coerce.date(),
+  locationName: z.string(),
+  movedAt: z.coerce.date(),
+  movedById: z.string(),
+  movedByName: z.string(),
+})
+
+export const CommitteeApplicationInterviewSchema = InterviewSlotSchema.safeExtend({
   id: z.string(),
+  moveHistory: InterviewMoveSchema.array().optional(),
   createdAt: z.date(),
   updatedAt: z.date(),
 })
@@ -232,6 +244,7 @@ export const CommitteeApplicationPeriodConfigurationSchema = CommitteeApplicatio
 export type CommitteeApplicationPeriodConfiguration = z.infer<typeof CommitteeApplicationPeriodConfigurationSchema>
 
 export const CommitteeApplicationPeriodCreateSchema = z.object({
+  otherOrganizerId: z.string().min(1).nullish(),
   applicationPeriod: CommitteeApplicationPeriodConfigurationSchema,
   groups: CommitteeApplicationGroupConfigurationSchema.array().min(1),
 })
@@ -239,6 +252,7 @@ export const CommitteeApplicationPeriodCreateSchema = z.object({
 export type CommitteeApplicationPeriodCreate = z.infer<typeof CommitteeApplicationPeriodCreateSchema>
 
 export const CommitteeApplicationPeriodUpdateSchema = z.object({
+  otherOrganizerId: z.string().min(1).nullish(),
   applicationPeriod: CommitteeApplicationPeriodConfigurationSchema.partial(),
   groups: CommitteeApplicationGroupConfigurationSchema.array().min(1).optional(),
 })
@@ -288,6 +302,13 @@ export const CommitteeApplicationInterviewPlacementSchema = CommitteeApplication
 
 export type CommitteeApplicationInterviewPlacement = z.infer<typeof CommitteeApplicationInterviewPlacementSchema>
 
+export const InterviewSlotInputSchema = z.object({
+  startsAt: z.date(),
+  locationName: z.string().trim().min(1),
+})
+
+export type InterviewSlotInput = z.infer<typeof InterviewSlotInputSchema>
+
 export const CommitteeApplicationOpenPeriodSchema = CommitteeApplicationPeriodSchema.pick({
   id: true,
   name: true,
@@ -319,14 +340,6 @@ export const CommitteeApplicationGroupStatusSchema = CommitteeApplicationGroupSc
 
 export type CommitteeApplicationGroupStatus = z.infer<typeof CommitteeApplicationGroupStatusSchema>
 
-export const CommitteeApplicationInterviewAttendeeSchema = z.object({
-  userId: z.string(),
-  name: z.string(),
-  imageUrl: z.string().nullable(),
-})
-
-export type CommitteeApplicationInterviewAttendee = z.infer<typeof CommitteeApplicationInterviewAttendeeSchema>
-
 export const CommitteeApplicationUnmatchedApplicantSchema = z.object({
   groupSelectionId: z.string(),
   applicationId: z.string(),
@@ -334,15 +347,15 @@ export const CommitteeApplicationUnmatchedApplicantSchema = z.object({
   email: z.string().nullable(),
   phone: z.string().nullable(),
   rank: CommitteeApplicationGroupSelectionSchema.shape.rank,
-  availability: CommitteeApplicationInterviewIntervalSchema.array(),
 })
 
 export type CommitteeApplicationUnmatchedApplicant = z.infer<typeof CommitteeApplicationUnmatchedApplicantSchema>
 
 export const CommitteeApplicationMatchedInterviewSchema = CommitteeApplicationInterviewIntervalSchema.safeExtend({
   id: z.string(),
+  moveHistory: CommitteeApplicationInterviewSchema.shape.moveHistory,
   groupSelectionId: z.string(),
-  interviewBlockId: z.string(),
+  interviewBlockId: InterviewSlotSchema.shape.interviewBlockId,
   applicationId: z.string(),
   name: z.string(),
   email: z.string().nullable(),
@@ -350,8 +363,6 @@ export const CommitteeApplicationMatchedInterviewSchema = CommitteeApplicationIn
   rank: CommitteeApplicationGroupSelectionSchema.shape.rank,
   locationName: z.string(),
   locationUrl: z.string().nullable(),
-  availability: CommitteeApplicationInterviewIntervalSchema.array(),
-  attendees: CommitteeApplicationInterviewAttendeeSchema.array(),
 })
 
 export type CommitteeApplicationMatchedInterview = z.infer<typeof CommitteeApplicationMatchedInterviewSchema>
@@ -406,19 +417,71 @@ export const CommitteeApplicationApplicantDetailsSchema = z.object({
   studyYear: z.int().nullable(),
   aboutMe: z.string(),
   createdAt: z.date(),
-  availability: CommitteeApplicationInterviewIntervalSchema.array(),
   groupSelections: z.array(
     z.object({
+      groupSelectionId: CommitteeApplicationGroupSelectionSchema.shape.id,
       applicationGroupId: CommitteeApplicationGroupSchema.shape.id,
       groupId: CommitteeApplicationGroupSchema.shape.groupId,
       rank: CommitteeApplicationGroupSelectionSchema.shape.rank,
       interview: CommitteeApplicationInterviewIntervalSchema.safeExtend({
         locationName: z.string(),
         locationUrl: z.string().nullable(),
-        attendees: CommitteeApplicationInterviewAttendeeSchema.array(),
       }).nullable(),
     })
   ),
 })
 
 export type CommitteeApplicationApplicantDetails = z.infer<typeof CommitteeApplicationApplicantDetailsSchema>
+
+export const PublishedApplicantSchema = CommitteeApplicationApplicantDetailsSchema.pick({
+  applicationId: true,
+  name: true,
+  email: true,
+  phone: true,
+  studyYear: true,
+  aboutMe: true,
+  createdAt: true,
+}).extend({
+  groupSelections: z.array(
+    CommitteeApplicationApplicantDetailsSchema.shape.groupSelections.element.pick({
+      groupSelectionId: true,
+      applicationGroupId: true,
+      groupId: true,
+      interview: true,
+    })
+  ),
+  alsoAppliedToDotdagene: z.boolean().optional(),
+})
+
+const PUBLISHED_SELECTION_FIELDS = {
+  applicationId: true,
+  groupSelectionId: true,
+  name: true,
+  email: true,
+  phone: true,
+} as const
+
+export const PublishedGroupMatchingSchema = CommitteeApplicationGroupMatchingSchema.pick({
+  groupId: true,
+  applicationGroupId: true,
+  totalApplicants: true,
+  matchedApplicants: true,
+}).extend({
+  matchedInterviews: z.array(
+    z.object(CommitteeApplicationGroupMatchingSchema.shape.matchedInterviews.element.shape).pick({
+      ...PUBLISHED_SELECTION_FIELDS,
+      id: true,
+      startsAt: true,
+      endsAt: true,
+      interviewBlockId: true,
+      moveHistory: true,
+      locationName: true,
+      locationUrl: true,
+    })
+  ),
+  unmatchedApplicants: z.array(
+    CommitteeApplicationGroupMatchingSchema.shape.unmatchedApplicants.element.pick(PUBLISHED_SELECTION_FIELDS)
+  ),
+})
+
+export type PublishedGroupMatching = z.infer<typeof PublishedGroupMatchingSchema>

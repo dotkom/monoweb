@@ -1,15 +1,19 @@
+import { randomUUID } from "node:crypto"
 import { type DBHandle, Prisma } from "@dotkomonline/db"
 import { getCurrentUTC, type Pageable } from "@dotkomonline/utils"
 import { addMinutes, compareAsc, differenceInMinutes, isAfter, isBefore, isEqual } from "date-fns"
 import {
   AlreadyExistsError,
   FailedPreconditionError,
+  ForbiddenError,
   IllegalStateError,
   InvalidArgumentError,
   NotFoundError,
 } from "../../error"
+import { canManageCommitteeApplicationPeriod } from "../../permissions/committee-application-permissions"
+import type { UserRepository } from "../user/user-repository"
 import { parseOrReport } from "../../invariant"
-import { getGroupDisplayName } from "../group/group"
+import { type GroupId, getGroupDisplayName } from "../group/group"
 import type { UserId } from "../user/user"
 import { hasValidMazemapRoom } from "../mazemap/mazemap"
 import {
@@ -21,6 +25,7 @@ import {
   CommitteeApplicationUpdateSchema,
   type CommitteeApplicationPeriod,
   type CommitteeApplicationPeriodId,
+  type CommitteeApplicationPeriodTarget,
   type CommitteeApplicationPeriodCreate,
   CommitteeApplicationPeriodCreateSchema,
   type CommitteeApplicationPeriodUpdate,
@@ -28,6 +33,8 @@ import {
   CommitteeApplicationPeriodConfigurationSchema,
   type CommitteeApplicationGroup,
   type CommitteeApplicationGroupId,
+  PublishedGroupMatchingSchema,
+  type PublishedGroupMatching,
   type CommitteeApplicationGroupConfiguration,
   type CommitteeApplicationGroupStatus,
   type CommitteeApplicationGroupSelectionId,
@@ -37,12 +44,12 @@ import {
   type CommitteeApplicationInterview,
   type CommitteeApplicationInterviewId,
   type CommitteeApplicationInterviewPlacement,
+  type InterviewSlot,
+  type InterviewSlotInput,
+  InterviewSlotInputSchema,
   CommitteeApplicationInterviewPlacementSchema,
-  type CommitteeApplicationInterviewAttendee,
   CommitteeApplicationOpenPeriodSchema,
-  CommitteeApplicationGroupMatchingSchema,
   CommitteeApplicationApplicantViewSchema,
-  CommitteeApplicationApplicantDetailsSchema,
   type CommitteeApplicationOpenPeriod,
   type CommitteeApplicationApplicantView,
   type CommitteeApplicationApplicantDetails,
@@ -60,8 +67,21 @@ import {
   type CommitteeApplicationInterviewMatchingInput,
   CommitteeApplicationInterviewMatchingInputSchema,
   getInterviewScheduleScore,
-} from "./committee-application-interview-matching"
-import type { CommitteeApplicationRepository } from "./committee-application-repository"
+} from "./matcher/committee-application-interview-matching"
+import type { CommitteeApplicationRepository, PublishedApplicationList } from "./committee-application-repository"
+import { reassignCommitteeApplications } from "./committee-application-user-merge"
+import {
+  orderApplicationChoices,
+  findLatestApplicationForApplicant,
+  getApplicantDetails,
+  getGroupMatchings,
+  getInterviewLocation,
+} from "./committee-application-views"
+
+interface InterviewActor {
+  userId: UserId
+  groupIds: GroupId[]
+}
 
 export interface CommitteeApplicationInterviewProposal {
   applicationPeriod: CommitteeApplicationPeriod
@@ -75,9 +95,14 @@ export interface CommitteeApplicationInterviewPublication extends CommitteeAppli
 }
 
 export interface CommitteeApplicationService {
-  createPeriod(handle: DBHandle, data: CommitteeApplicationPeriodCreate): Promise<CommitteeApplicationPeriod>
+  reassignUser(handle: DBHandle, fromUserId: UserId, toUserId: UserId): Promise<void>
+  createPeriod(
+    handle: DBHandle,
+    data: CommitteeApplicationPeriodCreate,
+    creatorId: UserId
+  ): Promise<CommitteeApplicationPeriod>
   deletePeriod(handle: DBHandle, applicationPeriodId: CommitteeApplicationPeriodId): Promise<void>
-  findManyPeriods(handle: DBHandle, page: Pageable): Promise<CommitteeApplicationPeriod[]>
+  findManyPeriods(handle: DBHandle, page: Pageable, organizerId?: UserId): Promise<CommitteeApplicationPeriod[]>
   findOpenPeriod(handle: DBHandle): Promise<CommitteeApplicationOpenPeriod | null>
   getPeriodById(
     handle: DBHandle,
@@ -86,8 +111,10 @@ export interface CommitteeApplicationService {
   updatePeriod(
     handle: DBHandle,
     applicationPeriodId: CommitteeApplicationPeriodId,
-    data: CommitteeApplicationPeriodUpdate
+    data: CommitteeApplicationPeriodUpdate,
+    organizerId?: UserId
   ): Promise<CommitteeApplicationPeriod>
+  findPeriodOrganizerIds(handle: DBHandle, target: CommitteeApplicationPeriodTarget): Promise<UserId[]>
 
   findManyGroupsByPeriodId(
     handle: DBHandle,
@@ -110,6 +137,11 @@ export interface CommitteeApplicationService {
     applicationPeriodId?: CommitteeApplicationPeriodId
   ): Promise<CommitteeApplicationApplicantView | null>
   getApplicationById(handle: DBHandle, applicationId: CommitteeApplicationId): Promise<CommitteeApplication>
+  isApplicationPublishedToGroup(
+    handle: DBHandle,
+    applicationId: CommitteeApplicationId,
+    applicationGroupId: CommitteeApplicationGroupId
+  ): Promise<boolean>
   getApplicantDetailsById(
     handle: DBHandle,
     applicationId: CommitteeApplicationId
@@ -120,13 +152,6 @@ export interface CommitteeApplicationService {
     applicationId: CommitteeApplicationId,
     data: CommitteeApplicationUpdate
   ): Promise<CommitteeApplication>
-  setInterviewAttendance(
-    handle: DBHandle,
-    applicationId: CommitteeApplicationId,
-    applicationGroupId: CommitteeApplicationGroupId,
-    userId: UserId,
-    isAttending: boolean
-  ): Promise<void>
 
   findManyInterviewBlocksByGroupId(
     handle: DBHandle,
@@ -148,10 +173,17 @@ export interface CommitteeApplicationService {
     handle: DBHandle,
     interviewId: CommitteeApplicationInterviewId
   ): Promise<CommitteeApplicationInterview>
+  assignInterview(
+    handle: DBHandle,
+    groupSelectionId: CommitteeApplicationGroupSelectionId,
+    data: InterviewSlotInput,
+    actor: InterviewActor
+  ): Promise<CommitteeApplicationInterview>
   rescheduleInterview(
     handle: DBHandle,
     interviewId: CommitteeApplicationInterviewId,
-    data: CommitteeApplicationInterviewPlacement
+    data: InterviewSlotInput,
+    actor: InterviewActor
   ): Promise<CommitteeApplicationInterview>
 
   generateInterviews(
@@ -164,9 +196,15 @@ export interface CommitteeApplicationService {
     proposal: CommitteeApplicationInterviewProposal
   ): Promise<CommitteeApplicationInterviewSchedule>
   clearInterviews(handle: DBHandle, applicationPeriodId: CommitteeApplicationPeriodId): Promise<void>
+  findPublishedGroupMatchings(
+    handle: DBHandle,
+    applicationPeriodId: CommitteeApplicationPeriodId,
+    groupIds: GroupId[]
+  ): Promise<PublishedGroupMatching[]>
   getInterviewSchedule(
     handle: DBHandle,
-    applicationPeriodId: CommitteeApplicationPeriodId
+    applicationPeriodId: CommitteeApplicationPeriodId,
+    applicationGroupIds?: CommitteeApplicationGroupId[]
   ): Promise<CommitteeApplicationInterviewSchedule>
   confirmInterviews(
     handle: DBHandle,
@@ -181,18 +219,6 @@ export interface CommitteeApplicationService {
     handle: DBHandle,
     applicationPeriodId: CommitteeApplicationPeriodId
   ): Promise<CommitteeApplicationPeriod>
-}
-
-function toInterviewAttendees(
-  attendees: { userId: string; user: { name: string | null; imageUrl: string | null } }[]
-): CommitteeApplicationInterviewAttendee[] {
-  return attendees.map((attendee) => {
-    return {
-      userId: attendee.userId,
-      name: attendee.user.name ?? "Ukjent bruker",
-      imageUrl: attendee.user.imageUrl,
-    }
-  })
 }
 
 function requireUnpublishedSchedule(applicationPeriod: CommitteeApplicationPeriod) {
@@ -297,7 +323,7 @@ function validateInterviewAssignment(
   applicationPeriod: CommitteeApplicationPeriod,
   input: CommitteeApplicationInterviewMatchingInput,
   assignment: CommitteeApplicationInterviewAssignment,
-  interviews: CommitteeApplicationInterviewAssignment[]
+  interviews: InterviewSlot[]
 ) {
   if (isBefore(assignment.startsAt, getCurrentUTC())) {
     throw new InvalidArgumentError("Interviews cannot be scheduled in the past")
@@ -367,8 +393,9 @@ function validateInterviewAssignment(
     const existingBlock = input.interviewBlocks.find((candidate) => candidate.id === existingInterview.interviewBlockId)
 
     if (
-      existingBlock?.applicationGroupId === interviewBlock.applicationGroupId &&
-      existingBlock.locationName === interviewBlock.locationName &&
+      existingInterview.applicationGroupId === interviewBlock.applicationGroupId &&
+      (existingInterview.roomOverride ?? existingBlock?.locationName)?.trim().toLowerCase() ===
+        interviewBlock.locationName.trim().toLowerCase() &&
       assignment.startsAt < existingInterview.endsAt &&
       assignment.endsAt > existingInterview.startsAt
     ) {
@@ -405,10 +432,71 @@ function interviewScheduleVersion(interviews: CommitteeApplicationInterview[]) {
   return JSON.stringify(interviews.toSorted((first, second) => first.id.localeCompare(second.id)))
 }
 
+function buildApplication(
+  applicationPeriodId: CommitteeApplicationPeriodId,
+  userId: UserId,
+  data: CommitteeApplicationUpdate,
+  existing?: CommitteeApplication
+): CommitteeApplication {
+  const now = getCurrentUTC()
+  const groupSelections = data.groupSelections.map((selection) => ({
+    id: randomUUID(),
+    ...selection,
+  }))
+
+  return {
+    id: existing?.id ?? randomUUID(),
+    applicationPeriodId,
+    userId,
+    aboutMe: data.aboutMe,
+    studyYear: data.studyYear,
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now,
+    groupSelections,
+    availabilityBlocks: data.interviewAvailability,
+  }
+}
+
+export function buildPublishedApplicationLists(
+  groups: Pick<CommitteeApplicationGroup, "id">[],
+  groupSelections: CommitteeApplicationInterviewMatchingInput["groupSelections"]
+): PublishedApplicationList[] {
+  const selectionsByGroup = Map.groupBy(groupSelections, (selection) => selection.applicationGroupId)
+
+  return groups.map((group) => {
+    const selections = selectionsByGroup.get(group.id) ?? []
+    const applicationIds = selections.map((selection) => selection.applicationId)
+
+    return {
+      applicationGroupId: group.id,
+      applicationIds,
+    }
+  })
+}
+
 export function getCommitteeApplicationService(
   repository: CommitteeApplicationRepository,
+  userRepository: UserRepository,
   interviewMatcher?: CommitteeApplicationInterviewMatcher
 ): CommitteeApplicationService {
+  async function getOrganizerIds(handle: DBHandle, organizerId: string, otherOrganizerId: string | null | undefined) {
+    if (otherOrganizerId == null) {
+      return [organizerId]
+    }
+
+    if (organizerId === otherOrganizerId) {
+      throw new InvalidArgumentError("Choose a second person to organize the period")
+    }
+
+    const otherOrganizer = await userRepository.findById(handle, otherOrganizerId)
+
+    if (otherOrganizer === null) {
+      throw new InvalidArgumentError("The other organizer must be an existing user")
+    }
+
+    return [organizerId, otherOrganizerId]
+  }
+
   async function setPeriodGroups(
     handle: DBHandle,
     applicationPeriodId: CommitteeApplicationPeriodId,
@@ -417,22 +505,29 @@ export function getCommitteeApplicationService(
   ) {
     validateGroupConfigurations(groups)
 
+    const removedGroupIds: CommitteeApplicationGroupId[] = []
+    const changedGroupIds = new Set<CommitteeApplicationGroupId>()
+
     for (const existingGroup of existingGroups) {
       const incomingGroup = groups.find((candidate) => candidate.groupId === existingGroup.groupId)
-      const isGroupRemovedOrPolicyChanged = incomingGroup === undefined || incomingGroup.type !== existingGroup.type
 
-      if (isGroupRemovedOrPolicyChanged) {
-        const selectionCount = await repository.countGroupSelections(handle, existingGroup.id)
-
-        if (selectionCount > 0) {
-          throw new FailedPreconditionError("Groups with applicants cannot be removed or change selection policy")
-        }
+      if (incomingGroup === undefined) {
+        removedGroupIds.push(existingGroup.id)
+        changedGroupIds.add(existingGroup.id)
+      } else if (incomingGroup.type !== existingGroup.type) {
+        changedGroupIds.add(existingGroup.id)
       }
     }
 
-    const removedGroupIds = existingGroups
-      .filter((existingGroup) => !groups.some((group) => group.groupId === existingGroup.groupId))
-      .map((group) => group.id)
+    if (changedGroupIds.size > 0) {
+      const applications = await repository.findManyByPeriodId(handle, applicationPeriodId)
+      const selections = applications.flatMap((application) => application.groupSelections)
+      const hasAffectedApplicants = selections.some((selection) => changedGroupIds.has(selection.applicationGroupId))
+
+      if (hasAffectedApplicants) {
+        throw new FailedPreconditionError("Groups with applicants cannot be removed or change selection policy")
+      }
+    }
 
     if (removedGroupIds.length > 0) {
       await repository.deleteGroups(handle, removedGroupIds)
@@ -456,20 +551,115 @@ export function getCommitteeApplicationService(
   }
 
   async function getMatchingInput(handle: DBHandle, applicationPeriodId: CommitteeApplicationPeriodId) {
-    const applicationPeriod = await repository.findInterviewMatchingInput(handle, applicationPeriodId)
-
-    if (applicationPeriod === null) {
-      throw new NotFoundError(`CommitteeApplicationPeriod(ID=${applicationPeriodId}) not found`)
+    const [storedApplications, groups] = await Promise.all([
+      repository.findManyByPeriodId(handle, applicationPeriodId),
+      repository.findManyGroupsWithInterviewBlocksByPeriodId(handle, applicationPeriodId),
+    ])
+    const applications = storedApplications.map(orderApplicationChoices)
+    const groupSelections = applications.flatMap((application) =>
+      application.groupSelections.map((selection) => ({
+        ...selection,
+        applicationId: application.id,
+      }))
+    )
+    const availabilityBlocks = applications.flatMap((application) =>
+      application.availabilityBlocks.map((block) => ({
+        ...block,
+        applicationId: application.id,
+      }))
+    )
+    const interviewBlocks = groups.flatMap((group) => group.interviewBlocks)
+    const input = {
+      publicationReferenceTime: getCurrentUTC(),
+      applications: applications.map(({ id }) => ({ id })),
+      groups,
+      groupSelections,
+      availabilityBlocks,
+      interviewBlocks,
     }
 
-    return parseOrReport(CommitteeApplicationInterviewMatchingInputSchema, {
-      publicationReferenceTime: getCurrentUTC(),
-      applications: applicationPeriod.applications,
-      groups: applicationPeriod.groups,
-      groupSelections: applicationPeriod.applications.flatMap((application) => application.groupSelections),
-      availabilityBlocks: applicationPeriod.applications.flatMap((application) => application.availabilityBlocks),
-      interviewBlocks: applicationPeriod.groups.flatMap((applicationGroup) => applicationGroup.interviewBlocks),
+    return parseOrReport(CommitteeApplicationInterviewMatchingInputSchema, input, { isSensitive: true })
+  }
+
+  async function findGroupSelectionById(handle: DBHandle, groupSelectionId: CommitteeApplicationGroupSelectionId) {
+    const application = await repository.findByGroupSelectionId(handle, groupSelectionId)
+
+    const selection = application?.groupSelections.find((candidate) => candidate.id === groupSelectionId)
+
+    if (application === null || selection === undefined) {
+      return null
+    }
+
+    return {
+      applicationId: application.id,
+      applicationPeriodId: application.applicationPeriodId,
+      applicationGroupId: selection.applicationGroupId,
+    }
+  }
+
+  async function getInterviewContext(
+    handle: DBHandle,
+    groupSelectionId: CommitteeApplicationGroupSelectionId,
+    actor: InterviewActor
+  ) {
+    const selection = await findGroupSelectionById(handle, groupSelectionId)
+
+    if (selection === null) {
+      throw new NotFoundError("The interview's selection was not found")
+    }
+
+    const { applicationGroupId, applicationPeriodId, applicationId } = selection
+    const period = await repository.findPeriodById(handle, applicationPeriodId)
+
+    if (period === null) {
+      throw new NotFoundError("The application period was not found")
+    }
+
+    if (!canManageCommitteeApplicationPeriod(actor.userId, period.organizerIds)) {
+      const publishedGroups = await repository.findPublishedGroupIdsByPeriodId(handle, period.id, actor.groupIds)
+
+      if (!publishedGroups.includes(applicationGroupId)) {
+        throw new ForbiddenError("You cannot manage interviews for this committee")
+      }
+
+      const publishedApplications = await repository.findPublishedApplicationIdsByGroupId(handle, applicationGroupId)
+
+      if (!publishedApplications.includes(applicationId)) {
+        throw new ForbiddenError("This application is unavailable to this committee")
+      }
+    }
+
+    const blocks = await repository.findManyInterviewBlocksByGroupId(handle, applicationGroupId)
+    const blocksById = new Map(blocks.map((block) => [block.id, block]))
+
+    const interviews = await repository.findManyInterviewsByPeriodId(handle, period.id)
+
+    return { applicationGroupId, period, blocksById, interviews }
+  }
+
+  function requireAvailableRoom(
+    { applicationGroupId, blocksById, interviews }: Awaited<ReturnType<typeof getInterviewContext>>,
+    { startsAt, locationName }: InterviewSlotInput,
+    endsAt: Date,
+    interviewId?: CommitteeApplicationInterviewId
+  ) {
+    const isRoomOccupied = interviews.some((other) => {
+      if (other.id === interviewId || other.applicationGroupId !== applicationGroupId) {
+        return false
+      }
+
+      if (other.endsAt <= startsAt || other.startsAt >= endsAt) {
+        return false
+      }
+
+      const room = getInterviewLocation(other, blocksById)
+
+      return room.locationName.trim().toLowerCase() === locationName.toLowerCase()
     })
+
+    if (isRoomOccupied) {
+      throw new AlreadyExistsError("Rommet er opptatt på dette tidspunktet. Velg et annet rom.")
+    }
   }
 
   async function validateInterviewProposal(
@@ -506,14 +696,20 @@ export function getCommitteeApplicationService(
   }
 
   return {
-    async createPeriod(handle, data) {
+    async reassignUser(handle, fromUserId, toUserId) {
+      await reassignCommitteeApplications(handle, repository, fromUserId, toUserId)
+    },
+
+    async createPeriod(handle, data, creatorId) {
       const configuration = CommitteeApplicationPeriodCreateSchema.parse(data)
 
       validatePeriodConfiguration(configuration.applicationPeriod)
 
       validateGroupConfigurations(configuration.groups)
 
-      const applicationPeriod = await repository.createPeriod(handle, configuration.applicationPeriod)
+      const organizerIds = await getOrganizerIds(handle, creatorId, configuration.otherOrganizerId)
+
+      const applicationPeriod = await repository.createPeriod(handle, configuration.applicationPeriod, organizerIds)
 
       await repository.createGroups(handle, applicationPeriod.id, configuration.groups)
 
@@ -526,8 +722,8 @@ export function getCommitteeApplicationService(
       await repository.deletePeriod(handle, applicationPeriodId)
     },
 
-    async findManyPeriods(handle, page) {
-      return repository.findManyPeriods(handle, page)
+    async findManyPeriods(handle, page, organizerId) {
+      return repository.findManyPeriods(handle, page, organizerId)
     },
 
     async findOpenPeriod(handle) {
@@ -563,12 +759,19 @@ export function getCommitteeApplicationService(
       return applicationPeriod
     },
 
-    async updatePeriod(handle, applicationPeriodId, data) {
+    async updatePeriod(handle, applicationPeriodId, data, organizerId) {
       const configuration = CommitteeApplicationPeriodUpdateSchema.parse(data)
 
       const applicationPeriod = await this.getPeriodById(handle, applicationPeriodId)
 
-      requireUnpublishedSchedule(applicationPeriod)
+      const isAppointmentChange =
+        configuration.otherOrganizerId !== undefined &&
+        Object.keys(configuration.applicationPeriod).length === 0 &&
+        configuration.groups === undefined
+
+      if (!isAppointmentChange) {
+        requireUnpublishedSchedule(applicationPeriod)
+      }
 
       const updatedConfiguration = CommitteeApplicationPeriodConfigurationSchema.parse({
         ...applicationPeriod,
@@ -576,6 +779,16 @@ export function getCommitteeApplicationService(
       })
 
       validatePeriodConfiguration(updatedConfiguration)
+
+      let organizerIds = applicationPeriod.organizerIds
+
+      if (configuration.otherOrganizerId !== undefined) {
+        if (organizerId === undefined) {
+          throw new InvalidArgumentError("An organizer ID is required to replace the other organizer")
+        }
+
+        organizerIds = await getOrganizerIds(handle, organizerId, configuration.otherOrganizerId)
+      }
 
       const previousInterviewDays = getInterviewDays(applicationPeriod)
       const updatedInterviewDays = getInterviewDays(updatedConfiguration)
@@ -625,14 +838,18 @@ export function getCommitteeApplicationService(
         !isEqual(applicationPeriod.applicationsCloseAt, updatedConfiguration.applicationsCloseAt)
 
       if (isInterviewWindowChanged || isGroupConfigurationChanged || isApplicationWindowChanged) {
-        await repository.replaceInterviews(handle, applicationPeriodId, [])
+        await repository.deleteInterviewsByPeriodId(handle, applicationPeriodId)
       }
 
       if (configuration.groups !== undefined && isGroupConfigurationChanged) {
         await setPeriodGroups(handle, applicationPeriodId, configuration.groups, existingGroups)
       }
 
-      return repository.updatePeriod(handle, applicationPeriodId, configuration.applicationPeriod)
+      return repository.updatePeriod(handle, applicationPeriodId, configuration.applicationPeriod, organizerIds)
+    },
+
+    async findPeriodOrganizerIds(handle, target) {
+      return repository.findPeriodOrganizerIds(handle, target)
     },
 
     async findManyGroupsByPeriodId(handle, applicationPeriodId) {
@@ -665,7 +882,7 @@ export function getCommitteeApplicationService(
     },
 
     async getApplicationGroupById(handle, applicationGroupId) {
-      const applicationGroup = await repository.findApplicationGroupById(handle, applicationGroupId)
+      const applicationGroup = await repository.findGroupById(handle, applicationGroupId)
 
       if (applicationGroup === null) {
         throw new NotFoundError(`CommitteeApplicationGroup(ID=${applicationGroupId}) not found`)
@@ -684,7 +901,10 @@ export function getCommitteeApplicationService(
       validateApplication(submission, applicationPeriod, applicationGroups, getCurrentUTC())
 
       try {
-        return await repository.submitApplication(handle, userId, submission)
+        const application = buildApplication(applicationPeriod.id, userId, submission)
+        const created = await repository.create(handle, application)
+
+        return orderApplicationChoices(created)
       } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
           throw new AlreadyExistsError("Du har allerede sendt inn en søknad til dette opptaket.")
@@ -697,26 +917,20 @@ export function getCommitteeApplicationService(
     async findManyApplicationsByPeriodId(handle, applicationPeriodId, page) {
       await this.getPeriodById(handle, applicationPeriodId)
 
-      return repository.findManyApplicationsByPeriodId(handle, applicationPeriodId, page)
+      const applications = await repository.findManyByPeriodId(handle, applicationPeriodId, page)
+
+      return applications.map(orderApplicationChoices)
     },
 
     async findApplicantView(handle, userId, applicationPeriodId) {
-      const application = await repository.findApplicantView(handle, userId, applicationPeriodId)
+      const application = await findLatestApplicationForApplicant(handle, repository, userId, applicationPeriodId)
 
       if (application === null) {
         return null
       }
 
       const groups = application.groupSelections.map((selection) => {
-        let interview = null
-
-        if (application.applicationPeriod.interviewsPublishedAt !== null && selection.interview !== null) {
-          interview = {
-            ...selection.interview,
-            locationName: selection.interview.interviewBlock.locationName,
-            locationUrl: selection.interview.interviewBlock.locationUrl,
-          }
-        }
+        const interview = application.applicationPeriod.interviewsPublishedAt === null ? null : selection.interview
 
         return {
           id: selection.applicationGroup.id,
@@ -727,60 +941,41 @@ export function getCommitteeApplicationService(
         }
       })
 
-      return parseOrReport(CommitteeApplicationApplicantViewSchema, {
+      const applicantView = {
         ...application,
         applicationPeriodName: application.applicationPeriod.name,
         applicationsCloseAt: application.applicationPeriod.applicationsCloseAt,
         interviewsPublishedAt: application.applicationPeriod.interviewsPublishedAt,
         groups,
-      })
+      }
+
+      return parseOrReport(CommitteeApplicationApplicantViewSchema, applicantView, { isSensitive: true })
     },
 
     async getApplicationById(handle, applicationId) {
-      const application = await repository.findApplicationById(handle, applicationId)
+      const application = await repository.findById(handle, applicationId)
 
       if (application === null) {
         throw new NotFoundError(`CommitteeApplication(ID=${applicationId}) not found`)
       }
 
-      return application
+      return orderApplicationChoices(application)
+    },
+
+    async isApplicationPublishedToGroup(handle, applicationId, applicationGroupId) {
+      const applicationIds = await repository.findPublishedApplicationIdsByGroupId(handle, applicationGroupId)
+
+      return applicationIds.includes(applicationId)
     },
 
     async getApplicantDetailsById(handle, applicationId) {
-      const application = await repository.findApplicantDetailsById(handle, applicationId)
+      const stored = await repository.findWithInterviewsById(handle, applicationId)
 
-      if (application === null) {
+      if (stored === null) {
         throw new NotFoundError(`CommitteeApplication(ID=${applicationId}) not found`)
       }
 
-      const groupSelections = application.groupSelections.map((selection) => {
-        return {
-          applicationGroupId: selection.applicationGroup.id,
-          groupId: selection.applicationGroup.groupId,
-          rank: selection.rank,
-          interview:
-            selection.interview === null
-              ? null
-              : {
-                  ...selection.interview,
-                  locationName: selection.interview.interviewBlock.locationName,
-                  locationUrl: selection.interview.interviewBlock.locationUrl,
-                  attendees: toInterviewAttendees(selection.interviewAttendees),
-                },
-        }
-      })
-
-      return parseOrReport(CommitteeApplicationApplicantDetailsSchema, {
-        applicationId: application.id,
-        name: application.user.name ?? "Ukjent søker",
-        email: application.user.email,
-        phone: application.user.phone,
-        studyYear: application.studyYear,
-        aboutMe: application.aboutMe,
-        createdAt: application.createdAt,
-        availability: application.availabilityBlocks,
-        groupSelections,
-      })
+      return getApplicantDetails(handle, repository, stored)
     },
 
     async updateApplication(handle, userId, applicationId, data) {
@@ -798,23 +993,10 @@ export function getCommitteeApplicationService(
 
       validateApplication(update, applicationPeriod, applicationGroups, getCurrentUTC())
 
-      return repository.updateApplication(handle, applicationId, update)
-    },
+      const changes = buildApplication(applicationPeriod.id, userId, update, application)
+      const updated = await repository.update(handle, changes)
 
-    async setInterviewAttendance(handle, applicationId, applicationGroupId, userId, isAttending) {
-      const selection = await repository.findGroupSelection(handle, applicationId, applicationGroupId)
-
-      if (selection === null) {
-        throw new NotFoundError(
-          `CommitteeApplicationGroupSelection(CommitteeApplicationID=${applicationId}, ApplicationGroupID=${applicationGroupId}) not found`
-        )
-      }
-
-      if (isAttending) {
-        await repository.addInterviewAttendee(handle, selection.id, userId)
-      } else {
-        await repository.removeInterviewAttendee(handle, selection.id, userId)
-      }
+      return orderApplicationChoices(updated)
     },
 
     async findManyInterviewBlocksByGroupId(handle, applicationGroupId) {
@@ -853,7 +1035,7 @@ export function getCommitteeApplicationService(
         }
       }
 
-      await repository.replaceInterviews(handle, applicationPeriod.id, [])
+      await repository.deleteInterviewsByPeriodId(handle, applicationPeriod.id)
 
       await repository.updateGroup(handle, applicationGroupId, {
         groupId: applicationGroup.groupId,
@@ -873,7 +1055,7 @@ export function getCommitteeApplicationService(
     async scheduleInterview(handle, groupSelectionId, data) {
       const placement = CommitteeApplicationInterviewPlacementSchema.parse(data)
 
-      const selection = await repository.findGroupSelectionById(handle, groupSelectionId)
+      const selection = await findGroupSelectionById(handle, groupSelectionId)
 
       if (selection === null) {
         throw new NotFoundError(`CommitteeApplicationGroupSelection(ID=${groupSelectionId}) not found`)
@@ -914,38 +1096,76 @@ export function getCommitteeApplicationService(
       return interview
     },
 
-    async rescheduleInterview(handle, interviewId, data) {
-      const placement = CommitteeApplicationInterviewPlacementSchema.parse(data)
+    async assignInterview(handle, groupSelectionId, data, actor) {
+      const slot = InterviewSlotInputSchema.parse(data)
+      const context = await getInterviewContext(handle, groupSelectionId, actor)
 
+      if (context.period.interviewsPublishedAt === null) {
+        throw new FailedPreconditionError("Publish the schedule before assigning extra interviews")
+      }
+
+      const hasInterview = context.interviews.some((interview) => interview.groupSelectionId === groupSelectionId)
+
+      if (hasInterview) {
+        throw new AlreadyExistsError("Søkeren har allerede et intervju med denne komiteen.")
+      }
+
+      const group = await this.getApplicationGroupById(handle, context.applicationGroupId)
+      const duration = COMMITTEE_APPLICATION_INTERVIEW_DURATION_MINUTES[group.interviewDuration]
+      const endsAt = addMinutes(slot.startsAt, duration)
+
+      requireAvailableRoom(context, slot, endsAt)
+
+      return repository.createInterview(handle, {
+        groupSelectionId,
+        applicationGroupId: group.id,
+        interviewBlockId: null,
+        startsAt: slot.startsAt,
+        endsAt,
+        roomOverride: slot.locationName,
+      })
+    },
+
+    async rescheduleInterview(handle, interviewId, data, actor) {
+      const slot = InterviewSlotInputSchema.parse(data)
+      const { startsAt, locationName } = slot
       const interview = await this.getInterviewById(handle, interviewId)
+      const context = await getInterviewContext(handle, interview.groupSelectionId, actor)
 
-      const selection = await repository.findGroupSelectionById(handle, interview.groupSelectionId)
-
-      if (selection === null) {
+      if (context.applicationGroupId !== interview.applicationGroupId) {
         throw new NotFoundError("The interview's selection was not found")
       }
 
-      const applicationPeriod = await this.getPeriodById(handle, selection.applicationPeriodId)
+      const { blocksById } = context
+      const previous = getInterviewLocation(interview, blocksById)
 
-      const assignment = {
-        ...interview,
-        ...placement,
+      if (isEqual(interview.startsAt, startsAt) && previous.locationName === locationName) {
+        return interview
       }
 
-      const interviews = await repository.findManyInterviewsByPeriodId(handle, selection.applicationPeriodId)
+      const duration = differenceInMinutes(interview.endsAt, interview.startsAt)
+      const endsAt = addMinutes(startsAt, duration)
 
-      const matchingInput = await getMatchingInput(handle, selection.applicationPeriodId)
+      requireAvailableRoom(context, slot, endsAt, interviewId)
 
-      const otherInterviews = interviews.filter((candidate) => candidate.id !== interviewId)
+      const user = await userRepository.findById(handle, actor.userId)
+      const move = {
+        startsAt: interview.startsAt,
+        endsAt: interview.endsAt,
+        locationName: previous.locationName,
+        movedAt: getCurrentUTC(),
+        movedById: actor.userId,
+        movedByName: user?.name ?? user?.username ?? actor.userId,
+      }
 
-      validateInterviewAssignment(applicationPeriod, matchingInput, assignment, otherInterviews)
+      const originalBlock = interview.interviewBlockId === null ? undefined : blocksById.get(interview.interviewBlockId)
 
       return repository.updateInterview(handle, interviewId, {
-        startsAt: assignment.startsAt,
-        endsAt: assignment.endsAt,
-        interviewBlockId: assignment.interviewBlockId,
-        applicationGroupId: interview.applicationGroupId,
-        groupSelectionId: interview.groupSelectionId,
+        ...interview,
+        startsAt,
+        endsAt,
+        roomOverride: locationName === originalBlock?.locationName ? undefined : locationName,
+        moveHistory: [move, ...(interview.moveHistory ?? [])],
       })
     },
 
@@ -986,7 +1206,11 @@ export function getCommitteeApplicationService(
       const applicationPeriod = await this.getPeriodById(handle, applicationPeriodId)
 
       await validateInterviewProposal(handle, applicationPeriod, proposal)
-      await repository.replaceInterviews(handle, applicationPeriodId, proposal.interviews)
+      await repository.deleteInterviewsByPeriodId(handle, applicationPeriodId)
+
+      if (proposal.interviews.length > 0) {
+        await repository.createManyInterviews(handle, applicationPeriodId, proposal.interviews)
+      }
 
       return this.getInterviewSchedule(handle, applicationPeriodId)
     },
@@ -996,53 +1220,29 @@ export function getCommitteeApplicationService(
 
       requireUnpublishedSchedule(applicationPeriod)
 
-      await repository.replaceInterviews(handle, applicationPeriodId, [])
+      await repository.deleteInterviewsByPeriodId(handle, applicationPeriodId)
     },
 
-    async getInterviewSchedule(handle, applicationPeriodId) {
+    async findPublishedGroupMatchings(handle, applicationPeriodId, groupIds) {
+      const applicationGroupIds = await repository.findPublishedGroupIdsByPeriodId(
+        handle,
+        applicationPeriodId,
+        groupIds
+      )
+
+      if (applicationGroupIds.length === 0) {
+        return []
+      }
+
+      const schedule = await this.getInterviewSchedule(handle, applicationPeriodId, applicationGroupIds)
+
+      return parseOrReport(PublishedGroupMatchingSchema.array(), schedule.groups, { isSensitive: true })
+    },
+
+    async getInterviewSchedule(handle, applicationPeriodId, applicationGroupIds) {
       const applicationPeriod = await this.getPeriodById(handle, applicationPeriodId)
 
-      const applicationGroups = await repository.findManyGroupMatchingsByPeriodId(handle, applicationPeriodId)
-
-      const groupMatchings = applicationGroups.map((applicationGroup) => {
-        const matchedInterviews = []
-        const unmatchedApplicants = []
-
-        for (const selection of applicationGroup.groupSelections) {
-          const applicant = {
-            groupSelectionId: selection.id,
-            applicationId: selection.applicationId,
-            name: selection.application.user.name ?? "Ukjent søker",
-            email: selection.application.user.email,
-            phone: selection.application.user.phone,
-            rank: selection.rank,
-            availability: selection.application.availabilityBlocks,
-          }
-
-          if (selection.interview === null) {
-            unmatchedApplicants.push(applicant)
-          } else {
-            matchedInterviews.push({
-              ...selection.interview,
-              ...applicant,
-              locationName: selection.interview.interviewBlock.locationName,
-              locationUrl: selection.interview.interviewBlock.locationUrl,
-              attendees: toInterviewAttendees(selection.interviewAttendees),
-            })
-          }
-        }
-
-        return {
-          applicationGroupId: applicationGroup.id,
-          groupId: applicationGroup.groupId,
-          totalApplicants: applicationGroup.groupSelections.length,
-          matchedApplicants: matchedInterviews.length,
-          matchedInterviews,
-          unmatchedApplicants,
-        }
-      })
-
-      const groups = parseOrReport(CommitteeApplicationGroupMatchingSchema.array(), groupMatchings)
+      const groups = await getGroupMatchings(handle, repository, applicationPeriodId, applicationGroupIds)
 
       return {
         applicationPeriodId,
@@ -1072,6 +1272,10 @@ export function getCommitteeApplicationService(
 
       await validateInterviewProposal(handle, applicationPeriod, proposal)
 
+      const lists = buildPublishedApplicationLists(proposal.input.groups, proposal.input.groupSelections)
+
+      await repository.updatePublishedApplicationLists(handle, applicationPeriodId, lists)
+
       return repository.setInterviewsPublishedAt(handle, applicationPeriodId, proposal.publicationTime)
     },
 
@@ -1089,7 +1293,14 @@ export function getCommitteeApplicationService(
       }
 
       const proposal = await this.generateInterviews(handle, applicationPeriodId)
-      const draftScore = getInterviewScheduleScore(proposal.input, proposal.previousInterviews)
+      const draft = proposal.previousInterviews.map((interview) => {
+        if (interview.interviewBlockId === null) {
+          throw new FailedPreconditionError("Draft interviews must have an interview block")
+        }
+
+        return { ...interview, interviewBlockId: interview.interviewBlockId }
+      })
+      const draftScore = getInterviewScheduleScore(proposal.input, draft)
       const optimalScore = getInterviewScheduleScore(proposal.input, proposal.interviews)
       const tolerance = COMMITTEE_APPLICATION_INTERVIEW_PREFERENCE_TOLERANCE
       const isDraftCurrent =
@@ -1110,7 +1321,7 @@ export function getCommitteeApplicationService(
 
       return {
         ...proposal,
-        interviews: proposal.previousInterviews,
+        interviews: draft,
         publicationTime: proposal.input.publicationReferenceTime,
       }
     },
@@ -1118,7 +1329,9 @@ export function getCommitteeApplicationService(
     async revertInterviewPublicationAndMatching(handle, applicationPeriodId) {
       await this.getPeriodById(handle, applicationPeriodId)
 
-      await repository.replaceInterviews(handle, applicationPeriodId, [])
+      await repository.deleteInterviewsByPeriodId(handle, applicationPeriodId)
+
+      await repository.clearPublishedApplicationLists(handle, applicationPeriodId)
 
       return repository.setInterviewsPublishedAt(handle, applicationPeriodId, null)
     },
