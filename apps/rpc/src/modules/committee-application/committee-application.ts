@@ -358,6 +358,7 @@ export const CommitteeApplicationMatchedInterviewSchema = CommitteeApplicationIn
   interviewBlockId: InterviewSlotSchema.shape.interviewBlockId,
   applicationId: z.string(),
   name: z.string(),
+  imageUrl: z.string().nullable(),
   email: z.string().nullable(),
   phone: z.string().nullable(),
   rank: CommitteeApplicationGroupSelectionSchema.shape.rank,
@@ -471,6 +472,7 @@ export const PublishedGroupMatchingSchema = CommitteeApplicationGroupMatchingSch
     z.object(CommitteeApplicationGroupMatchingSchema.shape.matchedInterviews.element.shape).pick({
       ...PUBLISHED_SELECTION_FIELDS,
       id: true,
+      imageUrl: true,
       startsAt: true,
       endsAt: true,
       interviewBlockId: true,
