@@ -304,4 +304,25 @@ describe("task executor transaction boundaries", () => {
     expect(attendanceRepository.findAttendanceById).toHaveBeenCalledExactlyOnceWith(transactionHandle, "attendance")
     expect(finishTask).toHaveBeenCalledExactlyOnceWith(client, task, "COMPLETED")
   })
+
+  it("retries failed registration setup without releasing the reserved seat", async () => {
+    const { client, transactionHandle, attendanceRepository, finishTask, task, runTask } = createFixture(
+      ATTENDANCE_TASKS.FINALIZE_ATTENDEE_REGISTRATION.type
+    )
+    const payload = {
+      attendeeId: "attendee",
+      registeredAt: "2026-11-14T10:00:00Z",
+    }
+    task.payload = payload
+    attendanceRepository.findAttendeeWithAttendance.mockRejectedValue(new Error("Payment unavailable"))
+
+    await runTask()
+
+    expect(client.$transaction).toHaveBeenCalledOnce()
+    expect(attendanceRepository.findAttendeeWithAttendance).toHaveBeenCalledExactlyOnceWith(
+      transactionHandle,
+      "attendee"
+    )
+    expect(finishTask).toHaveBeenCalledExactlyOnceWith(client, task, "PENDING")
+  })
 })

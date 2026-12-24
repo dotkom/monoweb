@@ -230,6 +230,12 @@ function createPaymentContext(deregisterDeadline: Date, paymentStatus: PaymentVi
   })
 
   attendanceRepository.hasRoomForReservation.mockResolvedValue(true)
+  attendanceRepository.findAttendeeById.mockResolvedValue(attendee)
+  attendanceRepository.findAttendeeWithAttendance.mockImplementation(async () => ({
+    ...attendee,
+    attendance,
+  }))
+  attendanceRepository.getPoolOccupancies.mockResolvedValue([])
   attendanceRepository.findAttendanceByAttendeeId.mockResolvedValue(attendance)
   attendanceRepository.findAttendanceById.mockResolvedValue(attendance)
   attendanceRepository.updateAttendeeById.mockImplementation(async (_handle, _attendeeId, data) => {

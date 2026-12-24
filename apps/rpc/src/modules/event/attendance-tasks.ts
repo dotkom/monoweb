@@ -5,6 +5,14 @@ import { AttendanceSchema, AttendeeSchema } from "./attendance"
 import { FeedbackFormSchema } from "../feedback-form/feedback-form"
 
 export const ATTENDANCE_TASKS = {
+  FINALIZE_ATTENDEE_REGISTRATION: createTaskDefinition({
+    type: "FINALIZE_ATTENDEE_REGISTRATION",
+    getSchema: () =>
+      z.object({
+        attendeeId: AttendeeSchema.shape.id,
+        registeredAt: z.iso.datetime({ offset: true }),
+      }),
+  }),
   RESERVE_ATTENDEE: createTaskDefinition({
     type: "RESERVE_ATTENDEE",
     isHighPriority: true,
@@ -49,6 +57,9 @@ export const ATTENDANCE_TASKS = {
 
 export function getAttendanceTaskHandlers(attendanceService: AttendanceService): TaskHandlers<typeof ATTENDANCE_TASKS> {
   return {
+    FINALIZE_ATTENDEE_REGISTRATION: createTaskHandler(ATTENDANCE_TASKS.FINALIZE_ATTENDEE_REGISTRATION, (client, data) =>
+      attendanceService.executeFinalizeAttendeeRegistrationTask(client, data)
+    ),
     RESERVE_ATTENDEE: createTaskHandler(ATTENDANCE_TASKS.RESERVE_ATTENDEE, (client, data) =>
       attendanceService.executeReserveAttendeeTask(client, data)
     ),

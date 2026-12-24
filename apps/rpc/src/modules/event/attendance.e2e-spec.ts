@@ -1,11 +1,12 @@
 import { ATTENDANCE_TASKS } from "./attendance-tasks"
 import { randomUUID } from "node:crypto"
+import type { DBHandle } from "@dotkomonline/db"
 import type { AttendancePoolWrite, AttendanceWrite, Attendee } from "./attendance"
 import { type MembershipWrite, findActiveMembership } from "../user/user"
 import { getCurrentUTC, getCurrentSemesterStart, getNextSemesterStart, isSpringSemester } from "@dotkomonline/utils"
 import { faker } from "@faker-js/faker"
 import type { ApiResponse, GetUsers200ResponseOneOfInner } from "auth0"
-import { addDays, addHours, addMilliseconds, addMinutes, isFuture, subHours } from "date-fns"
+import { addDays, addHours, addMilliseconds, addMinutes, isEqual, isFuture, subHours } from "date-fns"
 import invariant from "tiny-invariant"
 import type Stripe from "stripe"
 import { describe, expect, it, vi } from "vitest"
@@ -207,10 +208,78 @@ describe("attendance integration tests", async () => {
         mergeDelayHours,
         yearCriteria: [1, 5],
       })
-      const updatedPool = await core.attendanceService.updateAttendancePool(dbClient, pool.id, data)
+      const { pool: updatedPool } = await core.attendanceService.updateAttendancePool(dbClient, pool.id, data)
 
       expect(updatedPool).toMatchObject({ capacity: 0, mergeDelayHours, yearCriteria: [1, 5] })
     }
+  })
+
+  it("commits bulk promotions together and prepares payment only when the worker runs", async () => {
+    const { pool, attendance } = await createAttendanceRegistrationContext({ capacity: 1 })
+    await dbClient.attendance.update({
+      where: {
+        id: attendance.id,
+      },
+      data: {
+        attendancePrice: 100,
+      },
+    })
+
+    const users = Array.from({ length: 500 }, (_, index) => ({
+      id: randomUUID(),
+      username: `queued-${index}`,
+    }))
+    await dbClient.user.createMany({
+      data: users,
+    })
+    const queuedAttendees = users.map((user, index) => ({
+      id: randomUUID(),
+      attendanceId: attendance.id,
+      attendancePoolId: pool.id,
+      userId: user.id,
+      createdAt: new Date(Date.now() - 10000 + index),
+    }))
+    await dbClient.attendee.createMany({
+      data: queuedAttendees,
+    })
+
+    const fillSeats = (handle: DBHandle) =>
+      core.attendanceService.updateAttendancePool(handle, pool.id, { capacity: 0 }, true)
+
+    await expect(
+      dbClient.$transaction(async (handle) => {
+        await fillSeats(handle)
+
+        throw new Error("Rollback")
+      })
+    ).rejects.toThrow("Rollback")
+
+    expect(await dbClient.task.count()).toBe(0)
+    const result = await dbClient.$transaction(fillSeats)
+
+    expect(result.registerChanges.map((change) => change.attendee.id)).toEqual(
+      queuedAttendees.map((attendee) => attendee.id)
+    )
+    expect(result.registerChanges[0].poolOccupancies[0]).toMatchObject({
+      registeredCount: queuedAttendees.length,
+      capacity: 0,
+      isPoolFull: false,
+    })
+    expect(await dbClient.task.count()).toBe(queuedAttendees.length)
+    expect(await dbClient.payment.count()).toBe(0)
+
+    const task = await core.taskService.claimNextTask(dbClient)
+    invariant(task?.type === "FINALIZE_ATTENDEE_REGISTRATION")
+    const payload = ATTENDANCE_TASKS.FINALIZE_ATTENDEE_REGISTRATION.getSchema().parse(task.payload)
+
+    await core.attendanceService.executeFinalizeAttendeeRegistrationTask(dbClient, payload)
+
+    const attendee = await core.attendanceService.getAttendeeById(dbClient, payload.attendeeId)
+
+    expect(isEqual(attendee.registeredAt, payload.registeredAt)).toBe(true)
+    expect(attendee.payment?.isCheckoutPending).toBe(true)
+    expect(attendee.completionDeadline).not.toBeNull()
+    expect(stripe.checkout.sessions.create).not.toHaveBeenCalled()
   })
 
   it("should prevent overlapping year constraints upon creation", async () => {
@@ -1354,6 +1423,44 @@ describe("attendance integration tests", async () => {
     expect(attendee.userId).toEqual(user.id)
     expect(attendee.userGrade).toBeNull()
     expect(attendee.registeredAt).not.toBeNull()
+  })
+
+  it("waits for a capacity change before giving away a cancelled seat", async () => {
+    const { pool, attendance, user } = await createAttendanceRegistrationContext({ capacity: 2 })
+    const secondUser = await createUserWithMembership()
+    const queuedUser = await createUserWithMembership()
+    const departingAttendeeId = randomUUID()
+    const queuedAttendeeId = randomUUID()
+    const registeredAt = getCurrentUTC()
+    const poolIds = { attendanceId: attendance.id, attendancePoolId: pool.id }
+
+    await dbClient.attendee.createMany({
+      data: [
+        { ...poolIds, id: departingAttendeeId, userId: user.id, registeredAt },
+        { ...poolIds, userId: secondUser.id, registeredAt },
+        { ...poolIds, id: queuedAttendeeId, userId: queuedUser.id },
+      ],
+    })
+
+    const deregister = (handle: DBHandle) =>
+      core.attendanceService.deregisterAttendee(handle, departingAttendeeId, { ignoreDeregistrationWindow: false })
+
+    await dbClient.$transaction(async (handle) => {
+      await core.attendanceService.updateAttendancePool(handle, pool.id, { capacity: 1 })
+
+      await expect(
+        dbClient.$transaction(async (concurrentHandle) => {
+          await concurrentHandle.$executeRaw`SET LOCAL lock_timeout = '150ms'`
+          await deregister(concurrentHandle)
+        })
+      ).rejects.toThrow(/lock timeout/)
+    })
+
+    await dbClient.$transaction(deregister)
+
+    const queuedAttendee = await core.attendanceService.getAttendeeById(dbClient, queuedAttendeeId)
+
+    expect(queuedAttendee.registeredAt).toBeNull()
   })
 
   it("should try to attend the next user in line after deregistering", async () => {
