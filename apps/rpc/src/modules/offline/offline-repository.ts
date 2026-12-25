@@ -1,11 +1,11 @@
 import type { DBHandle } from "@dotkomonline/db"
-import { type Offline, type OfflineId, OfflineSchema, type OfflineWrite } from "./offline"
+import { type Offline, type OfflineCreate, type OfflineId, OfflineSchema, type OfflineUpdate } from "./offline"
 import { parseOrReport } from "../../invariant"
 import { type Pageable, pageQuery } from "@dotkomonline/utils"
 
 export interface OfflineRepository {
-  create(handle: DBHandle, data: OfflineWrite): Promise<Offline>
-  update(handle: DBHandle, offlineId: OfflineId, data: Partial<OfflineWrite>): Promise<Offline>
+  create(handle: DBHandle, data: OfflineCreate): Promise<Offline>
+  update(handle: DBHandle, offlineId: OfflineId, data: OfflineUpdate): Promise<Offline>
   findById(handle: DBHandle, offlineId: OfflineId): Promise<Offline | null>
   findMany(handle: DBHandle, page: Pageable): Promise<Offline[]>
 }

@@ -1,33 +1,41 @@
-import { OfflineCard } from "@/components/molecules/OfflineCard"
+import { OfflineYearNav } from "@/app/offline/components/OfflineYearNav"
+import { OfflineYearShelf } from "@/app/offline/components/OfflineYearShelf"
 import { server } from "@/utils/trpc/server"
 import type { Offline } from "@dotkomonline/rpc/offline"
 import { Text, Title } from "@dotkomonline/ui"
 import { IconArrowUpRight } from "@tabler/icons-react"
+import type { Metadata } from "next"
 import Link from "next/link"
+
+export const metadata: Metadata = {
+  title: "Offline | Linjeforeningen Online",
+  description: "Les Offline, Onlines eget tidsskrift for informatikkstudenter.",
+}
 
 const OfflinePage = async () => {
   const offlines = await server.offline.all.query({ take: 1000 })
-  const offlinesByYear = groupOfflinesByYear(offlines)
+  const latestOfflineId = offlines[0]?.id ?? null
+  const yearGroups = groupOfflinesByYear(offlines)
+  const years = yearGroups.map((group) => group.year)
 
   return (
-    <div>
+    <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <Title element="h1" className="text-3xl">
             Offline
           </Title>
-
           <Text className="text-gray-600 dark:text-stone-300">
             Offline er Online sitt eget tidsskrift. Det gis ut to ganger i semesteret og inneholder en fin blanding av
             underholdende og opplysende saker for informatikkstudenter.
           </Text>
         </div>
 
-        <div className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-stone-300 flex-wrap">
+        <div className="flex flex-wrap items-center gap-1.5 text-sm text-gray-600 dark:text-stone-300">
           <span>Offline blir utgitt av Redaksjonen.</span>
           <Link
             href="/grupper/redaksjonen"
-            className="inline-flex items-center gap-1 font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 underline underline-offset-4 transition-colors"
+            className="inline-flex items-center gap-1 font-medium text-blue-600 underline underline-offset-4 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
           >
             <span>Les mer om Redaksjonen her</span>
             <IconArrowUpRight className="size-4" />
@@ -35,49 +43,44 @@ const OfflinePage = async () => {
         </div>
       </div>
 
-      {Object.entries(offlinesByYear)
-        .sort(([a], [b]) => Number(b) - Number(a))
-        .map(([year, offlines]) => (
-          <OfflineYearSection offlines={offlines} year={year} key={year} />
-        ))}
+      {yearGroups.length > 0 ? (
+        <div className="flex flex-col gap-8">
+          <OfflineYearNav years={years} />
+
+          <div className="flex flex-col gap-10">
+            {yearGroups.map((group) => (
+              <OfflineYearShelf
+                year={group.year}
+                offlines={group.offlines}
+                latestOfflineId={latestOfflineId}
+                key={group.year}
+              />
+            ))}
+          </div>
+        </div>
+      ) : (
+        <Text className="text-gray-600 dark:text-stone-300">Ingen utgaver er publisert ennå.</Text>
+      )}
     </div>
   )
 }
 
 function groupOfflinesByYear(offlines: Offline[]) {
-  return offlines.reduce<Record<number, Offline[]>>((acc, offline) => {
+  const offlinesByYear = new Map<number, Offline[]>()
+
+  for (const offline of offlines) {
     const year = offline.publishedAt.getFullYear()
+    const yearOfflines = offlinesByYear.get(year)
+    if (yearOfflines === undefined) {
+      offlinesByYear.set(year, [offline])
+    } else {
+      yearOfflines.push(offline)
+    }
+  }
 
-    acc[year] ??= []
-    acc[year].push(offline)
-
-    return acc
-  }, {})
-}
-
-interface OfflineYearSectionProps {
-  offlines: Offline[]
-  year: string
-}
-
-const OfflineYearSection = ({ offlines, year }: OfflineYearSectionProps) => {
-  return (
-    <div className="mt-8">
-      <Title
-        size="lg"
-        element="h2"
-        className="border-l-4 border-gray-500 pl-3 mb-2 font-semibold w-fit mx-auto sm:mx-0"
-      >
-        {year}
-      </Title>
-
-      <div className="flex flex-wrap gap-12 justify-center sm:justify-normal p-4">
-        {offlines.map((offline) => (
-          <OfflineCard offline={offline} key={offline.id} />
-        ))}
-      </div>
-    </div>
-  )
+  return [...offlinesByYear.entries()]
+    .sort(([yearA], [yearB]) => yearB - yearA)
+    .map(([year, yearOfflines]) => ({ year, offlines: yearOfflines }))
 }
 
 export default OfflinePage

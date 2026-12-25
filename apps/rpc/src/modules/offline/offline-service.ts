@@ -12,6 +12,7 @@ import type { UserId } from "../user/user"
 import { createS3PresignedPost, slugify } from "@dotkomonline/utils"
 import { NotFoundError } from "../../error"
 import type { Pageable } from "@dotkomonline/utils"
+import { assertAllowedOfflineCoverUrl, readCoverAccentRgb } from "./offline-cover-accent"
 import type { OfflineRepository } from "./offline-repository"
 
 export interface OfflineService {
@@ -48,11 +49,33 @@ export function getOfflineService(
 ): OfflineService {
   return {
     async create(handle, data) {
-      return offlineRepository.create(handle, data)
+      assertAllowedOfflineCoverUrl(data.imageUrl)
+      const coverAccentRgb = await readCoverAccentRgb(data.imageUrl)
+
+      return offlineRepository.create(handle, {
+        ...data,
+        coverAccentRgb,
+      })
     },
 
     async update(handle, id, data) {
-      return offlineRepository.update(handle, id, data)
+      const currentOffline = await offlineRepository.findById(handle, id)
+      if (currentOffline === null) {
+        throw new NotFoundError(`Offline(ID=${id}) not found`)
+      }
+
+      const nextImageUrl = data.imageUrl
+      if (nextImageUrl === undefined || nextImageUrl === currentOffline.imageUrl) {
+        return offlineRepository.update(handle, id, data)
+      }
+
+      assertAllowedOfflineCoverUrl(nextImageUrl)
+      const coverAccentRgb = await readCoverAccentRgb(nextImageUrl)
+
+      return offlineRepository.update(handle, id, {
+        ...data,
+        coverAccentRgb,
+      })
     },
 
     async findById(handle, id) {
@@ -61,7 +84,7 @@ export function getOfflineService(
 
     async getById(handle, id) {
       const offline = await this.findById(handle, id)
-      if (!offline) {
+      if (offline === null) {
         throw new NotFoundError(`Offline(ID=${id}) not found`)
       }
       return offline

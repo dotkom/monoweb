@@ -43,6 +43,7 @@ export type ImageInputProps = {
   /** When true, cropping is confirmed via {@link ImageInputHandle.commit} instead of an inline button. */
   hideSubmitButton?: boolean
   onCanCommitChange?: (canCommit: boolean) => void
+  shouldAllowUrlPaste?: boolean
 }
 
 const STAGE = {
@@ -119,6 +120,7 @@ export const ImageInput = forwardRef<ImageInputHandle, ImageInputProps>(function
     className,
     hideSubmitButton = false,
     onCanCommitChange,
+    shouldAllowUrlPaste = true,
   },
   ref
 ) {
@@ -150,7 +152,7 @@ export const ImageInput = forwardRef<ImageInputHandle, ImageInputProps>(function
     }
   }, [stage])
 
-  let canCommit = stage.status !== "empty" || isHttpUrl(urlDraft)
+  let canCommit = stage.status !== "empty" || (shouldAllowUrlPaste && isHttpUrl(urlDraft))
   if (stage.status === "cropping") {
     canCommit = cropImage.isCropReady && !cropImage.isPreparing
   }
@@ -294,7 +296,7 @@ export const ImageInput = forwardRef<ImageInputHandle, ImageInputProps>(function
 
         return stage.url
       case STAGE.EMPTY:
-        if (isHttpUrl(urlDraft)) {
+        if (shouldAllowUrlPaste && isHttpUrl(urlDraft)) {
           return applyUrl(urlDraft)
         }
 
@@ -368,6 +370,7 @@ export const ImageInput = forwardRef<ImageInputHandle, ImageInputProps>(function
           disabled={disabled}
           isUploading={isUploading}
           isPreparingPreview={isPreparingPreview}
+          shouldAllowUrlPaste={shouldAllowUrlPaste}
           urlDraft={urlDraft}
           onFile={(file) => {
             void handleFile(file)
@@ -611,6 +614,7 @@ interface PickerViewProps {
   disabled?: boolean
   isUploading: boolean
   isPreparingPreview: boolean
+  shouldAllowUrlPaste: boolean
   urlDraft: string
   onFile: (file: File) => void
   onReject: (message: string) => void
@@ -624,6 +628,7 @@ function PickerView({
   disabled,
   isUploading,
   isPreparingPreview,
+  shouldAllowUrlPaste,
   urlDraft,
   onFile,
   onReject,
@@ -670,63 +675,67 @@ function PickerView({
         )}
       </ImageDropZone>
 
-      <div className="relative my-1">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-border" />
-        </div>
-        <div className="relative flex justify-center text-xs">
-          <span className="bg-background px-2 text-muted-foreground">eller lim inn en URL</span>
-        </div>
-      </div>
+      {shouldAllowUrlPaste && (
+        <>
+          <div className="relative my-1">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-border" />
+            </div>
+            <div className="relative flex justify-center text-xs">
+              <span className="bg-background px-2 text-muted-foreground">eller lim inn en URL</span>
+            </div>
+          </div>
 
-      <div className="relative">
-        <Input
-          type="url"
-          placeholder="https://..."
-          aria-label="Bilde-URL"
-          disabled={disabled}
-          value={urlDraft}
-          className="pr-20"
-          onChange={(event) => {
-            onUrlDraftChange(event.target.value)
-          }}
-          onPaste={(event) => {
-            const pasted = event.clipboardData.getData("text")
+          <div className="relative">
+            <Input
+              type="url"
+              placeholder="https://..."
+              aria-label="Bilde-URL"
+              disabled={disabled}
+              value={urlDraft}
+              className="pr-20"
+              onChange={(event) => {
+                onUrlDraftChange(event.target.value)
+              }}
+              onPaste={(event) => {
+                const pasted = event.clipboardData.getData("text")
 
-            if (pasted.trim() === "") {
-              return
-            }
+                if (pasted.trim() === "") {
+                  return
+                }
 
-            event.preventDefault()
-            onApplyUrl(pasted)
-          }}
-          onBlur={() => {
-            if (urlDraft.trim() === "") {
-              return
-            }
+                event.preventDefault()
+                onApplyUrl(pasted)
+              }}
+              onBlur={() => {
+                if (urlDraft.trim() === "") {
+                  return
+                }
 
-            onApplyUrl(urlDraft)
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault()
-              onApplyUrl(urlDraft)
-            }
-          }}
-        />
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="absolute top-1/2 right-1.5 -translate-y-1/2 px-2.5 font-semibold text-xs"
-          disabled={disabled === true || urlDraft.trim() === ""}
-          onClick={() => {
-            onApplyUrl(urlDraft)
-          }}
-        >
-          Hent
-        </Button>
-      </div>
+                onApplyUrl(urlDraft)
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault()
+                  onApplyUrl(urlDraft)
+                }
+              }}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="absolute top-1/2 right-1.5 -translate-y-1/2 px-2.5 font-semibold text-xs"
+              disabled={disabled === true || urlDraft.trim() === ""}
+              onClick={() => {
+                onApplyUrl(urlDraft)
+              }}
+            >
+              Hent
+            </Button>
+          </div>
+        </>
+      )}
     </>
   )
 }

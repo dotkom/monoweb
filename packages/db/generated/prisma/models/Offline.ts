@@ -29,6 +29,7 @@ export type OfflineMinAggregateOutputType = {
   title: string | null
   fileUrl: string | null
   imageUrl: string | null
+  coverAccentRgb: string | null
   publishedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -39,6 +40,7 @@ export type OfflineMaxAggregateOutputType = {
   title: string | null
   fileUrl: string | null
   imageUrl: string | null
+  coverAccentRgb: string | null
   publishedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -49,6 +51,7 @@ export type OfflineCountAggregateOutputType = {
   title: number
   fileUrl: number
   imageUrl: number
+  coverAccentRgb: number
   publishedAt: number
   createdAt: number
   updatedAt: number
@@ -61,6 +64,7 @@ export type OfflineMinAggregateInputType = {
   title?: true
   fileUrl?: true
   imageUrl?: true
+  coverAccentRgb?: true
   publishedAt?: true
   createdAt?: true
   updatedAt?: true
@@ -71,6 +75,7 @@ export type OfflineMaxAggregateInputType = {
   title?: true
   fileUrl?: true
   imageUrl?: true
+  coverAccentRgb?: true
   publishedAt?: true
   createdAt?: true
   updatedAt?: true
@@ -81,6 +86,7 @@ export type OfflineCountAggregateInputType = {
   title?: true
   fileUrl?: true
   imageUrl?: true
+  coverAccentRgb?: true
   publishedAt?: true
   createdAt?: true
   updatedAt?: true
@@ -164,6 +170,7 @@ export type OfflineGroupByOutputType = {
   title: string
   fileUrl: string
   imageUrl: string
+  coverAccentRgb: string | null
   publishedAt: Date
   createdAt: Date
   updatedAt: Date
@@ -195,6 +202,7 @@ export type OfflineWhereInput = {
   title?: Prisma.StringFilter<"Offline"> | string
   fileUrl?: Prisma.StringFilter<"Offline"> | string
   imageUrl?: Prisma.StringFilter<"Offline"> | string
+  coverAccentRgb?: Prisma.StringNullableFilter<"Offline"> | string | null
   publishedAt?: Prisma.DateTimeFilter<"Offline"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"Offline"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Offline"> | Date | string
@@ -205,6 +213,7 @@ export type OfflineOrderByWithRelationInput = {
   title?: Prisma.SortOrder
   fileUrl?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
+  coverAccentRgb?: Prisma.SortOrderInput | Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -218,6 +227,7 @@ export type OfflineWhereUniqueInput = Prisma.AtLeast<{
   title?: Prisma.StringFilter<"Offline"> | string
   fileUrl?: Prisma.StringFilter<"Offline"> | string
   imageUrl?: Prisma.StringFilter<"Offline"> | string
+  coverAccentRgb?: Prisma.StringNullableFilter<"Offline"> | string | null
   publishedAt?: Prisma.DateTimeFilter<"Offline"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"Offline"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Offline"> | Date | string
@@ -228,6 +238,7 @@ export type OfflineOrderByWithAggregationInput = {
   title?: Prisma.SortOrder
   fileUrl?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
+  coverAccentRgb?: Prisma.SortOrderInput | Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -244,6 +255,7 @@ export type OfflineScalarWhereWithAggregatesInput = {
   title?: Prisma.StringWithAggregatesFilter<"Offline"> | string
   fileUrl?: Prisma.StringWithAggregatesFilter<"Offline"> | string
   imageUrl?: Prisma.StringWithAggregatesFilter<"Offline"> | string
+  coverAccentRgb?: Prisma.StringNullableWithAggregatesFilter<"Offline"> | string | null
   publishedAt?: Prisma.DateTimeWithAggregatesFilter<"Offline"> | Date | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Offline"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Offline"> | Date | string
@@ -254,6 +266,7 @@ export type OfflineCreateInput = {
   title: string
   fileUrl: string
   imageUrl: string
+  coverAccentRgb?: string | null
   publishedAt: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -264,6 +277,7 @@ export type OfflineUncheckedCreateInput = {
   title: string
   fileUrl: string
   imageUrl: string
+  coverAccentRgb?: string | null
   publishedAt: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -274,6 +288,7 @@ export type OfflineUpdateInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  coverAccentRgb?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -284,6 +299,7 @@ export type OfflineUncheckedUpdateInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  coverAccentRgb?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -294,6 +310,7 @@ export type OfflineCreateManyInput = {
   title: string
   fileUrl: string
   imageUrl: string
+  coverAccentRgb?: string | null
   publishedAt: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -304,6 +321,7 @@ export type OfflineUpdateManyMutationInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  coverAccentRgb?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -314,6 +332,7 @@ export type OfflineUncheckedUpdateManyInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  coverAccentRgb?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -324,6 +343,7 @@ export type OfflineCountOrderByAggregateInput = {
   title?: Prisma.SortOrder
   fileUrl?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
+  coverAccentRgb?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -334,6 +354,7 @@ export type OfflineMaxOrderByAggregateInput = {
   title?: Prisma.SortOrder
   fileUrl?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
+  coverAccentRgb?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -344,6 +365,7 @@ export type OfflineMinOrderByAggregateInput = {
   title?: Prisma.SortOrder
   fileUrl?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
+  coverAccentRgb?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -356,6 +378,7 @@ export type OfflineSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   title?: boolean
   fileUrl?: boolean
   imageUrl?: boolean
+  coverAccentRgb?: boolean
   publishedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -366,6 +389,7 @@ export type OfflineSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   title?: boolean
   fileUrl?: boolean
   imageUrl?: boolean
+  coverAccentRgb?: boolean
   publishedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -376,6 +400,7 @@ export type OfflineSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   title?: boolean
   fileUrl?: boolean
   imageUrl?: boolean
+  coverAccentRgb?: boolean
   publishedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -386,12 +411,13 @@ export type OfflineSelectScalar = {
   title?: boolean
   fileUrl?: boolean
   imageUrl?: boolean
+  coverAccentRgb?: boolean
   publishedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type OfflineOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "fileUrl" | "imageUrl" | "publishedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["offline"]>
+export type OfflineOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "fileUrl" | "imageUrl" | "coverAccentRgb" | "publishedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["offline"]>
 
 export type $OfflinePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Offline"
@@ -401,6 +427,7 @@ export type $OfflinePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     title: string
     fileUrl: string
     imageUrl: string
+    coverAccentRgb: string | null
     publishedAt: Date
     createdAt: Date
     updatedAt: Date
@@ -831,6 +858,7 @@ export interface OfflineFieldRefs {
   readonly title: Prisma.FieldRef<"Offline", 'String'>
   readonly fileUrl: Prisma.FieldRef<"Offline", 'String'>
   readonly imageUrl: Prisma.FieldRef<"Offline", 'String'>
+  readonly coverAccentRgb: Prisma.FieldRef<"Offline", 'String'>
   readonly publishedAt: Prisma.FieldRef<"Offline", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Offline", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Offline", 'DateTime'>

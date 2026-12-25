@@ -69,6 +69,7 @@ export const OfflineWriteForm = ({
         maxSizeKiB={OFFLINE_IMAGE_MAX_SIZE_KIB}
         onFileUpload={imageUpload}
         required
+        shouldAllowUrlPaste={false}
       />
 
       <Button type="submit" variant="default" className="w-fit" disabled={form.formState.disabled}>

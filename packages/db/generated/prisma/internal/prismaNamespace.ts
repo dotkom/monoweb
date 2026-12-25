@@ -5202,6 +5202,7 @@ export const OfflineScalarFieldEnum = {
   title: 'title',
   fileUrl: 'fileUrl',
   imageUrl: 'imageUrl',
+  coverAccentRgb: 'coverAccentRgb',
   publishedAt: 'publishedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

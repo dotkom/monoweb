@@ -2,6 +2,7 @@ import { ArticleListItem } from "@/app/(web)/artikler/components/ArticleListItem
 import { getAttendanceStatus } from "@/app/arrangementer/components/attendanceStatus"
 import { ScrollingClouds } from "@/components/atoms/ScrollingClouds"
 import { FrontPageOfflineShowcase } from "@/components/frontpage/FrontPageOfflineShowcase"
+import { getStoredCoverAccentRgb } from "@/components/molecules/OfflineCard/cover-accent"
 import { Link } from "@/components/link"
 import { EventCard, type EventCardProps } from "@/components/molecules/EventListItem/EventCard"
 import { EventListItem } from "@/components/molecules/EventListItem/EventListItem"
@@ -157,7 +158,9 @@ export default async function App() {
         <FeaturedEvents events={remainingFeaturedEvents} />
       </div>
 
-      {featuredOffline !== null && <FrontPageOfflineShowcase offline={featuredOffline} />}
+      {featuredOffline !== null && (
+        <FrontPageOfflineShowcase offline={featuredOffline} accentRgb={getStoredCoverAccentRgb(featuredOffline)} />
+      )}
 
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">

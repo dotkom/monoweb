@@ -29,6 +29,7 @@ type ImageUploadModalFieldProps<TFieldValues extends FieldValues> = {
   acceptGif?: boolean
   withMetadata?: boolean
   disabled?: boolean
+  shouldAllowUrlPaste?: boolean
 }
 
 export function ImageUploadModalField<TFieldValues extends FieldValues>({
@@ -47,6 +48,7 @@ export function ImageUploadModalField<TFieldValues extends FieldValues>({
   acceptGif,
   withMetadata = false,
   disabled,
+  shouldAllowUrlPaste = true,
 }: ImageUploadModalFieldProps<TFieldValues>) {
   const { field, fieldState } = useController({ control, name })
   const error = getFieldErrorMessage(fieldState.error?.message)
@@ -106,6 +108,7 @@ export function ImageUploadModalField<TFieldValues extends FieldValues>({
         withMetadata={withMetadata}
         shape={shape}
         showGrid={showGrid}
+        shouldAllowUrlPaste={shouldAllowUrlPaste}
         onSubmit={async (url) => {
           field.onChange(url)
         }}

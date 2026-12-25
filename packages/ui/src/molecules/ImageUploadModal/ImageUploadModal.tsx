@@ -30,6 +30,7 @@ export type ImageUploadModalProps = {
   showGrid?: boolean
   acceptGif?: boolean
   withMetadata?: boolean
+  shouldAllowUrlPaste?: boolean
 }
 
 export function ImageUploadModal({
@@ -45,6 +46,7 @@ export function ImageUploadModal({
   withMetadata = true,
   shape,
   showGrid,
+  shouldAllowUrlPaste = true,
 }: ImageUploadModalProps) {
   const imageInputRef = useRef<ImageInputHandle>(null)
   const [imageUrl, setImageUrl] = useState("")
@@ -180,6 +182,7 @@ export function ImageUploadModal({
                 hideSubmitButton
                 disabled={isSubmitting}
                 onCanCommitChange={setCanCommit}
+                shouldAllowUrlPaste={shouldAllowUrlPaste}
               />
 
               {formError && <Text className="text-sm text-destructive">{formError}</Text>}
