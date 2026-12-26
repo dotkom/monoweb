@@ -37,7 +37,7 @@ export interface PaymentRepository {
   reassignWaivers(handle: DBHandle, consumedUserId: string, survivorUserId: string): Promise<void>
 
   createAttempt(handle: DBHandle, data: PaymentAttemptWrite): Promise<PaymentAttempt>
-  updateAttempt(handle: DBHandle, attemptId: string, data: PaymentAttemptUpdate): Promise<PaymentAttempt>
+  updateAttempt(handle: DBHandle, attempt: PaymentAttempt, data: PaymentAttemptUpdate): Promise<void>
   findAttemptByIdentifiers(handle: DBHandle, identifiers: PaymentAttemptIdentifiers[]): Promise<PaymentAttempt | null>
 
   attachCheckoutSession(handle: DBHandle, attemptId: string, data: PaymentAttemptUpdate): Promise<void>
@@ -143,18 +143,15 @@ export function getPaymentRepository(): PaymentRepository {
       return parseOrReport(PaymentAttemptSchema, attempt)
     },
 
-    async updateAttempt(handle, attemptId, data) {
-      const attempt = await handle.paymentAttempt.update({
+    async updateAttempt(handle, attempt, data) {
+      await handle.paymentAttempt.update({
         where: {
-          id: attemptId,
+          id: attempt.id,
+          updatedAt: attempt.updatedAt,
+          status: attempt.status,
         },
         data,
-        include: {
-          refunds: true,
-        },
       })
-
-      return parseOrReport(PaymentAttemptSchema, attempt)
     },
 
     async findAttemptByIdentifiers(handle, identifiers) {
