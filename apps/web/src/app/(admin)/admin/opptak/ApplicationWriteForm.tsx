@@ -60,10 +60,12 @@ export const ApplicationWriteForm = ({
   const { subject, isCommitteeMember } = useAuthorization()
   const trpc = useTRPC()
 
+  const isFormDisabled = disabled === true
+
   const form = useForm<FormValidationResult>({
     resolver: zodResolver(FormValidationSchema),
     defaultValues: { ...DEFAULT_VALUES, ...defaultValues },
-    disabled,
+    disabled: isFormDisabled,
   })
 
   const otherOrganizerId = form.watch("otherOrganizerId")
@@ -115,7 +117,7 @@ export const ApplicationWriteForm = ({
           {otherOrganizerId == null ? (
             <UserSearch
               id="otherOrganizerId"
-              disabled={disabled}
+              disabled={isFormDisabled}
               excludeUserIds={[subject]}
               onSubmit={(user) =>
                 form.setValue("otherOrganizerId", user.id, { shouldValidate: true, shouldDirty: true })
@@ -128,7 +130,7 @@ export const ApplicationWriteForm = ({
                 id="otherOrganizerId"
                 type="button"
                 variant="outline"
-                disabled={disabled}
+                disabled={isFormDisabled}
                 onClick={() => form.setValue("otherOrganizerId", null, { shouldValidate: true, shouldDirty: true })}
               >
                 Endre
@@ -140,96 +142,111 @@ export const ApplicationWriteForm = ({
         <TextField control={form.control} name="otherOrganizerId" label="Bruker-ID for medansvarlig" />
       )}
 
-      <fieldset disabled={isPublished} className="contents">
-        <TextField control={form.control} name="name" label="Navn" placeholder="Opptak 2026" required />
+      <TextField
+        control={form.control}
+        name="name"
+        label="Navn"
+        placeholder="Opptak 2026"
+        required
+        disabled={isPublished}
+      />
 
-        <DateTimePickerField
-          control={form.control}
-          name="applicationsOpenAt"
-          label="Søknadsstart"
-          description="Når søknadsskjemaet åpner."
-          placeholder="Velg søknadsstart"
-          required
-        />
-        <DateTimePickerField
-          control={form.control}
-          name="applicationsCloseAt"
-          label="Søknadsslutt"
-          description="Når søknadsskjemaet stenger."
-          placeholder="Velg søknadsslutt"
-          required
-        />
+      <DateTimePickerField
+        control={form.control}
+        name="applicationsOpenAt"
+        label="Søknadsstart"
+        description="Når søknadsskjemaet åpner."
+        placeholder="Velg søknadsstart"
+        required
+        disabled={isPublished}
+      />
+      <DateTimePickerField
+        control={form.control}
+        name="applicationsCloseAt"
+        label="Søknadsslutt"
+        description="Når søknadsskjemaet stenger."
+        placeholder="Velg søknadsslutt"
+        required
+        disabled={isPublished}
+      />
 
-        <DateTimePickerField
-          control={form.control}
-          name="interviewsStartDate"
-          label="Intervjustart"
-          description="Første dagen det kan settes opp intervjuer."
-          placeholder="Velg intervjustart"
-          withTime={false}
-          required
-        />
-        <DateTimePickerField
-          control={form.control}
-          name="interviewsEndDate"
-          label="Intervjuslutt"
-          description="Siste dagen det kan settes opp intervjuer."
-          placeholder="Velg intervjuslutt"
-          withTime={false}
-          required
-        />
+      <DateTimePickerField
+        control={form.control}
+        name="interviewsStartDate"
+        label="Intervjustart"
+        description="Første dagen det kan settes opp intervjuer."
+        placeholder="Velg intervjustart"
+        withTime={false}
+        required
+        disabled={isPublished}
+      />
+      <DateTimePickerField
+        control={form.control}
+        name="interviewsEndDate"
+        label="Intervjuslutt"
+        description="Siste dagen det kan settes opp intervjuer."
+        placeholder="Velg intervjuslutt"
+        withTime={false}
+        required
+        disabled={isPublished}
+      />
 
-        <TextField
-          control={form.control}
-          name="interviewsStartTime"
-          type="time"
-          label="Tidligste intervjustart"
-          description="Tidligste klokkeslett hver dag, i norsk tid."
-          required
-        />
-        <TextField
-          control={form.control}
-          name="interviewsEndTime"
-          type="time"
-          label="Seneste intervjuslutt"
-          description="Alle intervjuer må være ferdige innen dette klokkeslettet, i norsk tid."
-          required
-        />
-        <MultiSelectField
-          control={form.control}
-          name="committeeGroups"
-          label="Komitéer"
-          description="Komitéer som deltar i opptaket. Alle komitéer er valgt som standard."
-          placeholder="Velg komitéer"
-          options={committeeOptions}
-          required
-        />
+      <TextField
+        control={form.control}
+        name="interviewsStartTime"
+        type="time"
+        label="Tidligste intervjustart"
+        description="Tidligste klokkeslett hver dag, i norsk tid."
+        required
+        disabled={isPublished}
+      />
+      <TextField
+        control={form.control}
+        name="interviewsEndTime"
+        type="time"
+        label="Seneste intervjuslutt"
+        description="Alle intervjuer må være ferdige innen dette klokkeslettet, i norsk tid."
+        required
+        disabled={isPublished}
+      />
+      <MultiSelectField
+        control={form.control}
+        name="committeeGroups"
+        label="Komitéer"
+        description="Komitéer som deltar i opptaket. Alle komitéer er valgt som standard."
+        placeholder="Velg komitéer"
+        options={committeeOptions}
+        required
+        disabled={isPublished}
+      />
 
-        <MultiSelectField
-          control={form.control}
-          name="nodeAndAssociatedGroups"
-          label="Nodekomitéer og assosierte grupper"
-          description="Nodekomitéer og assosierte grupper som deltar i opptaket."
-          placeholder="Velg nodekomitéer og assosierte grupper"
-          options={nodeAndAssociatedOptions}
-        />
+      <MultiSelectField
+        control={form.control}
+        name="nodeAndAssociatedGroups"
+        label="Nodekomitéer og assosierte grupper"
+        description="Nodekomitéer og assosierte grupper som deltar i opptaket."
+        placeholder="Velg nodekomitéer og assosierte grupper"
+        options={nodeAndAssociatedOptions}
+        disabled={isPublished}
+      />
 
-        <CheckboxField
-          control={form.control}
-          name="isDraft"
-          label="Utkast"
-          description="Utkast er ikke synlige for søkere."
-        />
+      <CheckboxField
+        control={form.control}
+        name="isDraft"
+        label="Utkast"
+        description="Utkast er ikke synlige for søkere."
+        disabled={isPublished}
+      />
 
-        <CheckboxField
-          control={form.control}
-          name="isAcceptingApplications"
-          label="Aktivt"
-          description="Inaktive opptak tar ikke imot nye søknader. Dette har ingen effekt på utkast."
-        />
-      </fieldset>
+      <CheckboxField
+        control={form.control}
+        name="isAcceptingApplications"
+        label="Aktivt"
+        description="Inaktive opptak tar ikke imot nye søknader. Dette har ingen effekt på utkast."
+        disabled={isPublished}
+      />
 
-      <Button type="submit" variant="default" className="w-fit" disabled={form.formState.disabled}>
+      <Button type="submit" variant="default" className="w-fit" disabled={isFormDisabled}>
         {submitLabel}
       </Button>
     </Form>

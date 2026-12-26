@@ -29,6 +29,7 @@ export function CheckboxField<TFieldValues extends FieldValues>({
   const { field, fieldState } = useController({ control, name })
   const error = getFieldErrorMessage(fieldState.error?.message)
   const id = String(name)
+  const isDisabled = combineFieldDisabled(field.disabled, disabled)
 
   return (
     <Field
@@ -38,7 +39,7 @@ export function CheckboxField<TFieldValues extends FieldValues>({
     >
       <Checkbox
         id={id}
-        disabled={combineFieldDisabled(field.disabled, disabled)}
+        disabled={isDisabled}
         checked={Boolean(field.value)}
         onCheckedChange={(checked) => {
           const next = checked === true

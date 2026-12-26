@@ -189,6 +189,7 @@ function ComboboxChips({ className, ...props }: React.ComponentPropsWithRef<type
         "flex h-auto min-h-9 w-full min-w-0 cursor-text flex-wrap items-center gap-1 px-3 py-1.5 text-base has-[>[data-slot=combobox-chip]]:p-1 md:text-sm",
         fieldControlClass,
         fieldPrimarySurfaceClass,
+        "has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50",
         "focus-within:border-ring/40 focus-within:ring-2 focus-within:ring-ring/20 focus-within:ring-offset-0 focus-within:hover:border-ring/40",
         "has-aria-invalid:border-destructive/50 has-aria-invalid:ring-2 has-aria-invalid:ring-destructive/20 dark:has-aria-invalid:border-destructive/40 dark:has-aria-invalid:ring-destructive/30",
         className
