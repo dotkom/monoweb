@@ -223,12 +223,20 @@ export function getCommitteeApplicationFixtures(
           applicationGroupId: group.id,
           startsAt: new Date(nextInterviewStart),
           endsAt: new Date(interviewEnd),
-          locationName: faker.helpers.arrayElement([
-            "Realfagbygget A4-132",
-            "Realfagbygget A4-136",
-            "Realfagbygget A4-137",
+          ...faker.helpers.arrayElement([
+            {
+              locationName: "Realfagbygget A4-132",
+              locationUrl: "https://use.mazemap.com/#v=1&campusid=1&sharepoitype=poi&sharepoi=1000292553",
+            },
+            {
+              locationName: "Realfagbygget A4-138",
+              locationUrl: "https://use.mazemap.com/#v=1&campusid=1&sharepoitype=poi&sharepoi=1000292558",
+            },
+            {
+              locationName: "Realfagbygget A4-145",
+              locationUrl: "https://use.mazemap.com/#v=1&campusid=1&sharepoitype=poi&sharepoi=1000292376",
+            },
           ]),
-          locationUrl: null,
         }
 
         interviewBlocks.push(interviewBlock)

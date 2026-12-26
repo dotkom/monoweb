@@ -5,6 +5,7 @@ import { useAuthorization } from "@admin/auth/authorization-context"
 import { useGroupAbbreviationMap } from "@admin/grupper/queries"
 import { breadcrumbPath, useBreadcrumbLabel } from "@admin/lib/breadcrumb-context"
 import type { CommitteeApplicationInterviewDuration } from "@dotkomonline/rpc/committee-application"
+import { hasValidMazemapRoom } from "@dotkomonline/rpc/mazemap"
 import { useParams } from "next/navigation"
 import { useMemo, useState } from "react"
 import { useDebouncedCallback } from "use-debounce"
@@ -67,7 +68,7 @@ export default function ApplicationGroupCalendarPage() {
         start: block.startsAt.toISOString(),
         end: block.endsAt.toISOString(),
         room: block.locationName,
-        link: block.locationUrl ?? "",
+        link: block.locationUrl,
       })),
     [interviewBlocks]
   )
@@ -80,7 +81,7 @@ export default function ApplicationGroupCalendarPage() {
         startsAt: new Date(slot.start),
         endsAt: new Date(slot.end),
         locationName: slot.room.trim(),
-        locationUrl: slot.link.trim() === "" ? null : slot.link.trim(),
+        locationUrl: slot.link.trim(),
       }))
 
       syncInterviewBlocks.mutate(
@@ -107,6 +108,7 @@ export default function ApplicationGroupCalendarPage() {
 
   const slots = draft?.slots ?? storedSlots
   const interviewDuration = draft?.interviewDuration ?? applicationGroup.interviewDuration
+  const hasIncompleteRoom = slots.some((slot) => !hasValidMazemapRoom(slot.room, slot.link))
   const hasSaveError = syncInterviewBlocks.isError && !save.isPending()
 
   const update = (changes: AvailabilityDraft) => {
@@ -115,6 +117,12 @@ export default function ApplicationGroupCalendarPage() {
     }
 
     setDraft(changes)
+
+    if (changes.slots.some((slot) => !hasValidMazemapRoom(slot.room, slot.link))) {
+      save.cancel()
+      return
+    }
+
     save(changes)
   }
 
@@ -123,8 +131,9 @@ export default function ApplicationGroupCalendarPage() {
       <AvailabilityCalendarHeader
         committeeName={committeeName}
         interviewDuration={interviewDuration}
-        isSaving={draft !== null && !hasSaveError}
+        isSaving={draft !== null && !hasSaveError && !hasIncompleteRoom}
         hasSaveError={hasSaveError}
+        hasIncompleteRoom={hasIncompleteRoom}
         readOnlyReason={readOnlyReason}
         onInterviewDurationChange={(duration) => update({ slots, interviewDuration: duration })}
       />

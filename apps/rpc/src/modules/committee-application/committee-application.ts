@@ -114,7 +114,7 @@ export const CommitteeApplicationInterviewBlockSchema = CommitteeApplicationInte
   createdAt: z.date(),
   updatedAt: z.date(),
   locationName: z.string(),
-  locationUrl: z.string().nullable(),
+  locationUrl: z.string(),
   applicationGroupId: z.string(),
 })
 
@@ -285,7 +285,7 @@ export type CommitteeApplicationSubmit = z.infer<typeof CommitteeApplicationSubm
 export const CommitteeApplicationInterviewBlockInputSchema = CommitteeApplicationInterviewIntervalSchema.safeExtend({
   id: CommitteeApplicationInterviewBlockSchema.shape.id,
   locationName: z.string().trim(),
-  locationUrl: z.string().trim().nullable(),
+  locationUrl: z.string().trim(),
 })
 
 export type CommitteeApplicationInterviewBlockInput = z.infer<typeof CommitteeApplicationInterviewBlockInputSchema>

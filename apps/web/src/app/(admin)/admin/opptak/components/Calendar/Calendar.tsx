@@ -132,6 +132,7 @@ type SlotCalendarProps<TSlot> = Omit<
   slots: TSlot[]
   getSlotId: (slot: TSlot) => string
   fieldSelector?: string
+  requestedExpandedId?: string | null
   renderSlot: (slot: TSlot, context: { timeText: string; isActive: boolean; collapse: () => void }) => ReactNode
 }
 
@@ -146,6 +147,7 @@ export function SlotCalendar<TSlot>({
   slots,
   getSlotId,
   fieldSelector,
+  requestedExpandedId,
   renderSlot,
   ...calendarOptions
 }: SlotCalendarProps<TSlot>) {
@@ -155,6 +157,14 @@ export function SlotCalendar<TSlot>({
   useCalendarDragClamp(containerRef)
   const [columnCapacity, setColumnCapacity] = useState(1)
   const [expandedId, setExpandedId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (requestedExpandedId == null) {
+      return
+    }
+
+    setExpandedId(requestedExpandedId)
+  }, [requestedExpandedId])
   const startTime = period.interviewsStartDate.getTime()
   const endTime = period.interviewsEndDate.getTime()
   const validRange = useMemo(() => {

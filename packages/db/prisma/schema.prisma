@@ -1465,7 +1465,7 @@ model CommitteeApplicationInterviewBlock {
   startsAt     DateTime @map("starts_at") @db.Timestamptz(3)
   endsAt       DateTime @map("ends_at") @db.Timestamptz(3)
   locationName String   @map("location_name")
-  locationUrl  String?  @map("location_url")
+  locationUrl  String   @map("location_url")
 
   applicationGroupId String                    @map("application_group_id")
   applicationGroup   CommitteeApplicationGroup @relation(fields: [applicationGroupId], references: [id], onDelete: Cascade)

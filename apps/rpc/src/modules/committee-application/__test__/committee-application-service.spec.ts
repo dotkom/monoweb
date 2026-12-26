@@ -150,7 +150,7 @@ const groupsWithBlocks = groups.map((group, index) => ({
       ...input.interviewBlocks[index],
       createdAt: openTime,
       updatedAt: openTime,
-      locationUrl: null,
+      locationUrl: "https://use.mazemap.com/#v=1&campusid=1&sharepoitype=poi&sharepoi=1",
     },
   ],
 }))
@@ -518,7 +518,7 @@ describe("participating group status", () => {
         interviewBlocks: [
           {
             ...interviewBlock,
-            locationUrl: null,
+            locationUrl: "",
           },
         ],
       },
@@ -864,7 +864,7 @@ describe("period configuration", () => {
 describe("interview block configuration", () => {
   const block = {
     ...groupsWithBlocks[0].interviewBlocks[0],
-    locationUrl: null,
+    locationUrl: "https://use.mazemap.com/#v=1&campusid=1&sharepoitype=poi&sharepoi=1",
   }
 
   it.each([

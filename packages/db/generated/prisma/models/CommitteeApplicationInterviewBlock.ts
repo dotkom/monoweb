@@ -172,7 +172,7 @@ export type CommitteeApplicationInterviewBlockGroupByOutputType = {
   startsAt: Date
   endsAt: Date
   locationName: string
-  locationUrl: string | null
+  locationUrl: string
   applicationGroupId: string
   _count: CommitteeApplicationInterviewBlockCountAggregateOutputType | null
   _min: CommitteeApplicationInterviewBlockMinAggregateOutputType | null
@@ -204,7 +204,7 @@ export type CommitteeApplicationInterviewBlockWhereInput = {
   startsAt?: Prisma.DateTimeFilter<"CommitteeApplicationInterviewBlock"> | Date | string
   endsAt?: Prisma.DateTimeFilter<"CommitteeApplicationInterviewBlock"> | Date | string
   locationName?: Prisma.StringFilter<"CommitteeApplicationInterviewBlock"> | string
-  locationUrl?: Prisma.StringNullableFilter<"CommitteeApplicationInterviewBlock"> | string | null
+  locationUrl?: Prisma.StringFilter<"CommitteeApplicationInterviewBlock"> | string
   applicationGroupId?: Prisma.StringFilter<"CommitteeApplicationInterviewBlock"> | string
   applicationGroup?: Prisma.XOR<Prisma.CommitteeApplicationGroupScalarRelationFilter, Prisma.CommitteeApplicationGroupWhereInput>
 }
@@ -216,7 +216,7 @@ export type CommitteeApplicationInterviewBlockOrderByWithRelationInput = {
   startsAt?: Prisma.SortOrder
   endsAt?: Prisma.SortOrder
   locationName?: Prisma.SortOrder
-  locationUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  locationUrl?: Prisma.SortOrder
   applicationGroupId?: Prisma.SortOrder
   applicationGroup?: Prisma.CommitteeApplicationGroupOrderByWithRelationInput
 }
@@ -231,7 +231,7 @@ export type CommitteeApplicationInterviewBlockWhereUniqueInput = Prisma.AtLeast<
   startsAt?: Prisma.DateTimeFilter<"CommitteeApplicationInterviewBlock"> | Date | string
   endsAt?: Prisma.DateTimeFilter<"CommitteeApplicationInterviewBlock"> | Date | string
   locationName?: Prisma.StringFilter<"CommitteeApplicationInterviewBlock"> | string
-  locationUrl?: Prisma.StringNullableFilter<"CommitteeApplicationInterviewBlock"> | string | null
+  locationUrl?: Prisma.StringFilter<"CommitteeApplicationInterviewBlock"> | string
   applicationGroupId?: Prisma.StringFilter<"CommitteeApplicationInterviewBlock"> | string
   applicationGroup?: Prisma.XOR<Prisma.CommitteeApplicationGroupScalarRelationFilter, Prisma.CommitteeApplicationGroupWhereInput>
 }, "id">
@@ -243,7 +243,7 @@ export type CommitteeApplicationInterviewBlockOrderByWithAggregationInput = {
   startsAt?: Prisma.SortOrder
   endsAt?: Prisma.SortOrder
   locationName?: Prisma.SortOrder
-  locationUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  locationUrl?: Prisma.SortOrder
   applicationGroupId?: Prisma.SortOrder
   _count?: Prisma.CommitteeApplicationInterviewBlockCountOrderByAggregateInput
   _max?: Prisma.CommitteeApplicationInterviewBlockMaxOrderByAggregateInput
@@ -260,7 +260,7 @@ export type CommitteeApplicationInterviewBlockScalarWhereWithAggregatesInput = {
   startsAt?: Prisma.DateTimeWithAggregatesFilter<"CommitteeApplicationInterviewBlock"> | Date | string
   endsAt?: Prisma.DateTimeWithAggregatesFilter<"CommitteeApplicationInterviewBlock"> | Date | string
   locationName?: Prisma.StringWithAggregatesFilter<"CommitteeApplicationInterviewBlock"> | string
-  locationUrl?: Prisma.StringNullableWithAggregatesFilter<"CommitteeApplicationInterviewBlock"> | string | null
+  locationUrl?: Prisma.StringWithAggregatesFilter<"CommitteeApplicationInterviewBlock"> | string
   applicationGroupId?: Prisma.StringWithAggregatesFilter<"CommitteeApplicationInterviewBlock"> | string
 }
 
@@ -271,7 +271,7 @@ export type CommitteeApplicationInterviewBlockCreateInput = {
   startsAt: Date | string
   endsAt: Date | string
   locationName: string
-  locationUrl?: string | null
+  locationUrl: string
   applicationGroup: Prisma.CommitteeApplicationGroupCreateNestedOneWithoutInterviewBlocksInput
 }
 
@@ -282,7 +282,7 @@ export type CommitteeApplicationInterviewBlockUncheckedCreateInput = {
   startsAt: Date | string
   endsAt: Date | string
   locationName: string
-  locationUrl?: string | null
+  locationUrl: string
   applicationGroupId: string
 }
 
@@ -293,7 +293,7 @@ export type CommitteeApplicationInterviewBlockUpdateInput = {
   startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   locationName?: Prisma.StringFieldUpdateOperationsInput | string
-  locationUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locationUrl?: Prisma.StringFieldUpdateOperationsInput | string
   applicationGroup?: Prisma.CommitteeApplicationGroupUpdateOneRequiredWithoutInterviewBlocksNestedInput
 }
 
@@ -304,7 +304,7 @@ export type CommitteeApplicationInterviewBlockUncheckedUpdateInput = {
   startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   locationName?: Prisma.StringFieldUpdateOperationsInput | string
-  locationUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locationUrl?: Prisma.StringFieldUpdateOperationsInput | string
   applicationGroupId?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
@@ -315,7 +315,7 @@ export type CommitteeApplicationInterviewBlockCreateManyInput = {
   startsAt: Date | string
   endsAt: Date | string
   locationName: string
-  locationUrl?: string | null
+  locationUrl: string
   applicationGroupId: string
 }
 
@@ -326,7 +326,7 @@ export type CommitteeApplicationInterviewBlockUpdateManyMutationInput = {
   startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   locationName?: Prisma.StringFieldUpdateOperationsInput | string
-  locationUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locationUrl?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 export type CommitteeApplicationInterviewBlockUncheckedUpdateManyInput = {
@@ -336,7 +336,7 @@ export type CommitteeApplicationInterviewBlockUncheckedUpdateManyInput = {
   startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   locationName?: Prisma.StringFieldUpdateOperationsInput | string
-  locationUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locationUrl?: Prisma.StringFieldUpdateOperationsInput | string
   applicationGroupId?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
@@ -432,7 +432,7 @@ export type CommitteeApplicationInterviewBlockCreateWithoutApplicationGroupInput
   startsAt: Date | string
   endsAt: Date | string
   locationName: string
-  locationUrl?: string | null
+  locationUrl: string
 }
 
 export type CommitteeApplicationInterviewBlockUncheckedCreateWithoutApplicationGroupInput = {
@@ -442,7 +442,7 @@ export type CommitteeApplicationInterviewBlockUncheckedCreateWithoutApplicationG
   startsAt: Date | string
   endsAt: Date | string
   locationName: string
-  locationUrl?: string | null
+  locationUrl: string
 }
 
 export type CommitteeApplicationInterviewBlockCreateOrConnectWithoutApplicationGroupInput = {
@@ -481,7 +481,7 @@ export type CommitteeApplicationInterviewBlockScalarWhereInput = {
   startsAt?: Prisma.DateTimeFilter<"CommitteeApplicationInterviewBlock"> | Date | string
   endsAt?: Prisma.DateTimeFilter<"CommitteeApplicationInterviewBlock"> | Date | string
   locationName?: Prisma.StringFilter<"CommitteeApplicationInterviewBlock"> | string
-  locationUrl?: Prisma.StringNullableFilter<"CommitteeApplicationInterviewBlock"> | string | null
+  locationUrl?: Prisma.StringFilter<"CommitteeApplicationInterviewBlock"> | string
   applicationGroupId?: Prisma.StringFilter<"CommitteeApplicationInterviewBlock"> | string
 }
 
@@ -492,7 +492,7 @@ export type CommitteeApplicationInterviewBlockCreateManyApplicationGroupInput = 
   startsAt: Date | string
   endsAt: Date | string
   locationName: string
-  locationUrl?: string | null
+  locationUrl: string
 }
 
 export type CommitteeApplicationInterviewBlockUpdateWithoutApplicationGroupInput = {
@@ -502,7 +502,7 @@ export type CommitteeApplicationInterviewBlockUpdateWithoutApplicationGroupInput
   startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   locationName?: Prisma.StringFieldUpdateOperationsInput | string
-  locationUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locationUrl?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 export type CommitteeApplicationInterviewBlockUncheckedUpdateWithoutApplicationGroupInput = {
@@ -512,7 +512,7 @@ export type CommitteeApplicationInterviewBlockUncheckedUpdateWithoutApplicationG
   startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   locationName?: Prisma.StringFieldUpdateOperationsInput | string
-  locationUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locationUrl?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 export type CommitteeApplicationInterviewBlockUncheckedUpdateManyWithoutApplicationGroupInput = {
@@ -522,7 +522,7 @@ export type CommitteeApplicationInterviewBlockUncheckedUpdateManyWithoutApplicat
   startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   locationName?: Prisma.StringFieldUpdateOperationsInput | string
-  locationUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locationUrl?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 
@@ -597,7 +597,7 @@ export type $CommitteeApplicationInterviewBlockPayload<ExtArgs extends runtime.T
     startsAt: Date
     endsAt: Date
     locationName: string
-    locationUrl: string | null
+    locationUrl: string
     applicationGroupId: string
   }, ExtArgs["result"]["committeeApplicationInterviewBlock"]>
   composites: {}

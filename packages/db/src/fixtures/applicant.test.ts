@@ -191,7 +191,7 @@ for (const periodFixtures of fixtures.periods) {
       assert.ok(group)
       assertWithinInterviewHours(block.startsAt, block.endsAt, period)
       assert.ok(block.locationName.trim().length > 0)
-      assert.match(block.locationUrl ?? "", MAZEMAP_ROOM_LINK_PATTERN)
+      assert.match(block.locationUrl, MAZEMAP_ROOM_LINK_PATTERN)
 
       const otherBlocksInRoom = periodFixtures.interviewBlocks.filter((candidate) => {
         const candidateGroup = groups.get(candidate.applicationGroupId)

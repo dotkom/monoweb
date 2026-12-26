@@ -26,6 +26,7 @@ interface MazemapRoomProps {
   link: string
   isCompact?: boolean
   shouldShowInvalidMessage?: boolean
+  shouldAutoFocus?: boolean
   onSelect: (room: string, link: string) => void
   onRoomChange: (room: string) => void
 }
@@ -36,6 +37,7 @@ export const MazemapRoom = ({
   link,
   isCompact = false,
   shouldShowInvalidMessage = true,
+  shouldAutoFocus = false,
   onSelect,
   onRoomChange,
 }: MazemapRoomProps) => {
@@ -70,6 +72,22 @@ export const MazemapRoom = ({
       container.removeEventListener("mousedown", stopPropagation)
     }
   }, [])
+
+  useEffect(() => {
+    if (!shouldAutoFocus) {
+      return
+    }
+
+    const frame = requestAnimationFrame(() => {
+      const input = containerRef.current?.querySelector("input")
+
+      if (input instanceof HTMLInputElement) {
+        input.focus()
+      }
+    })
+
+    return () => cancelAnimationFrame(frame)
+  }, [shouldAutoFocus])
 
   const showsInvalid = room.trim() !== "" && !isOpen && !hasValidMazemapRoom(room, link)
 
