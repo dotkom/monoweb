@@ -17,7 +17,7 @@ export const ApplicationDetailsStep = ({
   onAboutMeChange,
 }: ApplicationDetailsStepProps) => {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8 min-w-0 max-w-full">
       <Text className="text-sm leading-relaxed text-muted-foreground">
         Fortell litt om hvem du er, hva du liker å gjøre og hva du er god på.
       </Text>
@@ -53,7 +53,7 @@ export const ApplicationDetailsStep = ({
         </ToggleGroup>
       </FieldSet>
 
-      <FieldSet>
+      <FieldSet className="min-w-0 max-w-full">
         <FieldLegend>
           <label htmlFor="about-me">Skriv kort om deg selv</label>
         </FieldLegend>
@@ -83,7 +83,7 @@ export const ApplicationDetailsStep = ({
           name="aboutMe"
           aria-describedby="application-writing-note"
           placeholder="Jeg er en person som ..."
-          className="min-h-56 rounded-xl p-4 text-base leading-relaxed"
+          className="min-h-56 min-w-0 max-w-full rounded-xl p-4 text-base leading-relaxed"
           value={aboutMe}
           onChange={(event) => onAboutMeChange(event.target.value)}
           rows={7}
