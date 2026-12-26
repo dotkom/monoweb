@@ -52,6 +52,7 @@ const SubmissionSchema = CommitteeApplicationSchema.pick({
 
 const AssignmentSchema = StoredIntervalSchema.extend({
   roomOverride: CommitteeApplicationInterviewSchema.shape.roomOverride,
+  roomOverrideUrl: CommitteeApplicationInterviewSchema.shape.roomOverrideUrl,
   moveHistory: CommitteeApplicationInterviewSchema.shape.moveHistory,
   applicationGroupId: z.string(),
   interviewBlockId: CommitteeApplicationInterviewSchema.shape.interviewBlockId,

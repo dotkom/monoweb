@@ -54,7 +54,7 @@ export function getInterviewLocation(
   blocksById: Map<string, CommitteeApplicationInterviewBlock>
 ) {
   if (interview.roomOverride !== undefined) {
-    return { locationName: interview.roomOverride, locationUrl: null }
+    return { locationName: interview.roomOverride, locationUrl: interview.roomOverrideUrl ?? null }
   }
 
   if (interview.interviewBlockId === null) {

@@ -34,7 +34,7 @@ import interactionPlugin from "@fullcalendar/interaction"
 import { IconAlertTriangle, IconLock } from "@tabler/icons-react"
 import { differenceInMinutes } from "date-fns"
 import { type CSSProperties, useMemo, useRef } from "react"
-import { MazemapRoom } from "./mazemap/MazemapRoom"
+import { MazemapRoom } from "../../../../components/mazemap/MazemapRoom"
 
 export type AvailabilitySlot = SlotInterval & {
   room: string
@@ -140,6 +140,7 @@ function SlotSelection({
         <MazemapRoom
           room={slot.room}
           link={slot.link}
+          isCompact
           onSelect={(room, link) => {
             onUpdate({ room, link })
             onCollapse()

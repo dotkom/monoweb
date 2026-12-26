@@ -1125,6 +1125,7 @@ export function getCommitteeApplicationService(
         startsAt: slot.startsAt,
         endsAt,
         roomOverride: slot.locationName,
+        roomOverrideUrl: slot.locationUrl ?? null,
       })
     },
 
@@ -1140,8 +1141,19 @@ export function getCommitteeApplicationService(
 
       const { blocksById } = context
       const previous = getInterviewLocation(interview, blocksById)
+      let locationUrl = previous.locationUrl
 
-      if (isEqual(interview.startsAt, startsAt) && previous.locationName === locationName) {
+      if (slot.locationUrl !== undefined) {
+        locationUrl = slot.locationUrl
+      } else if (locationName !== previous.locationName) {
+        locationUrl = null
+      }
+
+      if (
+        isEqual(interview.startsAt, startsAt) &&
+        previous.locationName === locationName &&
+        previous.locationUrl === locationUrl
+      ) {
         return interview
       }
 
@@ -1161,12 +1173,17 @@ export function getCommitteeApplicationService(
       }
 
       const originalBlock = interview.interviewBlockId === null ? undefined : blocksById.get(interview.interviewBlockId)
+      const isOriginalRoom =
+        originalBlock !== undefined &&
+        locationName === originalBlock.locationName &&
+        (locationUrl === null || locationUrl === originalBlock.locationUrl)
 
       return repository.updateInterview(handle, interviewId, {
         ...interview,
         startsAt,
         endsAt,
-        roomOverride: locationName === originalBlock?.locationName ? undefined : locationName,
+        roomOverride: isOriginalRoom ? undefined : locationName,
+        roomOverrideUrl: isOriginalRoom ? undefined : locationUrl,
         moveHistory: [move, ...(interview.moveHistory ?? [])],
       })
     },

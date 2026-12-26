@@ -1,6 +1,12 @@
+"use client"
+
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from "@dotkomonline/ui"
+import { tz } from "@date-fns/tz"
+import { COMMITTEE_APPLICATION_TIME_ZONE } from "@dotkomonline/rpc/committee-application"
 import { IconCalendarPlus } from "@tabler/icons-react"
+import { format, parseISO } from "date-fns"
 import { useState } from "react"
+import { useApplicationContext } from "@admin/opptak/[id]/provider"
 import { useAssignInterviewMutation } from "../mutations"
 import { InterviewForm } from "./InterviewForm"
 
@@ -11,8 +17,13 @@ interface AssignInterviewProps {
 }
 
 export function AssignInterview({ groupSelectionId, name, onAssigned }: AssignInterviewProps) {
+  const { application } = useApplicationContext()
   const [isOpen, setIsOpen] = useState(false)
   const assign = useAssignInterviewMutation(onAssigned)
+  const interviewStartDate = format(application.interviewsStartDate, "yyyy-MM-dd", { in: tz("UTC") })
+  const defaultStartsAt = parseISO(`${interviewStartDate}T${application.interviewsStartTime}`, {
+    in: tz(COMMITTEE_APPLICATION_TIME_ZONE),
+  })
 
   let error: string | undefined
 
@@ -40,13 +51,17 @@ export function AssignInterview({ groupSelectionId, name, onAssigned }: AssignIn
           <DialogHeader className="px-3 pt-2">
             <DialogTitle className="wrap-anywhere">Sett opp intervju med {name}</DialogTitle>
           </DialogHeader>
-          <InterviewForm
-            submitLabel="Sett opp intervju"
-            isSaving={assign.isPending}
-            error={error}
-            onCancel={() => setIsOpen(false)}
-            onSave={(interview) => assign.mutate({ groupSelectionId, interview })}
-          />
+          {isOpen && (
+            <InterviewForm
+              submitLabel="Sett opp intervju"
+              description="Avtal tidspunktet med søkeren før du setter opp intervjuet."
+              startsAt={defaultStartsAt}
+              isSaving={assign.isPending}
+              error={error}
+              onCancel={() => setIsOpen(false)}
+              onSave={(interview) => assign.mutate({ groupSelectionId, interview })}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </>

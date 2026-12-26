@@ -1095,6 +1095,7 @@ describe("committee application interview lifecycle", () => {
       interview: {
         startsAt: new Date("2026-10-17T18:15:00Z"),
         locationName: "Room 2",
+        locationUrl: "https://use.mazemap.com/#v=1&campusid=1&sharepoitype=poi&sharepoi=2",
       },
     }
 
@@ -1147,7 +1148,14 @@ describe("committee application interview lifecycle", () => {
       },
     })
 
-    expect(moved.moveHistory).toMatchObject([{ ...expectedSlot, movedById: "other-organizer" }])
+    expect(moved.moveHistory).toMatchObject([
+      {
+        startsAt: expectedSlot.startsAt,
+        endsAt: expectedSlot.endsAt,
+        locationName: expectedSlot.locationName,
+        movedById: "other-organizer",
+      },
+    ])
   })
 
   it("allows simultaneous interviews from the same block only in different rooms", async () => {
