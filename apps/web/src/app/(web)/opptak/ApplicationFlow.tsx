@@ -11,11 +11,13 @@ import { findActiveMembership } from "@dotkomonline/rpc/user"
 import { Text, cn } from "@dotkomonline/ui"
 import { getStudyGrade } from "@dotkomonline/utils"
 import { useRef, useState, type FormEvent } from "react"
-import { ApplicationDetailsStep, STUDY_YEARS } from "./components/ApplicationDetailsStep"
+import { STUDY_YEARS } from "./components/ApplicationDetailsFields"
+import { ApplicationDetailsStep } from "./components/ApplicationDetailsStep"
 import { ApplicationHeader } from "./components/ApplicationHeader"
 import { ApplicationFooter } from "./components/ApplicationFooter"
 import { ApplicationInformationStep } from "./components/ApplicationInformationStep"
-import { ApplicationSummaryStep } from "./components/ApplicationSummaryStep"
+import { ApplicationSectionEditors } from "./components/ApplicationSectionEditors"
+import { ApplicationSummaryStep, type ApplicationSummarySection } from "./components/ApplicationSummaryStep"
 import { CommitteeSelectionStep } from "./components/groups/CommitteeSelectionStep"
 import { GroupRankingStep } from "./components/groups/GroupRankingStep"
 import { SelectedGroupsMenu } from "./components/groups/SelectedGroupsMenu"
@@ -42,6 +44,10 @@ const STEPS = [
 ] as const
 
 const STEP_TITLES = STEPS.map((step) => step.title)
+const SUMMARY_STEP_INDEX = STEPS.findIndex((step) => step.id === "summary")
+const EDIT_TITLE = "Rediger søknaden"
+const CREATE_SUMMARY_INTRODUCTION = "Se over valgene dine før du sender inn. Du kan gå tilbake hvis du vil endre noe."
+const EDIT_SUMMARY_INTRODUCTION = "Her kan du endre søknaden din. Trykk Rediger på den delen du vil oppdatere."
 
 interface ApplicationFlowProps {
   applicationPeriod: CommitteeApplicationOpenPeriod
@@ -49,12 +55,21 @@ interface ApplicationFlowProps {
 }
 
 export const ApplicationFlow = ({ applicationPeriod, application }: ApplicationFlowProps) => {
+  const isEditingApplication = application !== undefined
   const { dbUser } = useAuthenticatedUser()
-  const [stepIndex, setStepIndex] = useState(0)
+  const [stepIndex, setStepIndex] = useState(isEditingApplication ? SUMMARY_STEP_INDEX : 0)
+  const [editingSection, setEditingSection] = useState<ApplicationSummarySection | null>(null)
   const step = STEPS[stepIndex].id
   const { applicationStepContent, applicationFooter, hasReviewedGroups } = useGroupReview(step === "groups")
-  const { selectedGroups, selectedGroupIds, exclusiveGroups, additiveGroups, toggleGroup, moveGroup } =
-    useApplicationGroups(applicationPeriod.groups, application)
+  const {
+    selectedGroups,
+    selectedGroupIds,
+    exclusiveGroups,
+    additiveGroups,
+    toggleGroup,
+    moveGroup,
+    setSelectedGroupIds,
+  } = useApplicationGroups(applicationPeriod.groups, application)
   const [selectedStudyYear, setSelectedStudyYear] = useState<number | null>(application?.studyYear ?? null)
   const [aboutMe, setAboutMe] = useState(application?.aboutMe ?? "")
   const membership = dbUser === null ? null : findActiveMembership(dbUser)
@@ -95,9 +110,16 @@ export const ApplicationFlow = ({ applicationPeriod, application }: ApplicationF
     details: hasDetails,
     availability: hasAvailability,
     ranking: true,
-    summary: dbUser !== null && hasValidGroups && hasDetails && hasAvailability,
+    summary:
+      dbUser !== null &&
+      hasValidGroups &&
+      hasDetails &&
+      hasAvailability &&
+      (!isEditingApplication || hasChangedApplication),
   }[step]
-  const submitLabel = application === undefined ? "Send søknad" : "Lagre endringer"
+  const submitLabel = isEditingApplication ? "Lagre endringer" : "Send søknad"
+  const headerTitles = isEditingApplication ? [EDIT_TITLE] : STEP_TITLES
+  const headerStepIndex = isEditingApplication ? 0 : stepIndex
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -106,7 +128,7 @@ export const ApplicationFlow = ({ applicationPeriod, application }: ApplicationF
       return
     }
 
-    if (step !== "summary") {
+    if (!isEditingApplication && step !== "summary") {
       setStepIndex(stepIndex + 1)
 
       return
@@ -125,7 +147,12 @@ export const ApplicationFlow = ({ applicationPeriod, application }: ApplicationF
         step === "availability" ? "max-w-4xl" : "max-w-2xl"
       )}
     >
-      <ApplicationHeader periodName={applicationPeriod.name} stepIndex={stepIndex} titles={STEP_TITLES}>
+      <ApplicationHeader
+        periodName={applicationPeriod.name}
+        stepIndex={headerStepIndex}
+        titles={headerTitles}
+        shouldShowTimeline={!isEditingApplication}
+      >
         {step === "groups" && (
           <SelectedGroupsMenu selectedGroups={selectedGroups} onRemoveGroup={(id) => toggleGroup(id, false)} />
         )}
@@ -178,6 +205,9 @@ export const ApplicationFlow = ({ applicationPeriod, application }: ApplicationF
               aboutMe={aboutMe}
               interviewDays={getLocalInterviewDays(interviewWindows, unavailability)}
               interviewAvailability={interviewAvailability}
+              introduction={isEditingApplication ? EDIT_SUMMARY_INTRODUCTION : CREATE_SUMMARY_INTRODUCTION}
+              shouldShowEmptyGroupSections={isEditingApplication}
+              onEditSection={isEditingApplication ? setEditingSection : undefined}
             />
           )}
         </div>
@@ -193,13 +223,33 @@ export const ApplicationFlow = ({ applicationPeriod, application }: ApplicationF
 
         <ApplicationFooter
           ref={applicationFooter}
-          onBack={stepIndex > 0 ? () => setStepIndex(stepIndex - 1) : undefined}
+          onBack={!isEditingApplication && stepIndex > 0 ? () => setStepIndex(stepIndex - 1) : undefined}
           isPending={submission.isPending}
           canContinue={canContinue}
           showScrollHint={step === "groups" && !hasReviewedGroups}
           nextLabel={step === "summary" ? submitLabel : "Neste"}
+          pendingLabel={isEditingApplication ? "Lagrer endringene…" : "Sender søknaden…"}
         />
       </form>
+
+      {isEditingApplication && (
+        <ApplicationSectionEditors
+          section={editingSection}
+          applicationPeriod={applicationPeriod}
+          groups={applicationPeriod.groups}
+          selectedGroupIds={selectedGroupIds}
+          additiveGroups={additiveGroups}
+          studyYear={studyYear}
+          aboutMe={aboutMe}
+          interviewWindows={interviewWindows}
+          unavailability={unavailability}
+          onClose={() => setEditingSection(null)}
+          onSaveGroupIds={setSelectedGroupIds}
+          onSaveStudyYear={setSelectedStudyYear}
+          onSaveAboutMe={setAboutMe}
+          onSaveUnavailability={setUnavailability}
+        />
+      )}
     </div>
   )
 }
