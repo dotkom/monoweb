@@ -19,6 +19,7 @@ import "./calendar-theme.css"
 import { dateFnsTimeZonePlugin } from "./date-fns-time-zone-plugin"
 import { tz } from "@date-fns/tz"
 import { GRID_ROW_MINUTES } from "./slot-layout"
+import { useCalendarDragClamp } from "./use-calendar-drag-clamp"
 
 const TIME_FORMAT = { hour: "2-digit", minute: "2-digit", hour12: false } as const
 const TIME_RANGE_SEPARATOR = "-"
@@ -151,6 +152,7 @@ export function SlotCalendar<TSlot>({
   const headingId = useId()
   const calendarRef = useRef<FullCalendar>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  useCalendarDragClamp(containerRef)
   const [columnCapacity, setColumnCapacity] = useState(1)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const startTime = period.interviewsStartDate.getTime()
