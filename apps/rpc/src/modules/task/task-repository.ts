@@ -1,10 +1,16 @@
 import type { DBHandle, TaskStatus } from "@dotkomonline/db"
-import { Prisma } from "@dotkomonline/db"
-import type { AttendanceId, AttendeeId } from "../event/attendance"
-import type { FeedbackFormId } from "../feedback-form/feedback-form"
-import { type Task, type TaskId, TaskSchema, type TaskType, type TaskWrite } from "./task"
+import { Prisma, sql } from "@dotkomonline/db"
+import {
+  type ClaimedTask,
+  ClaimedTaskSchema,
+  type Task,
+  type TaskId,
+  TaskSchema,
+  type TaskType,
+  type TaskWrite,
+} from "./task"
 import { parseOrReport } from "../../invariant"
-import { tasks } from "./task-definition"
+import type { TaskDefinition } from "./task-definition"
 
 export interface TaskRepository {
   create(handle: DBHandle, type: TaskType, data: TaskWrite): Promise<Task>
@@ -18,15 +24,17 @@ export interface TaskRepository {
   delete(handle: DBHandle, taskId: TaskId): Promise<void>
   findById(handle: DBHandle, taskId: TaskId): Promise<Task | null>
   findMany(handle: DBHandle): Promise<Task[]>
-  findNextPendingTask(handle: DBHandle, checkoutLeaseExpiredBefore: Date): Promise<Task | null>
 
-  findReserveAttendeeTask(handle: DBHandle, attendeeId: AttendeeId, attendanceId: AttendanceId): Promise<Task | null>
-  findVerifyAttendanceCompletionTask(handle: DBHandle, attendeeId: AttendeeId): Promise<Task | null>
-  findChargeAttendeeTask(handle: DBHandle, attendeeId: AttendeeId): Promise<Task | null>
-  findVerifyFeedbackAnsweredTask(handle: DBHandle, feedbackFormId: FeedbackFormId): Promise<Task | null>
+  claimNextTask(handle: DBHandle, claimedAt: Date, retryIfStartedBefore: Date): Promise<ClaimedTask | null>
+
+  findLatestBy(handle: DBHandle, type: TaskType, key: string, value: string): Promise<Task | null>
 }
 
-export function getTaskRepository(): TaskRepository {
+export function getTaskRepository(definitions: TaskDefinition[]): TaskRepository {
+  const supportedTypes = definitions.map((task) => task.type)
+  const retriableTypes = definitions.filter((task) => task.canRestart === true).map((task) => task.type)
+  const priorityTypes = definitions.filter((task) => task.isHighPriority === true).map((task) => task.type)
+
   return {
     async create(handle, type, data) {
       const payload = data.payload ?? undefined
@@ -91,101 +99,22 @@ export function getTaskRepository(): TaskRepository {
       return parseOrReport(TaskSchema.array(), tasks)
     },
 
-    async findNextPendingTask(handle, checkoutLeaseExpiredBefore) {
-      const task = await handle.task.findFirst({
-        where: {
-          OR: [
-            {
-              scheduledAt: {
-                lte: new Date(),
-              },
-              status: "PENDING",
-            },
-            {
-              type: tasks.OPEN_PAYMENT_CHECKOUT.type,
-              status: "RUNNING",
-              processedAt: {
-                lte: checkoutLeaseExpiredBefore,
-              },
-            },
-          ],
-        },
-        orderBy: {
-          scheduledAt: "asc",
-        },
-      })
+    async claimNextTask(handle, claimedAt, retryIfStartedBefore) {
+      // We use SQL because Prisma 7.8 doesn't support FOR UPDATE SKIP LOCKED in its query API.
+      const [task] = await handle.$queryRawTyped(
+        sql.claimNextTask(claimedAt, retryIfStartedBefore, supportedTypes, retriableTypes, priorityTypes)
+      )
 
-      return parseOrReport(TaskSchema.nullable(), task)
+      return parseOrReport(ClaimedTaskSchema.nullable(), task ?? null)
     },
 
-    // TODO: replace the find methods with getall
-    async findReserveAttendeeTask(handle, attendeeId, attendanceId) {
+    async findLatestBy(handle, type, key, value) {
       const task = await handle.task.findFirst({
         where: {
-          type: tasks.RESERVE_ATTENDEE.type,
-          AND: [
-            {
-              payload: {
-                path: ["attendeeId"],
-                equals: attendeeId,
-              },
-            },
-            {
-              payload: {
-                path: ["attendanceId"],
-                equals: attendanceId,
-              },
-            },
-          ],
-        },
-        orderBy: {
-          createdAt: "desc",
-        },
-      })
-
-      return parseOrReport(TaskSchema.nullable(), task)
-    },
-    async findVerifyAttendanceCompletionTask(handle, attendeeId) {
-      const task = await handle.task.findFirst({
-        where: {
-          type: tasks.VERIFY_ATTENDANCE_COMPLETION.type,
+          type,
           payload: {
-            path: ["attendeeId"],
-            equals: attendeeId,
-          },
-        },
-        orderBy: {
-          createdAt: "desc",
-        },
-      })
-
-      return parseOrReport(TaskSchema.nullable(), task)
-    },
-
-    async findChargeAttendeeTask(handle, attendeeId) {
-      const task = await handle.task.findFirst({
-        where: {
-          type: tasks.CHARGE_ATTENDEE.type,
-          payload: {
-            path: ["attendeeId"],
-            equals: attendeeId,
-          },
-        },
-        orderBy: {
-          createdAt: "desc",
-        },
-      })
-
-      return parseOrReport(TaskSchema.nullable(), task)
-    },
-
-    async findVerifyFeedbackAnsweredTask(handle, feedbackFormId) {
-      const task = await handle.task.findFirst({
-        where: {
-          type: tasks.VERIFY_FEEDBACK_ANSWERED.type,
-          payload: {
-            path: ["feedbackFormId"],
-            equals: feedbackFormId,
+            path: [key],
+            equals: value,
           },
         },
         orderBy: {

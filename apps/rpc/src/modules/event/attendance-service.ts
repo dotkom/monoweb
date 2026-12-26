@@ -86,15 +86,9 @@ import type { PersonalMarkService } from "../mark/personal-mark-service"
 import type { PaymentView } from "../payment/payment"
 import type { AttendancePaymentService } from "./attendance-payment-service"
 import type { TaskId } from "../task/task"
-import {
-  type ChargeAttendeeTaskDefinition,
-  type InferTaskData,
-  type MergeAttendancePoolsTaskDefinition,
-  type ReserveAttendeeTaskDefinition,
-  type VerifyFeedbackAnsweredTaskDefinition,
-  type VerifyAttendanceCompletionTaskDefinition,
-  tasks,
-} from "../task/task-definition"
+import { PAYMENT_TASKS } from "../payment/payment-tasks"
+import { ATTENDANCE_TASKS } from "./attendance-tasks"
+import type { InferTaskData } from "../task/task-definition"
 import type { TaskSchedulingService } from "../task/task-scheduling-service"
 import { type Membership, type User, type UserId, findActiveMembership } from "../user/user"
 import type { UserService } from "../user/user-service"
@@ -280,13 +274,16 @@ export interface AttendanceService {
    * Updates attendee details and handles payment creation or cancellation when registration changes.
    */
   updateAttendeeById(handle: DBHandle, attendeeId: AttendeeId, data: Partial<AttendeeWrite>): Promise<Attendee>
-  executeReserveAttendeeTask(handle: DBHandle, task: InferTaskData<ReserveAttendeeTaskDefinition>): Promise<void>
+  executeReserveAttendeeTask(
+    handle: DBHandle,
+    task: InferTaskData<typeof ATTENDANCE_TASKS.RESERVE_ATTENDEE>
+  ): Promise<void>
   deregisterAttendee(handle: DBHandle, attendeeId: AttendeeId, options: EventDeregistrationOptions): Promise<void>
   findChargeAttendeeScheduleDate(handle: DBHandle, attendeeId: AttendeeId): Promise<Date | null>
 
   updateAttendancePaymentPrice(handle: DBHandle, attendanceId: AttendanceId, priceNok: number | null): Promise<void>
   deleteAttendancePayment(handle: DBHandle, attendance: Attendance): Promise<void>
-  executeChargeAttendeeTask(handle: DBHandle, task: InferTaskData<ChargeAttendeeTaskDefinition>): Promise<void>
+  executeChargeAttendeeTask(handle: DBHandle, task: InferTaskData<typeof PAYMENT_TASKS.CHARGE_ATTENDEE>): Promise<void>
   openAttendeeCheckout(client: DBClient, attendeeId: AttendeeId): Promise<Attendee>
   prepareAttendeePayment(handle: DBHandle, attendeeId: AttendeeId, completionDeadline: TZDate): Promise<PaymentView>
   cancelAttendeePayment(handle: DBHandle, attendeeId: AttendeeId, refundedByUserId: UserId): Promise<void>
@@ -304,11 +301,11 @@ export interface AttendanceService {
   createAttendeePaymentCharge(handle: DBHandle, attendeeId: AttendeeId): Promise<void>
   executeVerifyAttendanceCompletionTask(
     handle: DBHandle,
-    task: InferTaskData<VerifyAttendanceCompletionTaskDefinition>
+    task: InferTaskData<typeof ATTENDANCE_TASKS.VERIFY_ATTENDANCE_COMPLETION>
   ): Promise<void>
   executeVerifyFeedbackAnsweredTask(
     handle: DBHandle,
-    task: InferTaskData<VerifyFeedbackAnsweredTaskDefinition>
+    task: InferTaskData<typeof ATTENDANCE_TASKS.VERIFY_FEEDBACK_ANSWERED>
   ): Promise<void>
   executeSendFeedbackFormLinkEmailsRecurringTask(handle: DBHandle): Promise<void>
   executeVerifyAttendeeAttendedTaskRecurringTask(handle: DBHandle): Promise<void>
@@ -326,7 +323,10 @@ export interface AttendanceService {
     existingTaskId: TaskId | null,
     mergeTime: TZDate | null
   ): Promise<TaskId | null>
-  executeMergeEventPoolsTask(handle: DBHandle, task: InferTaskData<MergeAttendancePoolsTaskDefinition>): Promise<void>
+  executeMergeEventPoolsTask(
+    handle: DBHandle,
+    task: InferTaskData<typeof ATTENDANCE_TASKS.MERGE_ATTENDANCE_POOLS>
+  ): Promise<void>
 
   notifyAttendees(handle: DBHandle, attendanceId: AttendanceId, message: string, title: string): Promise<void>
 }
@@ -347,8 +347,21 @@ export function getAttendanceService(
 ): AttendanceService {
   const logger = getLogger("attendance-service")
 
+  function findChargeTask(handle: DBHandle, attendeeId: AttendeeId) {
+    return taskSchedulingService.findLatestBy(handle, PAYMENT_TASKS.CHARGE_ATTENDEE, "attendeeId", attendeeId)
+  }
+
+  function findCompletionTask(handle: DBHandle, attendeeId: AttendeeId) {
+    return taskSchedulingService.findLatestBy(
+      handle,
+      ATTENDANCE_TASKS.VERIFY_ATTENDANCE_COMPLETION,
+      "attendeeId",
+      attendeeId
+    )
+  }
+
   async function cancelPendingAttendeeCompletion(handle: DBHandle, attendeeId: AttendeeId): Promise<void> {
-    const task = await taskSchedulingService.findVerifyAttendanceCompletionTask(handle, attendeeId)
+    const task = await findCompletionTask(handle, attendeeId)
 
     if (task === null || task.status !== "PENDING") {
       return
@@ -365,7 +378,7 @@ export function getAttendanceService(
     await attendanceRepository.updateAttendeeCompletionDeadline(handle, attendeeId, completionDeadline)
     await taskSchedulingService.scheduleAt(
       handle,
-      tasks.VERIFY_ATTENDANCE_COMPLETION,
+      ATTENDANCE_TASKS.VERIFY_ATTENDANCE_COMPLETION,
       { attendeeId },
       completionDeadline
     )
@@ -486,7 +499,7 @@ export function getAttendanceService(
       return
     }
 
-    const chargeTask = await taskSchedulingService.findChargeAttendeeTask(handle, attendeeId)
+    const chargeTask = await findChargeTask(handle, attendeeId)
 
     const paymentAttemptId = payment.attemptId
 
@@ -494,7 +507,7 @@ export function getAttendanceService(
       throw new IllegalStateError(`Payment(ID=${payment.id}) is authorized without a payment attempt`)
     }
 
-    const scheduledPayload = tasks.CHARGE_ATTENDEE.getSchema().safeParse(chargeTask?.payload)
+    const scheduledPayload = PAYMENT_TASKS.CHARGE_ATTENDEE.getSchema().safeParse(chargeTask?.payload)
     const scheduledAttemptId = scheduledPayload.success ? scheduledPayload.data.paymentAttemptId : null
     const chargeDeadline = new TZDate(payment.captureScheduledAt ?? attendance.deregisterDeadline, "UTC")
     const scheduledChargeTime = max([getCurrentUTC(), chargeDeadline])
@@ -509,7 +522,7 @@ export function getAttendanceService(
 
     await taskSchedulingService.scheduleAt(
       handle,
-      tasks.CHARGE_ATTENDEE,
+      PAYMENT_TASKS.CHARGE_ATTENDEE,
       { attendeeId, paymentAttemptId },
       scheduledChargeTime
     )
@@ -923,12 +936,9 @@ export function getAttendanceService(
         registrationMarkDelayHours,
       })
 
-      const registeredPoolAttendees = attendance.attendees.filter(
-        (attendee) => attendee.attendancePoolId === pool.id && attendee.registeredAt !== null
-      )
       const isImmediateReservation =
-        (!isFuture(reservationActiveAt) && (pool.capacity === 0 || registeredPoolAttendees.length < pool.capacity)) ||
-        options.immediateReservation
+        options.immediateReservation ||
+        (!isFuture(reservationActiveAt) && (await attendanceRepository.hasRoomForReservation(handle, pool.id)))
 
       const userGrade = membership?.semester != null ? getStudyGrade(membership.semester) : null
 
@@ -975,7 +985,7 @@ export function getAttendanceService(
       } else {
         await taskSchedulingService.scheduleAt(
           handle,
-          tasks.RESERVE_ATTENDEE,
+          ATTENDANCE_TASKS.RESERVE_ATTENDEE,
           {
             attendeeId: attendee.id,
             attendanceId: attendance.id,
@@ -1028,7 +1038,7 @@ export function getAttendanceService(
         }
 
         await clearAttendeeCompletionDeadline(handle, attendeeId)
-        const chargeTask = await taskSchedulingService.findChargeAttendeeTask(handle, attendeeId)
+        const chargeTask = await findChargeTask(handle, attendeeId)
 
         if (chargeTask?.status === "PENDING") {
           await taskSchedulingService.cancel(handle, chargeTask.id)
@@ -1077,20 +1087,13 @@ export function getAttendanceService(
         return
       }
 
-      const pool = attendance.pools.find((pool) => pool.id === attendee.attendancePoolId)
-      invariant(pool !== undefined)
+      const hasRoom = await attendanceRepository.hasRoomForReservation(handle, attendee.attendancePoolId)
 
-      const registeredAdjacentAttendees = attendance.attendees.filter(
-        (adjacentAttendee) => adjacentAttendee.attendancePoolId === pool.id && adjacentAttendee.registeredAt !== null
-      )
-      const isPoolAtMaxCapacity = pool.capacity !== 0 && registeredAdjacentAttendees.length >= pool.capacity
-      const isFutureReservationTime = isFuture(attendee.registrationEligibleAt)
-
-      if (isPoolAtMaxCapacity) {
+      if (!hasRoom) {
         return
       }
 
-      if (isFutureReservationTime) {
+      if (isFuture(attendee.registrationEligibleAt)) {
         logger.warn(
           "ReserveAttendee task for Attendee(ID=%s) ran before registrationEligibleAt %s.",
           attendee.id,
@@ -1209,7 +1212,7 @@ export function getAttendanceService(
         return null
       }
 
-      const job = await taskSchedulingService.findChargeAttendeeTask(handle, attendeeId)
+      const job = await findChargeTask(handle, attendeeId)
 
       if (job === null) {
         return null
@@ -1251,7 +1254,7 @@ export function getAttendanceService(
 
       // TODO: N+1 Query
       const promises = updatedAttendance.attendees.map(async (attendee) => {
-        return await taskSchedulingService.findChargeAttendeeTask(handle, attendee.id)
+        return await findChargeTask(handle, attendee.id)
       })
 
       const tasks = await Promise.all(promises)
@@ -1477,14 +1480,14 @@ export function getAttendanceService(
           payment.status === "FAILED" || payment.status === "EXPIRED" || payment.status === "CANCELLED"
 
         if (hasFailedAttempt && attendee.completionDeadline !== null) {
-          const completionTask = await taskSchedulingService.findVerifyAttendanceCompletionTask(handle, attendeeId)
+          const completionTask = await findCompletionTask(handle, attendeeId)
 
           // The worker may already have read PROCESSING when Stripe reports the failure.
           // Schedule another check even if the worker has not yet marked the first one complete.
           if (completionTask?.status === "RUNNING" || completionTask?.status === "COMPLETED") {
             await taskSchedulingService.scheduleAt(
               handle,
-              tasks.VERIFY_ATTENDANCE_COMPLETION,
+              ATTENDANCE_TASKS.VERIFY_ATTENDANCE_COMPLETION,
               { attendeeId },
               new TZDate(max([now, attendee.completionDeadline]), "UTC")
             )
@@ -1605,7 +1608,12 @@ export function getAttendanceService(
     },
 
     async executeVerifyFeedbackAnsweredTask(handle, { feedbackFormId }) {
-      const previousTask = await taskSchedulingService.findVerifyFeedbackAnsweredTask(handle, feedbackFormId)
+      const previousTask = await taskSchedulingService.findLatestBy(
+        handle,
+        ATTENDANCE_TASKS.VERIFY_FEEDBACK_ANSWERED,
+        "feedbackFormId",
+        feedbackFormId
+      )
 
       if (previousTask?.status === "COMPLETED") {
         throw new Error("executeVerifyFeedbackAnsweredTask tried to run after already having completed")
@@ -1818,7 +1826,12 @@ export function getAttendanceService(
     },
 
     async scheduleMergeEventPoolsTask(handle, attendanceId, mergeTime) {
-      return await taskSchedulingService.scheduleAt(handle, tasks.MERGE_ATTENDANCE_POOLS, { attendanceId }, mergeTime)
+      return await taskSchedulingService.scheduleAt(
+        handle,
+        ATTENDANCE_TASKS.MERGE_ATTENDANCE_POOLS,
+        { attendanceId },
+        mergeTime
+      )
     },
 
     async rescheduleMergeEventPoolsTask(handle, attendanceId, existingTaskId, mergeTime) {
