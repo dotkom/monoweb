@@ -11,6 +11,7 @@ import {
   type Group,
   type GroupMember,
 } from "@dotkomonline/rpc/group"
+import { canCreateInterestGroupCommentAsStaff } from "@dotkomonline/rpc/group-permissions"
 import { createAffiliationMap } from "@dotkomonline/rpc/permissions"
 import type { UserId } from "@dotkomonline/rpc/user"
 import { useQuery } from "@tanstack/react-query"
@@ -27,14 +28,17 @@ interface Props {
 
 export const useInterestGroupView = ({ interestGroup, groupMembers, initialUserId }: Props) => {
   const trpc = useTRPC()
-  const { dbUser } = useAuthenticatedUser()
+  const { dbUser, isLoading: isAuthLoading } = useAuthenticatedUser()
   const userId = dbUser?.id ?? initialUserId
   const user = dbUser ?? undefined
 
-  const { data: authorization } = useQuery({
+  const { data: authorization, isPending: isAuthorizationPending } = useQuery({
     ...trpc.user.getAuthorization.queryOptions(),
     enabled: userId !== undefined,
   })
+
+  const principal =
+    authorization === undefined ? undefined : { affiliations: createAffiliationMap(authorization.affiliations) }
 
   const groupMemberships =
     userId !== undefined && groupMembers !== undefined ? (groupMembers.get(userId)?.groupMemberships ?? []) : []
@@ -43,20 +47,24 @@ export const useInterestGroupView = ({ interestGroup, groupMembers, initialUserI
   const isLeader = activeMembership !== null && hasGroupMembershipRoleType(activeMembership, GroupRoleTypeEnum.LEADER)
   const canManage = canAccessInterestGroupAdmin({
     interestGroupId: interestGroup.slug,
-    principal:
-      authorization === undefined ? undefined : { affiliations: createAffiliationMap(authorization.affiliations) },
+    principal,
   })
   const canLeave = activeMembership !== null && canEndInterestGroupMembership(activeMembership)
+  const canCommentAsStaff = principal !== undefined && canCreateInterestGroupCommentAsStaff(principal)
+  const canComment = isMember || canCommentAsStaff
   const { toggleInterestGroupMembership, isMembershipPending } = useToggleInterestGroupMembership(groupMemberships)
 
   return {
     user,
     userId: userId,
     isLoggedIn: userId !== undefined,
+    isAuthLoading,
+    isAuthorizationPending: userId !== undefined && isAuthorizationPending,
     isMember,
     isLeader,
     canManage,
     canLeave,
+    canComment,
     memberships: groupMemberships,
     toggleMembership: toggleInterestGroupMembership,
     isMembershipPending,

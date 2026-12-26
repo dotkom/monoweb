@@ -1,6 +1,11 @@
 import { getServerSession } from "@/auth"
 import { server } from "@/utils/trpc/server"
-import { createGroupPageUrl, getGroupDisplayName, GroupTypeSchema } from "@dotkomonline/rpc/group"
+import {
+  createGroupPageUrl,
+  getGroupDisplayName,
+  GroupTypeSchema,
+  type InterestGroupCommentThread,
+} from "@dotkomonline/rpc/group"
 import { richTextToPlainText } from "@dotkomonline/utils"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -46,11 +51,22 @@ const Page = async ({ params }: InterestGroupPageProps) => {
     }),
   ])
 
+  let initialComments: InterestGroupCommentThread[] | undefined
+
+  if (session !== null) {
+    try {
+      initialComments = await server.group.findManyInterestGroupComments.query(slug)
+    } catch {
+      initialComments = undefined
+    }
+  }
+
   return (
     <InterestGroupPage
       interestGroup={group}
       userId={session?.sub}
       initialMembers={members}
+      initialComments={initialComments}
       initialFutureSidequests={futureSidequests}
       initialPastSidequests={pastSidequests}
       futureEvents={futureEvents.items}

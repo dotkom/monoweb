@@ -8,6 +8,7 @@ import {
   type GroupMember,
   GroupMemberVisibilitySchema,
   GroupRoleTypeEnum,
+  type InterestGroupCommentThread,
   findActiveGroupMembership,
   getGroupDisplayName,
   getInterestGroupAdminUrl,
@@ -21,13 +22,14 @@ import type { EventWithAttendanceSummary } from "@dotkomonline/rpc/event"
 import type { UserId } from "@dotkomonline/rpc/user"
 import { Button, Title } from "@dotkomonline/ui"
 import { createAuthorizeUrl } from "@dotkomonline/utils"
-import { useQuery } from "@tanstack/react-query"
+import { useQueries } from "@tanstack/react-query"
 import { getGroupEasterEgg } from "../../grupper/components/easter-eggs"
 import { GroupPageHeader } from "../../grupper/components/GroupPageHeader"
 import { WanderingMascot } from "../../grupper/components/WanderingMascot"
 import { SidequestList } from "../../sidequests/components/SidequestList"
 import { useSidequestsInfiniteQuery, type SidequestFindManyPage } from "../../sidequests/queries"
 import { getFutureSidequestsQuery, getPastSidequestsQuery } from "../../sidequests/sidequest-list-query"
+import { InterestGroupCommentSection } from "../[slug]/components/InterestGroupCommentSection"
 import { useInterestGroupView } from "../use-interest-group-view"
 import { InterestGroupMembers } from "./InterestGroupMembers"
 
@@ -35,6 +37,7 @@ interface Props {
   interestGroup: Group
   userId?: UserId
   initialMembers: Map<UserId, GroupMember>
+  initialComments?: InterestGroupCommentThread[]
   initialFutureSidequests: SidequestFindManyPage
   initialPastSidequests: SidequestFindManyPage
   futureEvents: EventWithAttendanceSummary[]
@@ -46,6 +49,7 @@ export const InterestGroupPage = ({
   interestGroup,
   userId,
   initialMembers,
+  initialComments,
   initialFutureSidequests,
   initialPastSidequests,
   futureEvents,
@@ -56,9 +60,18 @@ export const InterestGroupPage = ({
   const fullPathname = useFullPathname()
   const canSeeMembers = interestGroup.memberVisibility !== GroupMemberVisibilitySchema.enum.NONE
 
-  const { data: members } = useQuery({
-    ...trpc.group.getMembers.queryOptions(interestGroup.slug),
-    initialData: initialMembers,
+  const [{ data: members }, commentsQuery] = useQueries({
+    queries: [
+      {
+        ...trpc.group.getMembers.queryOptions(interestGroup.slug),
+        initialData: initialMembers,
+      },
+      {
+        ...trpc.group.findManyInterestGroupComments.queryOptions(interestGroup.slug),
+        initialData: initialComments,
+        enabled: userId !== undefined,
+      },
+    ],
   })
 
   const view = useInterestGroupView({ interestGroup, groupMembers: members, initialUserId: userId })
@@ -144,6 +157,22 @@ export const InterestGroupPage = ({
           onToggleMembership={handleToggleMembership}
         />
       )}
+
+      <InterestGroupCommentSection
+        interestGroup={interestGroup}
+        threads={commentsQuery.data}
+        user={view.user}
+        isLoggedIn={view.isLoggedIn}
+        canComment={view.canComment}
+        isCommentAccessPending={view.isAuthLoading || (!view.isMember && view.isAuthorizationPending)}
+        isMembershipPending={view.isMembershipPending}
+        hasCommentsError={commentsQuery.isError}
+        isCommentsPending={commentsQuery.isPending}
+        onJoin={handleToggleMembership}
+        onRetryComments={() => {
+          void commentsQuery.refetch()
+        }}
+      />
 
       <div className="flex flex-col gap-2">
         <Title>Sidequests</Title>

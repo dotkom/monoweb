@@ -177,13 +177,25 @@ export const InterestGroupCommentSchema = z.object({
 export type InterestGroupComment = z.infer<typeof InterestGroupCommentSchema>
 export type InterestGroupCommentId = InterestGroupComment["id"]
 
+export const INTEREST_GROUP_COMMENT_BODY_MAX_LENGTH = 2000
+
 export const InterestGroupCommentWriteSchema = InterestGroupCommentSchema.pick({
   body: true,
   parentId: true,
-}).partial({
-  parentId: true,
 })
+  .extend({
+    body: z.string().trim().min(1).max(INTEREST_GROUP_COMMENT_BODY_MAX_LENGTH),
+  })
+  .partial({
+    parentId: true,
+  })
 export type InterestGroupCommentWrite = z.infer<typeof InterestGroupCommentWriteSchema>
+
+export const InterestGroupCommentThreadSchema = z.object({
+  comment: InterestGroupCommentSchema,
+  replies: InterestGroupCommentSchema.array(),
+})
+export type InterestGroupCommentThread = z.infer<typeof InterestGroupCommentThreadSchema>
 
 export const getGroupDisplayName = (group: Pick<Group, "abbreviation" | "name" | "preferredDisplayName">) => {
   if (group.preferredDisplayName === "NAME") {
@@ -226,7 +238,7 @@ export const createGroupPageUrl = (group: Pick<Group, "slug" | "type">): string 
 }
 
 export const getInterestGroupCommentsUrl = (slug: string, commentId?: string): string => {
-  const base = `${createGroupPageUrl({ type: "INTEREST_GROUP", slug })}/kommentarer`
+  const base = `${createGroupPageUrl({ type: GroupTypeSchema.enum.INTEREST_GROUP, slug })}/kommentarer`
   if (commentId === undefined) {
     return base
   }
@@ -235,7 +247,7 @@ export const getInterestGroupCommentsUrl = (slug: string, commentId?: string): s
 }
 
 export const getInterestGroupAdminUrl = (slug: string): string => {
-  return `${createGroupPageUrl({ type: "INTEREST_GROUP", slug })}/admin`
+  return `${createGroupPageUrl({ type: GroupTypeSchema.enum.INTEREST_GROUP, slug })}/admin`
 }
 
 export const getGroupTypeName = (type: GroupType | null | undefined): string => {
