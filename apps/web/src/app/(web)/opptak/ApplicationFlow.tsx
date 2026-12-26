@@ -10,7 +10,7 @@ import {
 import { findActiveMembership } from "@dotkomonline/rpc/user"
 import { Text, cn } from "@dotkomonline/ui"
 import { getStudyGrade } from "@dotkomonline/utils"
-import { useState, type FormEvent } from "react"
+import { useRef, useState, type FormEvent } from "react"
 import { ApplicationDetailsStep, STUDY_YEARS } from "./components/ApplicationDetailsStep"
 import { ApplicationHeader } from "./components/ApplicationHeader"
 import { ApplicationFooter } from "./components/ApplicationFooter"
@@ -23,7 +23,9 @@ import { InterviewAvailabilityStep } from "./components/availability/InterviewAv
 import { useApplicationGroups } from "./hooks/useApplicationGroups"
 import { useApplicationSubmission } from "./hooks/useApplicationSubmission"
 import { useGroupReview } from "./hooks/useGroupReview"
+import { useUnsavedApplicationWarning } from "./hooks/useUnsavedApplicationWarning"
 import {
+  areInterviewIntervalsEqual,
   getApplicationInterviewWindows,
   getLocalInterviewDays,
   subtractInterviewIntervals,
@@ -53,8 +55,6 @@ export const ApplicationFlow = ({ applicationPeriod, application }: ApplicationF
   const { applicationStepContent, applicationFooter, hasReviewedGroups } = useGroupReview(step === "groups")
   const { selectedGroups, selectedGroupIds, exclusiveGroups, additiveGroups, toggleGroup, moveGroup } =
     useApplicationGroups(applicationPeriod.groups, application)
-  const submission = useApplicationSubmission(applicationPeriod.id, application?.id)
-
   const [selectedStudyYear, setSelectedStudyYear] = useState<number | null>(application?.studyYear ?? null)
   const [aboutMe, setAboutMe] = useState(application?.aboutMe ?? "")
   const membership = dbUser === null ? null : findActiveMembership(dbUser)
@@ -66,6 +66,22 @@ export const ApplicationFlow = ({ applicationPeriod, application }: ApplicationF
     application === undefined ? [] : subtractInterviewIntervals(interviewWindows, application.availabilityBlocks)
   )
   const interviewAvailability = subtractInterviewIntervals(interviewWindows, unavailability)
+  const initialDraftRef = useRef({
+    studyYear: selectedStudyYear,
+    aboutMe,
+    groupIds: selectedGroupIds,
+    unavailability,
+  })
+  const initialDraft = initialDraftRef.current
+  const hasChangedStudyYear = selectedStudyYear !== initialDraft.studyYear
+  const hasChangedAboutMe = aboutMe !== initialDraft.aboutMe
+  const hasChangedGroups = selectedGroupIds.join() !== initialDraft.groupIds.join()
+  const hasChangedAvailability = !areInterviewIntervalsEqual(unavailability, initialDraft.unavailability)
+  const hasChangedApplication = hasChangedStudyYear || hasChangedAboutMe || hasChangedGroups || hasChangedAvailability
+  const hasLeftApplicationStart = application === undefined && stepIndex > 0
+  const hasUnsavedApplication = hasLeftApplicationStart || hasChangedApplication
+  useUnsavedApplicationWarning(hasUnsavedApplication)
+  const submission = useApplicationSubmission(applicationPeriod.id, application?.id)
 
   const hasValidGroups =
     selectedGroups.length > 0 && exclusiveGroups.length <= COMMITTEE_APPLICATION_MAXIMUM_EXCLUSIVE_GROUPS
