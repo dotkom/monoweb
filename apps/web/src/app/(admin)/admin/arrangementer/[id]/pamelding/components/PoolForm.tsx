@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { IconRestore } from "@tabler/icons-react"
 import { type FC, useEffect, useMemo, useState } from "react"
 import { type Control, Controller, type UseFormSetValue, useForm, useWatch } from "react-hook-form"
+import { CheckboxField } from "@/components/forms/CheckboxField"
 import { CheckboxGroupField } from "@/components/forms/CheckboxGroupField"
 import { FieldShell, getFieldErrorMessage } from "@/components/forms/FieldShell"
 import { TextField } from "@/components/forms/TextField"
@@ -30,6 +31,7 @@ export const PoolFormSchema = z
     yearCriteria: z.array(z.number()).min(1, "Du må velge minst ett klassetrinn."),
     capacity: z.int().min(0),
     title: z.string().trim().min(1, "Oppgi et navn på påmeldingsgruppen."),
+    fillAddedSeats: z.boolean().optional(),
     mergeDelayHours: z.preprocess((val) => {
       if (typeof val === "number") {
         const num = Number(val)
@@ -96,10 +98,16 @@ export const PoolForm: FC<PoolFormProps> = (props) => {
     defaultValues: {
       ...props.defaultValues,
       title: defaultTitle,
+      fillAddedSeats: false,
     },
   })
 
   const yearCriteria = form.watch("yearCriteria")
+  const capacity = form.watch("capacity")
+  const hasCapacityIncrease =
+    props.mode === "update" &&
+    props.defaultValues.capacity > 0 &&
+    (capacity === 0 || capacity > props.defaultValues.capacity)
   const generatedTitle = createPoolName(yearCriteria ?? [])
   const title = useWatch({ control: form.control, name: "title" })
   const canResetTitle = generatedTitle !== "" && title !== generatedTitle
@@ -124,7 +132,10 @@ export const PoolForm: FC<PoolFormProps> = (props) => {
 
   const onSubmit = form.handleSubmit((values) => {
     try {
-      props.onSubmit(values)
+      props.onSubmit({
+        ...values,
+        fillAddedSeats: hasCapacityIncrease && values.fillAddedSeats === true,
+      })
     } catch (error) {
       notifyFail({
         title: "Oops!",
@@ -174,6 +185,15 @@ export const PoolForm: FC<PoolFormProps> = (props) => {
 
         <CapacityField control={form.control} setValue={form.setValue} min={props.minCapacity ?? 0} />
 
+        {hasCapacityIncrease && (
+          <CheckboxField
+            control={form.control}
+            name="fillAddedSeats"
+            label="Fyll nye plasser fra køen"
+            description="De som får plass, får en e-post om påmeldingen. Personer som fortsatt har utsettelse, blir stående i køen."
+          />
+        )}
+
         <TextField
           control={form.control}
           name="mergeDelayHours"
@@ -200,7 +220,7 @@ export const PoolForm: FC<PoolFormProps> = (props) => {
           </Button>
           <Button type="submit" variant="default" disabled={props.isPending}>
             {props.isPending
-              ? "Oppretter…"
+              ? "Lagrer..."
               : props.mode === "create"
                 ? "Opprett påmeldingsgruppe"
                 : "Endre påmeldingsgruppe"}

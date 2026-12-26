@@ -13,6 +13,7 @@ import {
   AttendanceWriteSchema,
   type Attendee,
   type AttendeeId,
+  type AttendeeWithAttendance,
   type AttendeeWrite,
   AttendeeWriteSchema,
   DEREGISTER_GRACE_PERIOD_CLOCK_SKEW_MS,
@@ -51,6 +52,7 @@ import {
   endOfYesterday,
   isAfter,
   isBefore,
+  isEqual,
   isFuture,
   isPast,
   max,
@@ -248,11 +250,19 @@ export interface AttendanceService {
    */
   createAttendancePool(handle: DBHandle, attendanceId: AttendanceId, data: AttendancePoolWrite): Promise<AttendancePool>
   deleteAttendancePool(handle: DBHandle, attendancePoolId: AttendancePoolId): Promise<void>
+  getAttendancePoolById(handle: DBHandle, attendancePoolId: AttendancePoolId): Promise<AttendancePool>
   updateAttendancePool(
     handle: DBHandle,
     attendancePoolId: AttendancePoolId,
-    data: AttendancePoolWrite
-  ): Promise<AttendancePool>
+    data: Partial<AttendancePoolWrite>,
+    fillAddedSeats?: boolean
+  ): Promise<{ pool: AttendancePool; registerChanges: RegisterChangeEvent[] }>
+  fillAddedSeatsFromQueue(
+    handle: DBHandle,
+    attendance: Attendance,
+    pool: AttendancePool,
+    newCapacity: number
+  ): Promise<RegisterChangeEvent[]>
   getRegistrationAvailability(
     handle: DBHandle,
     attendanceId: AttendanceId,
@@ -314,6 +324,10 @@ export interface AttendanceService {
   notifyAttendees(handle: DBHandle, attendanceId: AttendanceId, message: string, title: string): Promise<void>
 
   executeChargeAttendeeTask(client: DBClient, task: InferTaskData<typeof PAYMENT_TASKS.CHARGE_ATTENDEE>): Promise<void>
+  executeFinalizeAttendeeRegistrationTask(
+    client: DBClient,
+    task: InferTaskData<typeof ATTENDANCE_TASKS.FINALIZE_ATTENDEE_REGISTRATION>
+  ): Promise<void>
   executeMergeEventPoolsTask(
     client: DBClient,
     task: InferTaskData<typeof ATTENDANCE_TASKS.MERGE_ATTENDANCE_POOLS>
@@ -431,7 +445,21 @@ export function getAttendanceService(
     return organizerEmails
   }
 
-  function sendEventRegistrationEmail(event: Event, attendance: Attendance, attendee: Attendee) {
+  function sendEventRegistrationEmail(
+    event: Event,
+    attendance: Pick<Attendance, "deregisterDeadline">,
+    attendee: Attendee
+  ) {
+    void queueRegistrationEmail(event, attendance, attendee).catch((error: unknown) => {
+      logger.error("Failed to queue registration email for Attendee(ID=%s): %o", attendee.id, error)
+    })
+  }
+
+  async function queueRegistrationEmail(
+    event: Event,
+    attendance: Pick<Attendance, "deregisterDeadline">,
+    attendee: Attendee
+  ) {
     if (attendee.user.email === null) {
       return
     }
@@ -446,9 +474,7 @@ export function getAttendanceService(
       rawContent: Buffer.from(calendarBody).toString("base64"),
     }
 
-    // NOTE: We do not await here, because we don't want to delay the response to the user for sending the email.
-    // AWS SES can be slow to fulfill, and this is an asynchronous operation anyway.
-    void emailService.send({
+    await emailService.send({
       replyTo: getReplyToAddresses(organizerEmails),
       to: [attendee.user.email],
       subject: formatEmailSubject(`Du er påmeldt ${event.title}`),
@@ -490,9 +516,49 @@ export function getAttendanceService(
     })
   }
 
+  async function getAttendeeWithAttendance(handle: DBHandle, attendeeId: AttendeeId) {
+    const attendee = await attendanceRepository.findAttendeeWithAttendance(handle, attendeeId)
+
+    if (attendee === null) {
+      throw new NotFoundError(`Attendee(ID=${attendeeId}) not found`)
+    }
+
+    return attendee
+  }
+
+  async function preparePayment(
+    handle: DBHandle,
+    { attendance, ...attendee }: AttendeeWithAttendance,
+    event: Event,
+    completionDeadline: TZDate
+  ) {
+    const isImmediatePayment = isPast(attendance.deregisterDeadline)
+
+    // Capture before deregistration closes or the five-day hold limit, whichever comes first.
+    const maximalChargeTime = min([addDays(getCurrentUTC(), 5), new TZDate(attendance.deregisterDeadline, "UTC")])
+    const returnUrl = createAbsoluteEventPageUrl(configuration.WEB_PUBLIC_ORIGIN, event.id, event.title)
+    const payment = await attendancePaymentService.prepareCheckout(handle, {
+      attendance,
+      attendee,
+      event,
+      returnUrl,
+      customerEmail: attendee.user.email,
+      captureMode: isImmediatePayment ? "AUTOMATIC" : "MANUAL",
+      captureScheduledAt: isImmediatePayment ? null : maximalChargeTime,
+    })
+
+    if (payment.isRequirementSatisfied) {
+      await clearAttendeeCompletionDeadline(handle, attendee.id)
+    } else {
+      await startAttendeeCompletionDeadline(handle, attendee.id, completionDeadline)
+    }
+
+    return payment
+  }
+
   async function completePaymentRequirement(
     handle: DBHandle,
-    attendance: Attendance,
+    attendance: Pick<Attendance, "deregisterDeadline">,
     attendeeId: AttendeeId,
     payment: PaymentView
   ) {
@@ -683,28 +749,103 @@ export function getAttendanceService(
       await attendanceRepository.deleteAttendancePoolById(handle, attendancePoolId)
     },
 
-    async updateAttendancePool(handle, attendancePoolId, data) {
-      validateAttendancePoolWrite(data)
+    async getAttendancePoolById(handle, attendancePoolId) {
+      const pool = await attendanceRepository.findAttendancePoolById(handle, attendancePoolId)
+
+      if (pool === null) {
+        throw new NotFoundError(`AttendancePool(ID=${attendancePoolId}) not found`)
+      }
+
+      return pool
+    },
+
+    async updateAttendancePool(handle, attendancePoolId, changes, fillAddedSeats = false) {
+      // We need the current capacity and queue after any competing reservation commits.
+      await attendanceRepository.lockPool(handle, attendancePoolId)
 
       const attendance = await this.getAttendanceByPoolId(handle, attendancePoolId)
       const pool = attendance.pools.find((pool) => pool.id === attendancePoolId)
 
-      if (!pool) {
+      if (pool === undefined) {
         throw new NotFoundError(`AttendancePool(ID=${attendancePoolId}) not found`)
       }
+
+      const data = {
+        title: pool.title,
+        capacity: pool.capacity,
+        yearCriteria: pool.yearCriteria,
+        mergeDelayHours: pool.mergeDelayHours,
+        ...changes,
+      }
+
+      validateAttendancePoolWrite(data)
 
       // Validate that the updated pool would not overlap with any other existing pools
       const otherPools = attendance.pools.filter((pool) => pool.id !== attendancePoolId)
       validateAttendancePoolDisjunction(data.yearCriteria, otherPools)
 
-      const mergeTime = data.mergeDelayHours
-        ? new TZDate(addHours(attendance.registerStart, data.mergeDelayHours))
-        : null
+      const mergeTime =
+        data.mergeDelayHours !== null && data.mergeDelayHours > 0
+          ? new TZDate(addHours(attendance.registerStart, data.mergeDelayHours))
+          : null
 
       // Update any existing tasks related to the pool
       const taskId = await this.rescheduleMergeEventPoolsTask(handle, attendance.id, pool.taskId, mergeTime)
 
-      return await attendanceRepository.updateAttendancePoolById(handle, attendancePoolId, taskId, data)
+      const updatedPool = await attendanceRepository.updateAttendancePoolById(handle, attendancePoolId, taskId, data)
+
+      const registerChanges = fillAddedSeats
+        ? await this.fillAddedSeatsFromQueue(handle, attendance, pool, updatedPool.capacity)
+        : []
+
+      return { pool: updatedPool, registerChanges }
+    },
+
+    async fillAddedSeatsFromQueue(handle, attendance, pool, newCapacity) {
+      const addedSeats = newCapacity - pool.capacity
+      const availableSeats = newCapacity - getRegisteredAttendeeCount(attendance, pool.id)
+      const seatsToFill = newCapacity === 0 ? Infinity : Math.min(addedSeats, availableSeats)
+
+      if (pool.capacity === 0 || seatsToFill <= 0) {
+        return []
+      }
+
+      const registeredAt = getCurrentUTC()
+      const queuedAttendees = getQueuedAttendeesReadyForRegistration(attendance, pool.id, registeredAt)
+      const attendeeIds = queuedAttendees.slice(0, seatsToFill).map((attendee) => attendee.id)
+
+      if (attendeeIds.length === 0) {
+        return []
+      }
+
+      const registeredIds = new Set(
+        await attendanceRepository.registerAttendees(handle, pool.id, attendeeIds, registeredAt)
+      )
+      const registeredAttendees = queuedAttendees.filter((attendee) => registeredIds.has(attendee.id))
+
+      if (registeredAttendees.length === 0) {
+        return []
+      }
+
+      const taskPayloads = registeredAttendees.map((attendee) => ({
+        attendeeId: attendee.id,
+        registeredAt: registeredAt.toISOString(),
+      }))
+
+      await taskSchedulingService.scheduleManyAt(
+        handle,
+        ATTENDANCE_TASKS.FINALIZE_ATTENDEE_REGISTRATION,
+        taskPayloads,
+        registeredAt
+      )
+
+      const poolOccupancies = await attendanceRepository.getPoolOccupancies(handle, attendance.id)
+
+      return registeredAttendees.map((attendee) => ({
+        attendee: { ...attendee, registeredAt },
+        status: "updated",
+        poolOccupancies,
+      }))
     },
 
     async getRegistrationAvailability(handle, attendanceId, turnstileToken, userId, options) {
@@ -852,7 +993,7 @@ export function getAttendanceService(
       // always run.
       const punishment = await personalMarkService.findPunishmentByUserId(handle, userId)
 
-      if (punishment?.suspended === true) {
+      if (punishment?.suspended) {
         return registrationAvailabilityFailure(eventCause, "SUSPENDED")
       }
 
@@ -1074,6 +1215,10 @@ export function getAttendanceService(
     },
 
     async deregisterAttendee(handle, attendeeId, options) {
+      // We lock before reading the queue so a capacity increase and a cancellation cannot give a seat to the same person.
+      const departingAttendee = await this.getAttendeeById(handle, attendeeId)
+      await attendanceRepository.lockPool(handle, departingAttendee.attendancePoolId)
+
       const attendance = await this.getAttendanceByAttendeeId(handle, attendeeId)
       const attendee = attendance.attendees.find((attendee) => attendee.id === attendeeId)
 
@@ -1128,43 +1273,26 @@ export function getAttendanceService(
         return
       }
 
-      const remainingAttendees = attendance.attendees.filter((a) => a.id !== attendee.id)
-      const registeredAttendeeCount = remainingAttendees.filter(
-        (remainingAttendee) => remainingAttendee.registeredAt !== null && remainingAttendee.attendancePoolId === pool.id
-      ).length
+      const remainingCount = getRegisteredAttendeeCount(attendance, pool.id) - 1
 
-      // If the pool is at capacity, we cannot reserve anyone new
-      if (pool.capacity !== 0 && (pool.capacity < 0 || registeredAttendeeCount >= pool.capacity)) {
+      if (pool.capacity !== 0 && remainingCount >= pool.capacity) {
         return
       }
 
-      // We are now looking for a replacement for the attendee that just deregistered. The criteria that we need to
-      // match are:
-      //
-      // 1. The attendee must be in the same pool as the deregistered attendee
-      // 2. The attendee must not already be registered
-      // 3. The attendee must have a reservation time not in the future
-      const sortedQueue = remainingAttendees
-        .filter((a) => a.attendancePoolId === pool.id)
-        .filter((queuedAttendee) => queuedAttendee.registeredAt === null)
-        .filter((queuedAttendee) => !isFuture(queuedAttendee.registrationEligibleAt))
-        .toSorted((firstAttendee, secondAttendee) =>
-          compareAsc(firstAttendee.registrationEligibleAt, secondAttendee.registrationEligibleAt)
-        )
+      const queuedAttendees = getQueuedAttendeesReadyForRegistration(attendance, pool.id, getCurrentUTC())
+      const nextAttendee = queuedAttendees.at(0)
 
-      const firstQueuedAdjacentAttendee = sortedQueue.at(0)
-
-      if (firstQueuedAdjacentAttendee === undefined) {
+      if (nextAttendee === undefined) {
         return
       }
 
-      const promotedAttendee = await this.updateAttendeeById(handle, firstQueuedAdjacentAttendee.id, {
+      const promotedAttendee = await this.updateAttendeeById(handle, nextAttendee.id, {
         registeredAt: getCurrentUTC(),
       })
 
       sendEventRegistrationEmail(event, attendance, promotedAttendee)
 
-      for (const [index, queueAttendee] of sortedQueue.slice(1, 4).entries()) {
+      for (const [index, queueAttendee] of queuedAttendees.slice(1, 4).entries()) {
         sendQueueNotificationEmail(event, index + 1, queueAttendee)
       }
     },
@@ -1283,45 +1411,15 @@ export function getAttendanceService(
     },
 
     async prepareAttendeePayment(handle, attendeeId, completionDeadline): Promise<PaymentView> {
-      const attendance = await this.getAttendanceByAttendeeId(handle, attendeeId)
-
-      if (attendance.attendancePrice === null || attendance.attendancePrice <= 0) {
-        throw new Error("Tried to create a payment for an attendance without a price")
-      }
-
-      const attendee = attendance.attendees.find((attendee) => attendee.id === attendeeId)
-
-      if (attendee === undefined) {
-        throw new NotFoundError(`Attendee(ID=${attendeeId}) not found in Attendance(ID=${attendance.id})`)
-      }
+      const attendee = await getAttendeeWithAttendance(handle, attendeeId)
 
       if (attendee.registeredAt === null) {
         throw new FailedPreconditionError("Cannot create a payment for an attendee who is still in the queue")
       }
 
-      const event = await eventService.getByAttendanceId(handle, attendance.id)
-      const isImmediatePayment = isPast(attendance.deregisterDeadline)
+      const event = await eventService.getByAttendanceId(handle, attendee.attendanceId)
 
-      // Capture before deregistration closes or the five-day hold limit, whichever comes first.
-      const maximalChargeTime = min([addDays(getCurrentUTC(), 5), new TZDate(attendance.deregisterDeadline, "UTC")])
-      const returnUrl = createAbsoluteEventPageUrl(configuration.WEB_PUBLIC_ORIGIN, event.id, event.title)
-      const payment = await attendancePaymentService.prepareCheckout(handle, {
-        attendance,
-        attendee,
-        event,
-        returnUrl,
-        customerEmail: attendee.user.email,
-        captureMode: isImmediatePayment ? "AUTOMATIC" : "MANUAL",
-        captureScheduledAt: isImmediatePayment ? null : maximalChargeTime,
-      })
-
-      if (payment.isRequirementSatisfied) {
-        await clearAttendeeCompletionDeadline(handle, attendeeId)
-      } else {
-        await startAttendeeCompletionDeadline(handle, attendeeId, completionDeadline)
-      }
-
-      return payment
+      return preparePayment(handle, attendee, event, completionDeadline)
     },
 
     async cancelAttendeePayment(handle, attendeeId, refundedByUserId: UserId) {
@@ -1368,17 +1466,7 @@ export function getAttendanceService(
     },
 
     async syncAttendeePayment(handle, attendeeId) {
-      const attendance = await attendanceRepository.findAttendanceByAttendeeId(handle, attendeeId)
-
-      if (attendance === null) {
-        throw new NotFoundError(`No Attendance found for Attendee(ID=${attendeeId})`)
-      }
-
-      const attendee = attendance.attendees.find((attendee) => attendee.id === attendeeId)
-
-      if (attendee === undefined) {
-        throw new NotFoundError(`Attendee(ID=${attendeeId}) not found in Attendance(ID=${attendance.id})`)
-      }
+      const { attendance, ...attendee } = await getAttendeeWithAttendance(handle, attendeeId)
 
       if (attendee.payment === null) {
         return
@@ -1387,7 +1475,12 @@ export function getAttendanceService(
       const payment = await attendancePaymentService.syncPayment(handle, attendee.payment.id)
       const now = getCurrentUTC()
 
-      await broadcastPaymentChange(handle, attendance, attendeeId)
+      const poolOccupancies = await attendanceRepository.getPoolOccupancies(handle, attendee.attendanceId)
+      eventEmitter.emit("attendance:register-change", {
+        attendee: { ...attendee, payment },
+        status: "updated",
+        poolOccupancies,
+      } satisfies RegisterChangeEvent)
 
       if (!payment.isRequirementSatisfied) {
         const hasFailedAttempt =
@@ -1587,6 +1680,59 @@ export function getAttendanceService(
       }
     },
 
+    async executeFinalizeAttendeeRegistrationTask(client, { attendeeId, registeredAt }) {
+      try {
+        const result = await client.$transaction(async (handle) => {
+          const attendee = await attendanceRepository.findAttendeeWithAttendance(handle, attendeeId)
+
+          if (attendee === null || attendee.registeredAt === null || !isEqual(attendee.registeredAt, registeredAt)) {
+            throw new TaskSkippedError(`Attendee(ID=${attendeeId}) is no longer registered at the scheduled time`)
+          }
+
+          const event = await eventService.getByAttendanceId(handle, attendee.attendanceId)
+          const needsPayment = getMissingAttendanceCompletionRequirements(attendee.attendance, attendee).includes(
+            "PAYMENT"
+          )
+
+          // Retrying the email must not give the attendee another 24 hours to pay.
+          const hasActiveCheckout =
+            attendee.payment?.status === "UNPAID" &&
+            attendee.payment.attemptId !== null &&
+            attendee.completionDeadline !== null
+
+          if (!needsPayment || attendee.payment?.canStartCheckout === false || hasActiveCheckout) {
+            return { attendee, event, change: null }
+          }
+
+          const deadline = addHours(getCurrentUTC(), 24)
+          attendee.payment = await preparePayment(handle, attendee, event, deadline)
+          attendee.completionDeadline = attendee.payment.isRequirementSatisfied ? null : deadline
+
+          const { attendance, ...updatedAttendee } = attendee
+          const poolOccupancies = await attendanceRepository.getPoolOccupancies(handle, attendee.attendanceId)
+          const change: RegisterChangeEvent = {
+            attendee: updatedAttendee,
+            status: "updated",
+            poolOccupancies,
+          }
+
+          return { attendee, event, change }
+        })
+
+        if (result.change !== null) {
+          eventEmitter.emit("attendance:register-change", result.change)
+        }
+
+        await queueRegistrationEmail(result.event, result.attendee.attendance, result.attendee)
+      } catch (error) {
+        if (error instanceof TaskSkippedError || error instanceof InvalidArgumentError) {
+          throw error
+        }
+
+        throw new RetryableTaskError(error)
+      }
+    },
+
     async executeMergeEventPoolsTask(client, { attendanceId }) {
       try {
         await client.$transaction(async (handle) => {
@@ -1657,27 +1803,26 @@ export function getAttendanceService(
     async executeReserveAttendeeTask(client, { attendanceId, attendeeId }) {
       try {
         const reservation = await client.$transaction(async (handle) => {
-          const attendance = await this.findAttendanceById(handle, attendanceId)
+          const queuedAttendee = await attendanceRepository.findAttendeeById(handle, attendeeId)
 
-          if (attendance === null) {
-            throw new TaskSkippedError(`Attendance(ID=${attendanceId}) no longer exists`)
-          }
-
-          const event = await eventService.getByAttendanceId(handle, attendance.id)
-
-          const attendee = attendance.attendees.find((candidate) => candidate.id === attendeeId)
-
-          if (attendee === undefined) {
+          if (queuedAttendee === null || queuedAttendee.attendanceId !== attendanceId) {
             throw new TaskSkippedError(`Attendee(ID=${attendeeId}) no longer exists in Attendance(ID=${attendanceId})`)
           }
 
-          if (attendee.registeredAt !== null) {
+          if (queuedAttendee.registeredAt !== null) {
             return
           }
 
-          const hasRoom = await attendanceRepository.hasRoomForReservation(handle, attendee.attendancePoolId)
+          const hasRoom = await attendanceRepository.hasRoomForReservation(handle, queuedAttendee.attendancePoolId)
 
           if (!hasRoom) {
+            return
+          }
+
+          // An organizer may have registered this attendee while we waited for the pool lock.
+          const attendee = await attendanceRepository.findAttendeeWithAttendance(handle, attendeeId)
+
+          if (attendee === null || attendee.registeredAt !== null) {
             return
           }
 
@@ -1692,9 +1837,10 @@ export function getAttendanceService(
           const data = AttendeeWriteSchema.parse(attendee)
           data.registeredAt = getCurrentUTC()
 
-          const updatedAttendee = await this.updateAttendeeById(handle, attendeeId, data)
+          const event = await eventService.getByAttendanceId(handle, attendanceId)
+          const updatedAttendee = await this.updateAttendeeById(handle, attendee.id, data)
 
-          return { event, attendance, updatedAttendee }
+          return { event, attendance: attendee.attendance, updatedAttendee }
         })
 
         if (reservation !== undefined) {
@@ -2038,6 +2184,19 @@ function rethrowAttendanceTaskError(error: unknown): never {
   }
 
   throw error
+}
+
+function getQueuedAttendeesReadyForRegistration(attendance: Attendance, poolId: AttendancePoolId, now: Date) {
+  const queuedAttendees = attendance.attendees.filter(
+    (attendee) =>
+      attendee.attendancePoolId === poolId &&
+      attendee.registeredAt === null &&
+      !isAfter(attendee.registrationEligibleAt, now)
+  )
+
+  return queuedAttendees.toSorted((first, second) =>
+    compareAsc(first.registrationEligibleAt, second.registrationEligibleAt)
+  )
 }
 
 function isSelectionEqual(left: AttendanceSelection, right: AttendanceSelection): boolean {
