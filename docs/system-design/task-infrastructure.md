@@ -20,11 +20,8 @@ something happens to go wrong later on in that call, the entire database change 
 began. This is important so we don't schedule tasks that will eventually fail because something else failed when the
 task was scheduled.
 
-The second transaction context is within the task executor itself. When the task executor wants to
-execute a task, it creates a new database transaction for the task itself. This means that the code that a job might run
-will be ran inside its own database transaction. Another implementation detail of the task executor is that updating the
-state of the task, whether the task has completed, it's currently running, or failed, is ran outside of this transaction
-so that we guarantee that regardless if the task itself rolls back, the state of the job is always updated.
+Each task handler chooses its own transaction boundaries. For example, the attendance handler merges pools in a
+transaction. The executor records the outcome separately so a rollback cannot undo the status update.
 
 ## Components
 

@@ -9,7 +9,8 @@ import { TaskSkippedError } from "../../error"
 import { DEFAULT_MARK_DURATION, type Mark } from "../mark/mark"
 import type { PaymentView } from "../payment/payment"
 import type { Task } from "../task/task"
-import { tasks } from "../task/task-definition"
+import { PAYMENT_TASKS } from "../payment/payment-tasks"
+import { ATTENDANCE_TASKS } from "./attendance-tasks"
 import {
   type Attendance,
   type AttendancePool,
@@ -89,10 +90,10 @@ describe("attendance completion helpers", () => {
 
   it("requires capture tasks to identify the attempt they were scheduled for", () => {
     const attendee = createAttendee()
-    const result = tasks.CHARGE_ATTENDEE.getSchema().safeParse({
+    const result = PAYMENT_TASKS.CHARGE_ATTENDEE.getSchema().safeParse({
       attendeeId: attendee.id,
     })
-    const boundTask = tasks.CHARGE_ATTENDEE.getSchema().safeParse({
+    const boundTask = PAYMENT_TASKS.CHARGE_ATTENDEE.getSchema().safeParse({
       attendeeId: attendee.id,
       paymentAttemptId: "attempt",
     })
@@ -224,6 +225,7 @@ function createPaymentContext(deregisterDeadline: Date, paymentStatus: PaymentVi
     locationLink: null,
   })
 
+  attendanceRepository.hasRoomForReservation.mockResolvedValue(true)
   attendanceRepository.findAttendanceByAttendeeId.mockResolvedValue(attendance)
   attendanceRepository.findAttendanceById.mockResolvedValue(attendance)
   attendanceRepository.updateAttendeeById.mockImplementation(async (_handle, _attendeeId, data) => {
@@ -231,8 +233,20 @@ function createPaymentContext(deregisterDeadline: Date, paymentStatus: PaymentVi
 
     return attendee
   })
-  taskSchedulingService.findVerifyAttendanceCompletionTask.mockResolvedValue(null)
-  taskSchedulingService.findChargeAttendeeTask.mockResolvedValue(null)
+  const findCompletion = taskSchedulingService.findLatestBy.calledWith(
+    handle,
+    ATTENDANCE_TASKS.VERIFY_ATTENDANCE_COMPLETION,
+    "attendeeId",
+    attendee.id
+  )
+  const findCharge = taskSchedulingService.findLatestBy.calledWith(
+    handle,
+    PAYMENT_TASKS.CHARGE_ATTENDEE,
+    "attendeeId",
+    attendee.id
+  )
+  findCompletion.mockResolvedValue(null)
+  findCharge.mockResolvedValue(null)
   eventService.getByAttendanceId.mockResolvedValue(event)
   const payment = mock<PaymentView>({
     id: "payment",
@@ -280,6 +294,8 @@ function createPaymentContext(deregisterDeadline: Date, paymentStatus: PaymentVi
     attendanceRepository,
     attendanceService,
     taskSchedulingService,
+    findCompletion,
+    findCharge,
     attendancePaymentService,
     payment,
     markService,
@@ -404,7 +420,7 @@ describe("attendance payment deadlines", () => {
     )
     expect(taskSchedulingService.scheduleAt).toHaveBeenCalledExactlyOnceWith(
       handle,
-      tasks.VERIFY_ATTENDANCE_COMPLETION,
+      ATTENDANCE_TASKS.VERIFY_ATTENDANCE_COMPLETION,
       { attendeeId: attendee.id },
       completionDeadline
     )
@@ -462,7 +478,7 @@ describe("attendance payment deadlines", () => {
     )
     expect(taskSchedulingService.scheduleAt).toHaveBeenCalledExactlyOnceWith(
       handle,
-      tasks.VERIFY_ATTENDANCE_COMPLETION,
+      ATTENDANCE_TASKS.VERIFY_ATTENDANCE_COMPLETION,
       { attendeeId: attendee.id },
       completionDeadline
     )
@@ -493,7 +509,7 @@ describe("attendance payment deadlines", () => {
 
     expect(taskSchedulingService.scheduleAt).toHaveBeenCalledExactlyOnceWith(
       handle,
-      tasks.VERIFY_ATTENDANCE_COMPLETION,
+      ATTENDANCE_TASKS.VERIFY_ATTENDANCE_COMPLETION,
       { attendeeId: attendee.id },
       completionDeadline
     )
@@ -548,7 +564,7 @@ describe("attendance payment deadlines", () => {
 
     expect(taskSchedulingService.scheduleAt).toHaveBeenCalledExactlyOnceWith(
       handle,
-      tasks.CHARGE_ATTENDEE,
+      PAYMENT_TASKS.CHARGE_ATTENDEE,
       { attendeeId: attendee.id, paymentAttemptId: "attempt" },
       scheduledChargeTime
     )
@@ -556,7 +572,7 @@ describe("attendance payment deadlines", () => {
   })
 
   it("does not schedule duplicate captures when checkout completion is delivered again", async () => {
-    const { handle, attendee, attendanceService, taskSchedulingService } = createPaymentContext(
+    const { findCharge, handle, attendee, attendanceService, taskSchedulingService } = createPaymentContext(
       new Date("2026-11-08T11:00:00Z"),
       "AUTHORIZED"
     )
@@ -572,7 +588,7 @@ describe("attendance payment deadlines", () => {
       scheduledAt: new Date("2026-11-08T11:00:00Z"),
     }
 
-    taskSchedulingService.findChargeAttendeeTask.mockResolvedValueOnce(null).mockResolvedValueOnce(chargeTask)
+    findCharge.mockResolvedValueOnce(null).mockResolvedValueOnce(chargeTask)
 
     await attendanceService.syncAttendeePayment(handle, attendee.id)
     await attendanceService.syncAttendeePayment(handle, attendee.id)
@@ -581,7 +597,7 @@ describe("attendance payment deadlines", () => {
   })
 
   it("charges a completed checkout even when an old charge task already skipped the unpaid session", async () => {
-    const { handle, attendee, attendanceService, taskSchedulingService, attendancePaymentService } =
+    const { findCharge, handle, attendee, attendanceService, taskSchedulingService, attendancePaymentService } =
       createPaymentContext(new Date("2026-11-08T09:00:00Z"), "UNPAID")
 
     await expect(
@@ -596,13 +612,13 @@ describe("attendance payment deadlines", () => {
         captureScheduledAt: null,
       })
     )
-    taskSchedulingService.findChargeAttendeeTask.mockResolvedValue(mock<Task>({ status: "SKIPPED" }))
+    findCharge.mockResolvedValue(mock<Task>({ status: "SKIPPED" }))
 
     await attendanceService.syncAttendeePayment(handle, attendee.id)
 
     expect(taskSchedulingService.scheduleAt).toHaveBeenCalledExactlyOnceWith(
       handle,
-      tasks.CHARGE_ATTENDEE,
+      PAYMENT_TASKS.CHARGE_ATTENDEE,
       { attendeeId: attendee.id, paymentAttemptId: "attempt" },
       getCurrentUTC()
     )
@@ -649,7 +665,7 @@ describe("attendance payment deadlines", () => {
     )
     expect(taskSchedulingService.scheduleAt).toHaveBeenCalledExactlyOnceWith(
       handle,
-      tasks.CHARGE_ATTENDEE,
+      PAYMENT_TASKS.CHARGE_ATTENDEE,
       { attendeeId: attendee.id, paymentAttemptId: "attempt" },
       getCurrentUTC()
     )
@@ -679,7 +695,7 @@ describe("scheduled payment capture", () => {
   })
 
   it("brings a pending capture forward when the provider authorization expires earlier", async () => {
-    const { handle, attendee, attendanceService, attendancePaymentService, taskSchedulingService } =
+    const { findCharge, handle, attendee, attendanceService, attendancePaymentService, taskSchedulingService } =
       createPaymentContext(addHours(getCurrentUTC(), 24), "AUTHORIZED")
     const earlierCaptureTime = addHours(getCurrentUTC(), 1)
     attendancePaymentService.syncPayment.mockResolvedValue(
@@ -689,7 +705,7 @@ describe("scheduled payment capture", () => {
         captureScheduledAt: earlierCaptureTime,
       })
     )
-    taskSchedulingService.findChargeAttendeeTask.mockResolvedValue(
+    findCharge.mockResolvedValue(
       mock<Task>({
         id: "old-task",
         status: "PENDING",
@@ -706,7 +722,7 @@ describe("scheduled payment capture", () => {
     expect(taskSchedulingService.cancel).toHaveBeenCalledExactlyOnceWith(handle, "old-task")
     expect(taskSchedulingService.scheduleAt).toHaveBeenCalledExactlyOnceWith(
       handle,
-      tasks.CHARGE_ATTENDEE,
+      PAYMENT_TASKS.CHARGE_ATTENDEE,
       {
         attendeeId: attendee.id,
         paymentAttemptId: "attempt",
@@ -854,17 +870,22 @@ describe("payment reconciliation safeguards", () => {
   })
 
   it("does not schedule more penalties when a failed-payment webhook repeats after enforcement", async () => {
-    const { handle, attendee, attendanceService, attendanceRepository, taskSchedulingService, markService } =
-      createPaymentContext(subMinutes(getCurrentUTC(), 60), "FAILED")
+    const {
+      findCompletion,
+      handle,
+      attendee,
+      attendanceService,
+      attendanceRepository,
+      taskSchedulingService,
+      markService,
+    } = createPaymentContext(subMinutes(getCurrentUTC(), 60), "FAILED")
     markService.create.mockResolvedValue(mock<Mark>({ id: "duplicate-penalty" }))
     attendanceRepository.updateAttendeeCompletionDeadline.mockImplementation(async (_handle, _attendeeId, deadline) => {
       attendee.completionDeadline = deadline
 
       return attendee
     })
-    taskSchedulingService.findVerifyAttendanceCompletionTask.mockResolvedValue(
-      mock<Task>({ id: "completion-task", status: "COMPLETED" })
-    )
+    findCompletion.mockResolvedValue(mock<Task>({ id: "completion-task", status: "COMPLETED" }))
 
     await attendanceService.executeVerifyAttendanceCompletionTask(handle, { attendeeId: attendee.id })
     await attendanceService.syncAttendeePayment(handle, attendee.id)
@@ -882,13 +903,9 @@ describe("payment reconciliation safeguards", () => {
     "PARTIALLY_PAID",
     "PARTIALLY_REFUNDED",
   ] as const)("preserves the pending completion check for %s", async (status) => {
-    const { handle, attendee, attendanceService, attendanceRepository, taskSchedulingService } = createPaymentContext(
-      addHours(getCurrentUTC(), 12),
-      status
-    )
-    taskSchedulingService.findVerifyAttendanceCompletionTask.mockResolvedValue(
-      mock<Task>({ id: "completion-task", status: "PENDING" })
-    )
+    const { findCompletion, handle, attendee, attendanceService, attendanceRepository, taskSchedulingService } =
+      createPaymentContext(addHours(getCurrentUTC(), 12), status)
+    findCompletion.mockResolvedValue(mock<Task>({ id: "completion-task", status: "PENDING" }))
 
     await attendanceService.syncAttendeePayment(handle, attendee.id)
 
@@ -900,20 +917,18 @@ describe("payment reconciliation safeguards", () => {
     "RUNNING",
     "COMPLETED",
   ] as const)("resumes enforcement when a delayed payment fails while the check is %s", async (status) => {
-    const { handle, attendee, attendanceService, taskSchedulingService } = createPaymentContext(
+    const { findCompletion, handle, attendee, attendanceService, taskSchedulingService } = createPaymentContext(
       addHours(getCurrentUTC(), 12),
       "FAILED"
     )
-    taskSchedulingService.findVerifyAttendanceCompletionTask.mockResolvedValue(
-      mock<Task>({ id: "completed-check", status })
-    )
+    findCompletion.mockResolvedValue(mock<Task>({ id: "completed-check", status }))
     const beforeSync = getCurrentUTC()
 
     await attendanceService.syncAttendeePayment(handle, attendee.id)
 
     expect(taskSchedulingService.scheduleAt).toHaveBeenCalledExactlyOnceWith(
       handle,
-      tasks.VERIFY_ATTENDANCE_COMPLETION,
+      ATTENDANCE_TASKS.VERIFY_ATTENDANCE_COMPLETION,
       { attendeeId: attendee.id },
       expect.any(Date)
     )
@@ -993,7 +1008,7 @@ describe("registration payment transitions", () => {
     expect(result.completionDeadline?.getTime()).toBeGreaterThan(getCurrentUTC().getTime())
     expect(fixture.taskSchedulingService.scheduleAt).toHaveBeenCalledWith(
       fixture.handle,
-      tasks.VERIFY_ATTENDANCE_COMPLETION,
+      ATTENDANCE_TASKS.VERIFY_ATTENDANCE_COMPLETION,
       { attendeeId: fixture.attendee.id },
       expect.any(Date)
     )
@@ -1038,12 +1053,8 @@ describe("registration payment transitions", () => {
 
   it("cancels payment and scheduled enforcement when moving a registered attendee back to the queue", async () => {
     const fixture = createPaymentContext(addHours(getCurrentUTC(), 48), "AUTHORIZED")
-    fixture.taskSchedulingService.findChargeAttendeeTask.mockResolvedValue(
-      mock<Task>({ id: "capture", status: "PENDING" })
-    )
-    fixture.taskSchedulingService.findVerifyAttendanceCompletionTask.mockResolvedValue(
-      mock<Task>({ id: "completion", status: "PENDING" })
-    )
+    fixture.findCharge.mockResolvedValue(mock<Task>({ id: "capture", status: "PENDING" }))
+    fixture.findCompletion.mockResolvedValue(mock<Task>({ id: "completion", status: "PENDING" }))
 
     await fixture.attendanceService.updateAttendeeById(fixture.handle, fixture.attendee.id, { registeredAt: null })
 

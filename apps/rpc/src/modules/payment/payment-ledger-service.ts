@@ -4,7 +4,7 @@ import { fromUnixTime, min, subHours } from "date-fns"
 import Stripe from "stripe"
 import { TZDate } from "@date-fns/tz"
 import { runInAuditedDatabaseTransaction } from "../../middlewares"
-import { tasks } from "../task/task-definition"
+import { PAYMENT_TASKS } from "./payment-tasks"
 import type { TaskSchedulingService } from "../task/task-scheduling-service"
 import { FailedPreconditionError, NotFoundError } from "../../error"
 import {
@@ -297,7 +297,7 @@ export function getPaymentLedgerService(
 
       await taskSchedulingService.scheduleAt(
         handle,
-        tasks.OPEN_PAYMENT_CHECKOUT,
+        PAYMENT_TASKS.OPEN_PAYMENT_CHECKOUT,
         {
           paymentAttemptId: attempt.id,
         },
