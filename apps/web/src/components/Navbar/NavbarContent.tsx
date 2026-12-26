@@ -62,6 +62,12 @@ const links: MenuLink[] = [
     highlighted: true,
   },
   {
+    title: "Sidequests",
+    href: "/sidequests",
+    icon: IconUsers,
+    highlighted: true,
+  },
+  {
     title: "Jobbannonser",
     href: "/karriere",
     icon: IconBriefcase,
@@ -86,7 +92,7 @@ const links: MenuLink[] = [
         title: "Interessegrupper",
         href: "/interessegrupper",
         icon: IconUsers,
-        description: "Er du medlem av en interessegruppe? Sjekk de ut her!",
+        description: "Finn interessegrupper i Online og bli med.",
       },
       {
         title: "Hovedstyret",
@@ -197,9 +203,10 @@ export const NavbarContent: FC<Props> = ({ initialAuthState }) => {
   const isIdentityLinkPage = fullPathname.split("?")[0] === "/innstillinger/bruker/link"
   const showDuplicateAccountStrip = showNudge && !isIdentityLinkPage
 
+  // TODO: This hides the navbar for smaller laptops. We need to handle all the links in the navbar better.
   return (
     <header className="sticky top-4 z-50 mt-4 flex flex-col gap-0.75">
-      <div className={cn("navbar-shell flex items-stretch gap-2", showLoginButton && "lg:gap-1.5")}>
+      <div className={cn("navbar-shell flex items-stretch gap-2", showLoginButton && "min-[1100px]:gap-1.5")}>
         <div
           ref={navbarPillRef}
           className={cn(
@@ -208,7 +215,7 @@ export const NavbarContent: FC<Props> = ({ initialAuthState }) => {
             "flex flex-row items-center justify-between",
             "backdrop-blur-xl shadow-sm",
             "p-3 rounded-[calc(var(--navbar-height)/2)]",
-            showLoginButton && "lg:rounded-r-md"
+            showLoginButton && "min-[1100px]:rounded-r-md"
           )}
         >
           <Link href={env.NEXT_PUBLIC_HOME_URL} className="shrink-0">
@@ -228,7 +235,7 @@ export const NavbarContent: FC<Props> = ({ initialAuthState }) => {
           <div
             className={cn(
               "flex h-(--navbar-height) shrink-0",
-              "rounded-[calc(var(--navbar-height)/2)] lg:rounded-l-md shadow-sm"
+              "rounded-[calc(var(--navbar-height)/2)] min-[1100px]:rounded-l-md shadow-sm"
             )}
           >
             <Button
@@ -240,7 +247,7 @@ export const NavbarContent: FC<Props> = ({ initialAuthState }) => {
                 "h-full w-(--navbar-height) xs:w-auto shrink-0",
                 "p-0 xs:pl-6 xs:pr-8",
                 "font-medium",
-                "rounded-[calc(var(--navbar-height)/2)] lg:rounded-l-md"
+                "rounded-[calc(var(--navbar-height)/2)] min-[1100px]:rounded-l-md"
               )}
               href={createAuthorizeUrl({ returnTo: fullPathname })}
               aria-label="Logg inn"
@@ -253,7 +260,7 @@ export const NavbarContent: FC<Props> = ({ initialAuthState }) => {
 
         <div
           className={cn(
-            "lg:hidden size-(--navbar-height) shrink-0",
+            "min-[1100px]:hidden size-(--navbar-height) shrink-0",
             "flex items-center justify-center rounded-full",
             "shadow-xs backdrop-blur-xl",
             "bg-gray-100/80 dark:bg-stone-800/90 border border-gray-300/70 dark:border-stone-700/30"

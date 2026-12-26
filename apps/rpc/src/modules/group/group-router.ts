@@ -111,8 +111,8 @@ const deleteGroupProcedure = procedure
   })
 
 const getMembersProcedure = procedure.input(GroupSchema.shape.slug).query(async ({ input, ctx }) => {
-  // We only show leaders of groups to unathenticated users, except for Hovedstyret who is public
-  if (!ctx.principal && input !== CommitteeGroupSlug.HOVEDSTYRET) {
+  // We only show leaders of groups to unauthenticated users, except for Hovedstyret who is public.
+  if (ctx.principal === null && input !== CommitteeGroupSlug.HOVEDSTYRET) {
     return ctx.groupService.findLeadersBySlug(ctx.prisma, input)
   }
   return ctx.groupService.findMembersBySlug(ctx.prisma, input)

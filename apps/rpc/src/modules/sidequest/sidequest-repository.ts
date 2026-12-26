@@ -6,6 +6,7 @@ import type { UserId } from "../user/user"
 import {
   SidequestRegistrationSchema,
   SidequestRequestSchema,
+  SidequestSortBySchema,
   SidequestStatusSchema,
   SidequestSummarySchema,
   SidequestSummaryWithRequestSchema,
@@ -15,7 +16,6 @@ import {
   type SidequestRegistrationId,
   type SidequestRequest,
   type SidequestRequestId,
-  type SidequestRequestUpdate,
   type SidequestRequestWrite,
   type SidequestSummary,
   type SidequestSummaryWithRequest,
@@ -50,6 +50,11 @@ export interface SidequestRepository {
     handle: DBHandle,
     sidequestRegistrationId: SidequestRegistrationId
   ): Promise<SidequestRegistration | null>
+  findRegistrationByUserId(
+    handle: DBHandle,
+    sidequestId: SidequestId,
+    userId: UserId
+  ): Promise<SidequestRegistration | null>
   findRegistrations(handle: DBHandle, sidequestId: SidequestId): Promise<SidequestRegistration[]>
 
   createRequest(
@@ -62,7 +67,9 @@ export interface SidequestRepository {
   updateRequest(
     handle: DBHandle,
     id: SidequestRequestId,
-    data: Partial<SidequestRequestUpdate>
+    data: Partial<
+      SidequestRequestWrite & Pick<SidequestRequest, "approvedAmountNok" | "reviewNote" | "reviewedById" | "reviewedAt">
+    >
   ): Promise<SidequestSummaryWithRequest>
 }
 
@@ -124,9 +131,7 @@ export function getSidequestRepository(): SidequestRepository {
         where: getSidequestWhere(query),
         include: getSidequestInclude(includeUsers),
         ...pageQuery(page),
-        orderBy: {
-          start: query.orderBy ?? "desc",
-        },
+        orderBy: getSidequestOrderBy(query),
       })
 
       return parseOrReport(SidequestSummarySchema.array(), rows.map(toSidequestSummary))
@@ -140,9 +145,7 @@ export function getSidequestRepository(): SidequestRepository {
           request: true,
         },
         ...pageQuery(page),
-        orderBy: {
-          start: query.orderBy ?? "desc",
-        },
+        orderBy: getSidequestOrderBy(query),
       })
 
       return parseOrReport(
@@ -159,6 +162,23 @@ export function getSidequestRepository(): SidequestRepository {
     async findRegistrationById(handle, sidequestRegistrationId) {
       const row = await handle.sidequestRegistration.findUnique({
         where: { id: sidequestRegistrationId, sidequest: { status: { not: SidequestStatusSchema.enum.DELETED } } },
+        include: {
+          user: { select: USER_SUMMARY_SELECT },
+        },
+      })
+
+      return parseOrReport(SidequestRegistrationSchema.nullable(), row)
+    },
+
+    async findRegistrationByUserId(handle, sidequestId, userId) {
+      const row = await handle.sidequestRegistration.findUnique({
+        where: {
+          userId_sidequestId: {
+            userId,
+            sidequestId,
+          },
+          sidequest: { status: { not: SidequestStatusSchema.enum.DELETED } },
+        },
         include: {
           user: { select: USER_SUMMARY_SELECT },
         },
@@ -283,6 +303,16 @@ function toSidequestSummary(row: { registrations: readonly object[] }) {
       user: "user" in registration ? registration.user : null,
     })),
   }
+}
+
+function getSidequestOrderBy(query: SidequestFilterQuery): Prisma.SidequestOrderByWithRelationInput {
+  const direction = query.orderBy ?? "desc"
+
+  if (query.sortBy === SidequestSortBySchema.enum.createdAt) {
+    return { createdAt: direction }
+  }
+
+  return { start: direction }
 }
 
 function getSidequestWhere(query: SidequestFilterQuery): Prisma.SidequestWhereInput {

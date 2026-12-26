@@ -53,6 +53,16 @@ export function isCommitteeAffiliation(groupId: string): boolean {
   return COMMITTEE_AFFILIATION_SET.has(groupId)
 }
 
+export function createAffiliationMap(affiliations: Record<GroupId, readonly GroupRoleType[]>): AffiliationMap {
+  const affiliationMap: AffiliationMap = new Map()
+
+  for (const [groupId, roles] of Object.entries(affiliations)) {
+    affiliationMap.set(groupId, new Set(roles))
+  }
+
+  return affiliationMap
+}
+
 export function toAffiliationSet(affiliations: AffiliationSetSource): Set<GroupId> {
   if (affiliations instanceof Map) {
     return new Set(affiliations.keys())

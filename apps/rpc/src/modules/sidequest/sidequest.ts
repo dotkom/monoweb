@@ -1,5 +1,5 @@
 import { buildAnyOfFilter, buildDateRangeFilter, buildSearchFilter, createSortOrder } from "@dotkomonline/utils"
-import { compareAsc, isFuture, isPast } from "date-fns"
+import { compareAsc, isAfter, isFuture, isPast } from "date-fns"
 import { z } from "zod"
 import { GroupSchema } from "../group/group"
 import { UserSchema } from "../user/user"
@@ -94,6 +94,48 @@ export const RequestedSidequestWriteSchema = SidequestWriteSchema.pick({
 
 export type RequestedSidequestWrite = z.infer<typeof RequestedSidequestWriteSchema>
 
+export type SidequestValidationIssue = {
+  path: "end" | "registerEnd" | "deregisterDeadline"
+  message: string
+}
+
+export function validateSidequest(
+  sidequest: Pick<Sidequest, "start" | "end" | "registerEnd" | "deregisterDeadline">
+): SidequestValidationIssue[] {
+  const issues: SidequestValidationIssue[] = []
+
+  if (!isAfter(sidequest.end, sidequest.start)) {
+    issues.push({
+      path: "end",
+      message: "Sluttidspunkt må være etter starttidspunkt",
+    })
+  }
+
+  if (sidequest.registerEnd !== null && isAfter(sidequest.registerEnd, sidequest.start)) {
+    issues.push({
+      path: "registerEnd",
+      message: "Påmeldingsfristen må være før Sidequest starter",
+    })
+  }
+
+  if (sidequest.deregisterDeadline !== null && isAfter(sidequest.deregisterDeadline, sidequest.start)) {
+    issues.push({
+      path: "deregisterDeadline",
+      message: "Avmeldingsfristen må være før Sidequest starter",
+    })
+  }
+
+  return issues
+}
+
+export function normalizeSidequestImageUrl(imageUrl: string | null): string | null {
+  if (imageUrl === null || imageUrl === "") {
+    return null
+  }
+
+  return imageUrl
+}
+
 export const SidequestRequestSchema = z.object({
   id: z.string(),
   createdAt: z.date(),
@@ -120,13 +162,8 @@ export const SidequestRequestWriteSchema = SidequestRequestSchema.pick({
 
 export type SidequestRequestWrite = z.infer<typeof SidequestRequestWriteSchema>
 
-export const SidequestRequestUpdateSchema = SidequestRequestSchema.pick({
-  approvedAmountNok: true,
-  reviewNote: true,
-  reviewedById: true,
-  reviewedAt: true,
-})
-export type SidequestRequestUpdate = z.infer<typeof SidequestRequestUpdateSchema>
+export const SidequestSortBySchema = z.enum(["start", "createdAt"])
+export type SidequestSortBy = z.infer<typeof SidequestSortBySchema>
 
 export const SidequestFilterQuerySchema = z
   .object({
@@ -135,6 +172,7 @@ export const SidequestFilterQuerySchema = z
     byStartDate: buildDateRangeFilter(),
     byEndDate: buildDateRangeFilter(),
     bySearchTerm: buildSearchFilter(),
+    sortBy: SidequestSortBySchema,
     orderBy: createSortOrder(),
   })
   .partial()
@@ -198,7 +236,11 @@ export function hasSidequestEnded(sidequest: Pick<Sidequest, "end">) {
   return isPast(sidequest.end)
 }
 
-export function isSidequestRegistrationOpen(sidequest: Pick<Sidequest, "registerEnd" | "start">) {
+export function isSidequestRegistrationOpen(sidequest: Pick<Sidequest, "registerEnd" | "start" | "status">) {
+  if (sidequest.status !== SidequestStatusSchema.enum.PUBLISHED) {
+    return false
+  }
+
   if (hasSidequestStarted(sidequest)) {
     return false
   }

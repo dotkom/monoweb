@@ -1,15 +1,63 @@
-import { GroupPage } from "@/app/grupper/components/GroupPage"
+import { getServerSession } from "@/auth"
 import { server } from "@/utils/trpc/server"
-import { createGroupPageUrl, getGroupDisplayName } from "@dotkomonline/rpc/group"
+import { createGroupPageUrl, getGroupDisplayName, GroupTypeSchema } from "@dotkomonline/rpc/group"
 import { richTextToPlainText } from "@dotkomonline/utils"
 import type { Metadata } from "next"
+import { notFound } from "next/navigation"
+import {
+  getFutureSidequestsQuery,
+  getPastSidequestsQuery,
+  getSidequestListNow,
+} from "../../sidequests/sidequest-list-query"
+import { InterestGroupPage } from "../components/InterestGroupPage"
 
 interface InterestGroupPageProps {
   params: Promise<{ slug: string }>
 }
 
-const InterestGroupPage = ({ params }: InterestGroupPageProps) => {
-  return <GroupPage params={params} />
+const Page = async ({ params }: InterestGroupPageProps) => {
+  const { slug } = await params
+  const group = await server.group.find.query(slug)
+
+  if (group == null || group.type !== GroupTypeSchema.enum.INTEREST_GROUP) {
+    notFound()
+  }
+
+  const now = getSidequestListNow()
+
+  const [session, members, futureSidequests, pastSidequests, futureEvents, pastEvents] = await Promise.all([
+    getServerSession(),
+    server.group.getMembers.query(slug),
+    server.sidequest.findMany.query(getFutureSidequestsQuery(now, [slug])),
+    server.sidequest.findMany.query(getPastSidequestsQuery(now, [slug])),
+    server.event.allSummaries.query({
+      filter: {
+        byOrganizingGroup: [slug],
+        byEndDate: { max: null, min: now },
+        orderBy: "asc",
+      },
+    }),
+    server.event.allSummaries.query({
+      filter: {
+        byOrganizingGroup: [slug],
+        byEndDate: { max: now, min: null },
+        orderBy: "desc",
+      },
+    }),
+  ])
+
+  return (
+    <InterestGroupPage
+      interestGroup={group}
+      userId={session?.sub}
+      initialMembers={members}
+      initialFutureSidequests={futureSidequests}
+      initialPastSidequests={pastSidequests}
+      futureEvents={futureEvents.items}
+      pastEvents={pastEvents.items}
+      now={now}
+    />
+  )
 }
 
 export async function generateMetadata({ params }: Pick<InterestGroupPageProps, "params">): Promise<Metadata> {
@@ -17,15 +65,17 @@ export async function generateMetadata({ params }: Pick<InterestGroupPageProps, 
 
   const group = await server.group.find.query(slug)
 
-  if (!group || group.type === "EMAIL_ONLY") {
+  if (group == null || group.type !== GroupTypeSchema.enum.INTEREST_GROUP) {
     return {
-      title: "Gruppe ikke funnet | Linjeforeningen Online",
-      description: "Gruppen finnes ikke eller er slettet.",
+      title: "Interessegruppen ikke funnet | Linjeforeningen Online",
+      description: "Interessegruppen finnes ikke eller er slettet.",
     }
   }
 
   const name = getGroupDisplayName(group)
-  const description = richTextToPlainText(group.shortDescription || group.description)
+  const description = richTextToPlainText(
+    group.shortDescription !== null && group.shortDescription !== "" ? group.shortDescription : group.description
+  )
   const groupPageUrl = createGroupPageUrl(group)
 
   return {
@@ -36,22 +86,23 @@ export async function generateMetadata({ params }: Pick<InterestGroupPageProps, 
       description,
       url: groupPageUrl,
       siteName: "Linjeforeningen Online",
-      images: group.imageUrl
-        ? [
-            {
-              url: group.imageUrl,
-              alt: `Logo for ${name}`,
-            },
-          ]
-        : undefined,
+      images:
+        group.imageUrl !== null && group.imageUrl !== ""
+          ? [
+              {
+                url: group.imageUrl,
+                alt: `Logo for ${name}`,
+              },
+            ]
+          : undefined,
     },
     twitter: {
       card: "summary_large_image",
       title: name,
       description,
-      images: group.imageUrl ? [group.imageUrl] : undefined,
+      images: group.imageUrl !== null && group.imageUrl !== "" ? [group.imageUrl] : undefined,
     },
   }
 }
 
-export default InterestGroupPage
+export default Page

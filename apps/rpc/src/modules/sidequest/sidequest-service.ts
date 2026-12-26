@@ -27,8 +27,10 @@ import type {
 import {
   isSidequestDeregistrationOpen,
   isSidequestRegistrationOpen,
+  normalizeSidequestImageUrl,
   SIDEQUEST_IMAGE_MAX_SIZE_KIB,
   SidequestStatusSchema,
+  validateSidequest,
 } from "./sidequest"
 import type { SidequestRepository } from "./sidequest-repository"
 
@@ -88,6 +90,13 @@ export interface SidequestService {
     reviewedById: UserId,
     review: SidequestRequestReviewWrite
   ): Promise<SidequestSummaryWithRequest>
+  updateRequest(
+    handle: DBHandle,
+    sidequestId: SidequestId,
+    actorUserId: UserId,
+    sidequest: RequestedSidequestWrite,
+    sidequestRequest: SidequestRequestWrite
+  ): Promise<SidequestSummaryWithRequest>
 }
 
 export function getSidequestService(
@@ -108,9 +117,14 @@ export function getSidequestService(
       }
 
       const capacity = data.capacity === 0 ? null : data.capacity
+      const imageUrl = normalizeSidequestImageUrl(data.imageUrl)
+      const [issue] = validateSidequest(data)
+      if (issue !== undefined) {
+        throw new InvalidArgumentError(issue.message)
+      }
 
       const isBeingPublished = data.status === SidequestStatusSchema.enum.PUBLISHED
-      const created = await sidequestRepository.create(handle, { ...data, capacity })
+      const created = await sidequestRepository.create(handle, { ...data, capacity, imageUrl })
 
       if (isBeingPublished) {
         await sendPublishedNotification(handle, created, actorUserId)
@@ -133,8 +147,19 @@ export function getSidequestService(
         previous.status !== SidequestStatusSchema.enum.PUBLISHED && data.status === SidequestStatusSchema.enum.PUBLISHED
 
       const capacity = data.capacity === 0 ? null : data.capacity
+      const imageUrl = data.imageUrl === undefined ? undefined : normalizeSidequestImageUrl(data.imageUrl)
+      const [issue] = validateSidequest({
+        start: data.start ?? previous.start,
+        end: data.end ?? previous.end,
+        registerEnd: data.registerEnd === undefined ? previous.registerEnd : data.registerEnd,
+        deregisterDeadline:
+          data.deregisterDeadline === undefined ? previous.deregisterDeadline : data.deregisterDeadline,
+      })
+      if (issue !== undefined) {
+        throw new InvalidArgumentError(issue.message)
+      }
 
-      const updated = await sidequestRepository.update(handle, sidequestId, { ...data, capacity })
+      const updated = await sidequestRepository.update(handle, sidequestId, { ...data, capacity, imageUrl })
 
       if (isBeingPublished) {
         await sendPublishedNotification(handle, updated, actorUserId)
@@ -179,10 +204,19 @@ export function getSidequestService(
 
     async createRegistration(handle, sidequestId, userId) {
       const sidequest = await this.getById(handle, sidequestId, false)
+      if (sidequest.status !== SidequestStatusSchema.enum.PUBLISHED) {
+        throw new FailedPreconditionError(`Cannot register for Sidequest(ID=${sidequestId}) that is not published`)
+      }
+
       if (!isSidequestRegistrationOpen(sidequest)) {
         throw new FailedPreconditionError(
           `Cannot register for Sidequest(ID=${sidequestId}) after registration has closed`
         )
+      }
+
+      const existingRegistration = await sidequestRepository.findRegistrationByUserId(handle, sidequestId, userId)
+      if (existingRegistration !== null) {
+        return existingRegistration
       }
 
       return sidequestRepository.createRegistration(handle, sidequestId, userId)
@@ -194,6 +228,11 @@ export function getSidequestService(
         throw new FailedPreconditionError(
           `Cannot deregister from Sidequest(ID=${sidequestId}) after deregistration has closed`
         )
+      }
+
+      const existingRegistration = await sidequestRepository.findRegistrationByUserId(handle, sidequestId, userId)
+      if (existingRegistration === null) {
+        return
       }
 
       return sidequestRepository.deleteRegistration(handle, sidequestId, userId)
@@ -271,6 +310,19 @@ export function getSidequestService(
 
       const previous = await this.getById(handle, sidequestRequest.sidequestId, false)
 
+      if (previous.status !== SidequestStatusSchema.enum.IN_REVIEW) {
+        throw new FailedPreconditionError(
+          `SidequestRequest(ID=${sidequestRequestId}) is no longer in review and cannot be reviewed`
+        )
+      }
+
+      if (review.status === SidequestStatusSchema.enum.REJECTED) {
+        const reviewNote = review.reviewNote?.trim() ?? ""
+        if (reviewNote === "") {
+          throw new InvalidArgumentError("A review note is required when rejecting a Sidequest request")
+        }
+      }
+
       await sidequestRepository.update(handle, sidequestRequest.sidequestId, {
         status: review.status,
       })
@@ -317,11 +369,37 @@ export function getSidequestService(
         createdById: reviewedById,
       })
 
-      if (isApproved && previous.status !== SidequestStatusSchema.enum.PUBLISHED) {
+      if (isApproved) {
         await sendPublishedNotification(handle, updatedRequest, reviewedById, [sidequestRequest.requestedById])
       }
 
       return updatedRequest
+    },
+
+    async updateRequest(handle, sidequestId, actorUserId, sidequest, sidequestRequest) {
+      const previous = await this.getByIdWithRequest(handle, sidequestId, false)
+      if (previous.request === null) {
+        throw new NotFoundError(`SidequestRequest for Sidequest(ID=${sidequestId}) not found`)
+      }
+
+      if (previous.status !== SidequestStatusSchema.enum.IN_REVIEW) {
+        throw new FailedPreconditionError(
+          `Sidequest(ID=${sidequestId}) can only be edited while the request is in review`
+        )
+      }
+
+      await this.update(
+        handle,
+        sidequestId,
+        {
+          ...sidequest,
+          interestGroupId: previous.interestGroupId,
+          status: previous.status,
+        },
+        actorUserId
+      )
+
+      return sidequestRepository.updateRequest(handle, previous.request.id, sidequestRequest)
     },
   }
 
