@@ -20,6 +20,7 @@ import {
   NotificationGroupPayload,
   NotificationJobListingPayload,
   NotificationOfflinePayload,
+  NotificationSidequestPayload,
   NotificationUrlPayload,
   NotificationUserPayload,
 } from "./NotificationPayload"
@@ -107,6 +108,20 @@ const jobListing: Pick<JobListing, "company" | "id" | "title"> = {
   id: "jobb-bekk",
   title: "Sommerjobb som utvikler",
   company,
+}
+
+const sidequest = {
+  id: "sidequest-karting",
+  title: "Karting på Lade",
+  imageUrl: "https://placehold.co/160x100/fecaca/7f1d1d?text=Karting",
+  start: subHours(new Date(), -48),
+  end: subHours(new Date(), -51),
+  interestGroup: {
+    abbreviation: "RacingLine",
+    name: "RacingLine",
+    preferredDisplayName: "ABBREVIATION" as const,
+    imageUrl: "https://placehold.co/100x100/fecaca/7f1d1d?text=RL",
+  },
 }
 
 type NotificationExample = {
@@ -225,6 +240,21 @@ const notificationExamples: NotificationExample[] = [
       actorGroup: null,
     }),
     renderPayload: () => <NotificationJobListingPayload jobListing={jobListing} />,
+  },
+  {
+    notification: createNotification({
+      id: "notification-sidequest",
+      link: { type: "SIDEQUEST", sidequestId: sidequest.id },
+      type: "NEW_SIDEQUEST",
+      title: "Ny Sidequest: Karting på Lade",
+      shortDescription: "RacingLine har publisert en ny Sidequest.",
+      actorGroup: {
+        abbreviation: "RacingLine",
+        name: "RacingLine",
+        preferredDisplayName: "ABBREVIATION",
+      },
+    }),
+    renderPayload: () => <NotificationSidequestPayload sidequest={sidequest} />,
   },
   {
     notification: createNotification({
