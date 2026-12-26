@@ -203,6 +203,23 @@ export function getInterviewCalendarBounds(days: InterviewDay[]) {
   }
 }
 
+export function areInterviewIntervalsEqual(
+  first: CommitteeApplicationInterviewAvailability[],
+  second: CommitteeApplicationInterviewAvailability[]
+) {
+  if (first.length !== second.length) {
+    return false
+  }
+
+  const serialize = (intervals: CommitteeApplicationInterviewAvailability[]) =>
+    intervals
+      .map((interval) => `${interval.startsAt.getTime()}-${interval.endsAt.getTime()}`)
+      .toSorted()
+      .join()
+
+  return serialize(first) === serialize(second)
+}
+
 export function formatInterviewTime(interval: CommitteeApplicationInterviewAvailability) {
   const start = format(interval.startsAt, "HH:mm")
   const end = getEndMinute(interval) === MINUTES_PER_DAY ? "24:00" : format(interval.endsAt, "HH:mm")
