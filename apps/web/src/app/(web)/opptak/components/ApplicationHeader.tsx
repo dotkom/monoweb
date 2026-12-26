@@ -14,7 +14,8 @@ export const ApplicationHeader = ({ periodName, titles, stepIndex, children }: A
 
   useEffect(() => {
     document.title = `${title} | Komitéopptak | Online`
-    document.getElementById("application-step-title")?.focus()
+    window.scrollTo({ top: 0, behavior: "instant" })
+    document.getElementById("application-step-title")?.focus({ preventScroll: true })
   }, [title])
 
   return (
