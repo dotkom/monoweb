@@ -3,13 +3,11 @@ import type { AttendanceService } from "../event/attendance-service"
 import type { PaymentWorkflowService } from "./payment-workflow-service"
 import { createTaskDefinition, createTaskHandler, type TaskHandlers } from "../task/task-definition"
 import { AttendeeSchema } from "../event/attendance"
-import { isTransientStripeError } from "./stripe-payment"
 
 export const PAYMENT_TASKS = {
   CHARGE_ATTENDEE: createTaskDefinition({
     type: "CHARGE_ATTENDEE",
     isHighPriority: true,
-    isTransientError: isTransientStripeError,
     getSchema: () =>
       z.object({
         attendeeId: AttendeeSchema.shape.id,
@@ -18,7 +16,6 @@ export const PAYMENT_TASKS = {
   }),
   OPEN_PAYMENT_CHECKOUT: createTaskDefinition({
     type: "OPEN_PAYMENT_CHECKOUT",
-    canRestart: true,
     getSchema: () =>
       z.object({
         paymentAttemptId: z.string(),
@@ -34,8 +31,8 @@ export function getPaymentTaskHandlers(
     CHARGE_ATTENDEE: createTaskHandler(PAYMENT_TASKS.CHARGE_ATTENDEE, (client, data) =>
       attendanceService.executeChargeAttendeeTask(client, data)
     ),
-    OPEN_PAYMENT_CHECKOUT: createTaskHandler(PAYMENT_TASKS.OPEN_PAYMENT_CHECKOUT, async (client, data) => {
-      await paymentWorkflowService.openCheckout(client, data.paymentAttemptId)
-    }),
+    OPEN_PAYMENT_CHECKOUT: createTaskHandler(PAYMENT_TASKS.OPEN_PAYMENT_CHECKOUT, (client, data) =>
+      paymentWorkflowService.executeOpenPaymentCheckoutTask(client, data)
+    ),
   }
 }

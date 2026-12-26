@@ -33,6 +33,24 @@ describe("claiming due tasks", () => {
     expect(await core.taskService.claimNextTask(dbClient)).toBeNull()
   })
 
+  it("reclaims a timed-out feedback task only once", async () => {
+    const startedAt = new Date(Date.now() - 6 * 60_000)
+    await dbClient.task.create({
+      data: {
+        id: "feedback",
+        type: "SEND_FEEDBACK_FORM_EMAILS",
+        status: "RUNNING",
+        scheduledAt: startedAt,
+        processedAt: startedAt,
+      },
+    })
+
+    const task = await core.taskService.claimNextTask(dbClient)
+    expect(task?.id).toBe("feedback")
+    expect(task?.processedAt.getTime()).toBeGreaterThan(startedAt.getTime())
+    expect(await core.taskService.claimNextTask(dbClient)).toBeNull()
+  })
+
   it("skips a task locked by another worker and claims only eligible rows", async () => {
     const overdue = new Date(Date.now() - 60 * 60_000)
     const future = new Date(Date.now() + 60 * 60_000)
@@ -64,7 +82,7 @@ describe("claiming due tasks", () => {
           type: "MERGE_ATTENDANCE_POOLS",
           status: "RUNNING",
           scheduledAt: overdue,
-          processedAt: overdue,
+          processedAt: new Date(Date.now() - 4 * 60_000),
         },
         {
           id: "completed",

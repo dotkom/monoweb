@@ -20,8 +20,14 @@ something happens to go wrong later on in that call, the entire database change 
 began. This is important so we don't schedule tasks that will eventually fail because something else failed when the
 task was scheduled.
 
-Each task handler chooses its own transaction boundaries. For example, the attendance handler merges pools in a
-transaction. The executor records the outcome separately so a rollback cannot undo the status update.
+The handler passes the database client and validated payload to the service method. The method starts a transaction
+around any changes that must succeed together. For example, the attendance service moves attendees and deletes
+the old pools in one transaction. The executor records the outcome separately so a rollback cannot undo the status update.
+
+The service can request another attempt by throwing `RetryableTaskError` or skip obsolete work by throwing
+`TaskSkippedError`. Other errors fail the task. After five minutes in `RUNNING`, another worker can reclaim
+any supported task, even if the original worker is still running. The original worker can no longer update
+the task's status, but both workers may perform the same work.
 
 ## Components
 
@@ -49,8 +55,7 @@ So the event system effectively has five components.
 As seen in the diagram, the Postgres database is used by absolutely everything in the task system. Whenever the task
 scheduler has a new task it wants to schedule, it creates a new record in the Postgres database under the task table.
 Task discovery reads from this table to determine the available jobs and forwards them to the task executor. When the
-task executor has finished a task, it will then update the database and mark the job as either completed or failed based
-on the job outcome.
+task executor has finished a task, it will then update the database and record the job outcome.
 
 ![Task Infrastructure on Local PostgreSQL](../attachments/postgres-task-system.png)
 
