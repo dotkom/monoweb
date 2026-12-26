@@ -858,14 +858,14 @@ describe("committee application interview lifecycle", () => {
             startsAt: new Date("2026-10-13T12:00:00Z"),
             endsAt: new Date("2026-10-13T12:30:00Z"),
             locationName: "Room",
-            locationUrl: null,
+            locationUrl: "https://use.mazemap.com/#v=1&campusid=1&sharepoitype=poi&sharepoi=1",
           },
           {
             id: randomUUID(),
             startsAt: new Date("2026-10-13T14:00:00Z"),
             endsAt: new Date("2026-10-13T14:30:00Z"),
             locationName: "Room",
-            locationUrl: null,
+            locationUrl: "https://use.mazemap.com/#v=1&campusid=1&sharepoitype=poi&sharepoi=1",
           },
         ],
       })

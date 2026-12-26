@@ -15,6 +15,7 @@ type AvailabilityCalendarHeaderProps = {
   interviewDuration: CommitteeApplicationInterviewDuration
   isSaving: boolean
   hasSaveError: boolean
+  hasIncompleteRoom: boolean
   readOnlyReason?: string
   onInterviewDurationChange: (interviewDuration: CommitteeApplicationInterviewDuration) => void
 }
@@ -24,6 +25,7 @@ export function AvailabilityCalendarHeader({
   interviewDuration,
   isSaving,
   hasSaveError,
+  hasIncompleteRoom,
   readOnlyReason,
   onInterviewDurationChange,
 }: AvailabilityCalendarHeaderProps) {
@@ -34,7 +36,12 @@ export function AvailabilityCalendarHeader({
           Tilgjengelighet for {committeeName}
         </Title>
         {readOnlyReason === undefined ? (
-          <SaveStatus isSaving={isSaving} isDirty={hasSaveError} />
+          <SaveStatus
+            isSaving={isSaving}
+            isDirty={hasSaveError}
+            isPersisted={!hasIncompleteRoom}
+            labels={{ unpersisted: "Velg et rom for å lagre" }}
+          />
         ) : (
           <div className="flex items-center gap-1.5 text-muted-foreground">
             <IconLock size={16} />

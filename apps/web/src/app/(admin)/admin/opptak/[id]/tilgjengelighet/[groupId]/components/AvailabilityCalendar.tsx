@@ -33,7 +33,7 @@ import { cn, Text, Tooltip, TooltipContent, TooltipTrigger } from "@dotkomonline
 import interactionPlugin from "@fullcalendar/interaction"
 import { IconAlertTriangle, IconLock } from "@tabler/icons-react"
 import { differenceInMinutes } from "date-fns"
-import { type CSSProperties, useMemo, useRef } from "react"
+import { type CSSProperties, useMemo, useRef, useState } from "react"
 import { MazemapRoom } from "../../../../components/mazemap/MazemapRoom"
 
 export type AvailabilitySlot = SlotInterval & {
@@ -92,6 +92,7 @@ type SlotSelectionProps = {
   isActive: boolean
   laneIndex: number
   colorIndex: number
+  shouldAutoFocusRoom: boolean
   onUpdate: (patch: Partial<AvailabilitySlot>) => void
   onCollapse: () => void
   onRemove: () => void
@@ -104,6 +105,7 @@ function SlotSelection({
   isActive,
   laneIndex,
   colorIndex,
+  shouldAutoFocusRoom,
   onUpdate,
   onCollapse,
   onRemove,
@@ -141,6 +143,7 @@ function SlotSelection({
           room={slot.room}
           link={slot.link}
           isCompact
+          shouldAutoFocus={shouldAutoFocusRoom}
           onSelect={(room, link) => {
             onUpdate({ room, link })
             onCollapse()
@@ -170,6 +173,7 @@ export function AvailabilityCalendar({
   const isReadOnly = readOnlyReason !== undefined
   const sectionRef = useRef<HTMLElement>(null)
   const pendingSlotIdRef = useRef<string | null>(null)
+  const [requestedExpandedId, setRequestedExpandedId] = useState<string | null>(null)
 
   const slotLanes = useMemo(() => findSlotLanes(selected), [selected])
   const slotColorIndexes = useMemo(() => findSlotColorIndexes(selected), [selected])
@@ -247,6 +251,7 @@ export function AvailabilityCalendar({
 
         if (fitsLanes(interval)) {
           pendingSlotIdRef.current = null
+          setRequestedExpandedId(interval.id)
           onChange([...selected, { ...interval, room: "", link: "" }])
         }
       }}
@@ -271,12 +276,14 @@ export function AvailabilityCalendar({
       slots={selected}
       getSlotId={(slot) => slot.id}
       fieldSelector={SLOT_FIELD_SELECTOR}
+      requestedExpandedId={requestedExpandedId}
       renderSlot={(slot, { timeText, isActive, collapse }) => (
         <SlotSelection
           slot={slot}
           interviewsEndTime={period.interviewsEndTime}
           timeText={timeText}
           isActive={isActive && !isReadOnly}
+          shouldAutoFocusRoom={slot.id === requestedExpandedId}
           laneIndex={slotLanes.get(slot.id) ?? 0}
           colorIndex={slotColorIndexes.get(slot.id) ?? 0}
           onUpdate={(patch) => updateSlot(slot.id, patch)}
