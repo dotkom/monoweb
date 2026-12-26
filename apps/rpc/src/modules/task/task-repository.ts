@@ -14,6 +14,7 @@ import type { TaskDefinition } from "./task-definition"
 
 export interface TaskRepository {
   create(handle: DBHandle, type: TaskType, data: TaskWrite): Promise<Task>
+  createMany(handle: DBHandle, type: TaskType, data: TaskWrite[]): Promise<void>
   update(
     handle: DBHandle,
     taskId: TaskId,
@@ -46,6 +47,18 @@ export function getTaskRepository(definitions: TaskDefinition[]): TaskRepository
       })
 
       return parseOrReport(TaskSchema, task)
+    },
+
+    async createMany(handle, type, data) {
+      const scheduledTasks = data.map((task) => ({
+        ...task,
+        payload: task.payload ?? undefined,
+        type,
+      }))
+
+      await handle.task.createMany({
+        data: scheduledTasks,
+      })
     },
 
     async update(handle, taskId, data, oldStatus, processedAt) {

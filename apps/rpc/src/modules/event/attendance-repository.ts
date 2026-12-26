@@ -16,7 +16,11 @@ import {
   AttendeePaymentSchema,
   AttendeeSchema,
   type AttendeeWrite,
+  type AttendeeWithAttendance,
+  AttendeeWithAttendanceSchema,
+  type PoolOccupancy,
   getAttendeeRegistrationEligibleAt,
+  PoolOccupancySchema,
 } from "./attendance"
 import type { EventId } from "./event"
 import { buildPaymentView } from "../payment/payment"
@@ -132,6 +136,15 @@ export interface AttendanceRepository {
   deleteAttendancePoolsByIds(handle: DBHandle, attendancePoolIds: AttendancePoolId[]): Promise<void>
   lockPool(handle: DBHandle, poolId: AttendancePoolId): Promise<number>
   hasRoomForReservation(handle: DBHandle, poolId: AttendancePoolId): Promise<boolean>
+
+  findAttendeeWithAttendance(handle: DBHandle, attendeeId: AttendeeId): Promise<AttendeeWithAttendance | null>
+  registerAttendees(
+    handle: DBHandle,
+    poolId: AttendancePoolId,
+    attendeeIds: AttendeeId[],
+    registeredAt: Date
+  ): Promise<AttendeeId[]>
+  getPoolOccupancies(handle: DBHandle, attendanceId: AttendanceId): Promise<PoolOccupancy[]>
 }
 
 export function getAttendanceRepository(): AttendanceRepository {
@@ -548,7 +561,8 @@ export function getAttendanceRepository(): AttendanceRepository {
     },
 
     async hasRoomForReservation(handle, poolId) {
-      // We count after acquiring the lock so we see reservations committed while we waited.
+      // Adding capacity to a pool allows the admin to fill new seats, so we lock the pool to prevent double
+      // reservations.
       const capacity = await this.lockPool(handle, poolId)
 
       if (capacity <= 0) {
@@ -565,6 +579,83 @@ export function getAttendanceRepository(): AttendanceRepository {
       })
 
       return registeredAttendees < capacity
+    },
+
+    async findAttendeeWithAttendance(handle, attendeeId) {
+      const attendee = await handle.attendee.findUnique({
+        where: {
+          id: attendeeId,
+        },
+        include: {
+          ...attendeeInclude,
+          attendance: {
+            select: {
+              attendancePrice: true,
+              deregisterDeadline: true,
+            },
+          },
+        },
+      })
+
+      if (attendee === null) {
+        return null
+      }
+
+      return parseOrReport(AttendeeWithAttendanceSchema, normalizeAttendee(attendee))
+    },
+
+    async registerAttendees(handle, poolId, attendeeIds, registeredAt) {
+      const registeredAttendees = await handle.attendee.updateManyAndReturn({
+        where: {
+          attendancePoolId: poolId,
+          registeredAt: null,
+          id: {
+            in: attendeeIds,
+          },
+        },
+        data: {
+          registeredAt,
+        },
+        select: {
+          id: true,
+        },
+      })
+
+      const result = parseOrReport(AttendeeSchema.pick({ id: true }).array(), registeredAttendees)
+
+      return result.map((attendee) => attendee.id)
+    },
+
+    async getPoolOccupancies(handle, attendanceId) {
+      const pools = await handle.attendancePool.findMany({
+        where: {
+          attendanceId,
+        },
+        select: {
+          id: true,
+          capacity: true,
+          _count: {
+            select: {
+              attendees: {
+                where: {
+                  registeredAt: {
+                    not: null,
+                  },
+                },
+              },
+            },
+          },
+        },
+      })
+
+      const poolOccupancies = pools.map(({ id, capacity, _count }) => ({
+        poolId: id,
+        capacity,
+        registeredCount: _count.attendees,
+        isPoolFull: capacity !== 0 && _count.attendees >= capacity,
+      }))
+
+      return parseOrReport(PoolOccupancySchema.array(), poolOccupancies)
     },
   }
 }
