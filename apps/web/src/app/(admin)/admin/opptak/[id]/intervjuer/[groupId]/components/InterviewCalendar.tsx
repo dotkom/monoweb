@@ -167,7 +167,11 @@ export function InterviewCalendar({ period, interviews, focusDate, onFocusDate }
           reschedule.mutate(
             {
               interviewId: interview.id,
-              interview: { startsAt, locationName: interview.locationName },
+              interview: {
+                startsAt,
+                locationName: interview.locationName,
+                locationUrl: interview.locationUrl,
+              },
             },
             {
               onError: () => {
@@ -241,8 +245,10 @@ export function InterviewCalendar({ period, interviews, focusDate, onFocusDate }
             {isMoving && (
               <InterviewForm
                 submitLabel="Flytt intervju"
+                description="Avtal tidspunktet med søkeren før du flytter intervjuet."
                 startsAt={dialog.requestedStart ?? selectedInterview.startsAt}
                 locationName={selectedInterview.locationName}
+                locationUrl={selectedInterview.locationUrl}
                 isSaving={reschedule.isPending}
                 error={moveError}
                 onCancel={() => {

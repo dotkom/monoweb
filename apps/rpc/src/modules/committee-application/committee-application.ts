@@ -135,6 +135,7 @@ const InterviewSlotSchema = CommitteeApplicationInterviewIntervalSchema.safeExte
   applicationGroupId: z.string(),
   interviewBlockId: z.string().nullable(),
   roomOverride: z.string().optional(),
+  roomOverrideUrl: z.string().nullable().optional(),
 })
 
 export type InterviewSlot = z.infer<typeof InterviewSlotSchema>
@@ -305,6 +306,7 @@ export type CommitteeApplicationInterviewPlacement = z.infer<typeof CommitteeApp
 export const InterviewSlotInputSchema = z.object({
   startsAt: z.date(),
   locationName: z.string().trim().min(1),
+  locationUrl: z.string().trim().nullable().optional(),
 })
 
 export type InterviewSlotInput = z.infer<typeof InterviewSlotInputSchema>

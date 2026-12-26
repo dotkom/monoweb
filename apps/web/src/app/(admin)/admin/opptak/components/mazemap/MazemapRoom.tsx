@@ -18,16 +18,27 @@ import { useEffect, useRef, useState } from "react"
 import { useDebounce } from "use-debounce"
 
 const DEBOUNCE_MILLISECONDS = 250
-const TYPING_REASONS: string[] = ["input-change", "input-paste", "input-clear"]
+const TYPING_REASONS: string[] = ["input-change", "input-paste"]
 
 interface MazemapRoomProps {
+  id?: string
   room: string
   link: string
+  isCompact?: boolean
+  shouldShowInvalidMessage?: boolean
   onSelect: (room: string, link: string) => void
   onRoomChange: (room: string) => void
 }
 
-export const MazemapRoom = ({ room, link, onSelect, onRoomChange }: MazemapRoomProps) => {
+export const MazemapRoom = ({
+  id,
+  room,
+  link,
+  isCompact = false,
+  shouldShowInvalidMessage = true,
+  onSelect,
+  onRoomChange,
+}: MazemapRoomProps) => {
   const trpc = useTRPC()
   const [isOpen, setIsOpen] = useState(false)
   const [query] = useDebounce(room.trim(), DEBOUNCE_MILLISECONDS)
@@ -92,13 +103,18 @@ export const MazemapRoom = ({ room, link, onSelect, onRoomChange }: MazemapRoomP
         autoHighlight
       >
         <ComboboxInput
+          id={id}
           aria-label="Rom"
           aria-invalid={showsInvalid || undefined}
           placeholder="Søk etter rom"
           showTrigger={false}
-          className="h-8 [&_input[aria-invalid]]:border-0 [&_input[aria-invalid]]:ring-0"
+          className={
+            isCompact
+              ? "h-8 [&_input[aria-invalid]]:border-0 [&_input[aria-invalid]]:ring-0"
+              : "w-full [&_input[aria-invalid]]:border-0 [&_input[aria-invalid]]:ring-0"
+          }
         />
-        <ComboboxContent className="slot-popup">
+        <ComboboxContent anchor={containerRef} className="slot-popup min-w-(--anchor-width)">
           <ComboboxEmpty>{isFetching ? "Søker i Mazemap…" : "Ingen rom funnet"}</ComboboxEmpty>
           <ComboboxList>
             {(candidate: Room) => {
@@ -121,7 +137,7 @@ export const MazemapRoom = ({ room, link, onSelect, onRoomChange }: MazemapRoomP
         </ComboboxContent>
       </Combobox>
 
-      {showsInvalid && <FieldError className="text-xs">Velg et rom fra listen</FieldError>}
+      {shouldShowInvalidMessage && showsInvalid && <FieldError className="text-xs">Velg et rom fra listen</FieldError>}
     </div>
   )
 }
