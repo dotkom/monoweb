@@ -1,38 +1,19 @@
-import { type DBClient, Prisma, type PrismaClient } from "@dotkomonline/db"
+import type { DBClient } from "@dotkomonline/db"
 import { getLogger } from "@dotkomonline/logger"
 import { getCurrentUTC } from "@dotkomonline/utils"
 import { SpanStatusCode, trace } from "@opentelemetry/api"
 import { captureException } from "@sentry/node"
 import type { Configuration } from "../../configuration"
-import { IllegalStateError, TaskSkippedError } from "../../error"
+import { IllegalStateError, RetryableTaskError, TaskSkippedError } from "../../error"
 import type { RecurringTaskService } from "./recurring-task-service"
 import type { ClaimedTask, TaskType } from "./task"
-import type { TaskDefinition, TaskHandler } from "./task-definition"
+import type { TaskHandler } from "./task-definition"
 import type { TaskDiscoveryService } from "./task-discovery-service"
 import type { TaskSchedulingService } from "./task-scheduling-service"
 import type { TaskOutcome, TaskService } from "./task-service"
 
-// We retry connection pool timeouts, transaction errors and write conflicts.
-const TRANSIENT_DATABASE_ERRORS = new Set(["P2024", "P2028", "P2034"])
-
 export interface TaskExecutor {
   startWorker(client: DBClient, signal: AbortSignal): void
-}
-
-function shouldRetryTask(definition: TaskDefinition, error: unknown): boolean {
-  if (definition.canRestart === true) {
-    return true
-  }
-
-  if (definition.canRetry === false) {
-    return false
-  }
-
-  if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    return TRANSIENT_DATABASE_ERRORS.has(error.code)
-  }
-
-  return definition.isTransientError?.(error) === true
 }
 
 export function getLocalTaskExecutor(
@@ -73,7 +54,7 @@ export function getLocalTaskExecutor(
             status = "SKIPPED"
             logger.warn("Job with ID=%s skipped: %o", task.id, error)
           } else {
-            status = shouldRetryTask(handler.definition, error) ? "PENDING" : "FAILED"
+            status = error instanceof RetryableTaskError ? "PENDING" : "FAILED"
             logger.error("Job with ID=%s failed: %o", task.id, error)
             span.setStatus({ code: SpanStatusCode.ERROR })
 
@@ -95,7 +76,7 @@ export function getLocalTaskExecutor(
     })
   }
 
-  async function drainTasks(client: PrismaClient, signal: AbortSignal) {
+  async function drainTasks(client: DBClient, signal: AbortSignal) {
     while (!signal.aborted) {
       const task = await taskDiscoveryService.claimNextTask()
 
@@ -129,7 +110,7 @@ export function getLocalTaskExecutor(
     signal.addEventListener("abort", () => clearTimeout(timer), { once: true })
   }
 
-  async function scheduleRecurringTasks(client: PrismaClient) {
+  async function scheduleRecurringTasks(client: DBClient) {
     await tracer.startActiveSpan("TaskExecutor/DiscoverTasks", { root: true }, async (span) => {
       try {
         logger.debug("TaskExecutor discovering and scheduling recurring tasks")

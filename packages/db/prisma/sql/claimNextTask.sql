@@ -1,8 +1,7 @@
 -- @param {DateTime} $1:claimedAt
 -- @param {DateTime} $2:retryIfStartedBefore
 -- @param $3:supportedTypes
--- @param $4:retriableTypes
--- @param $5:priorityTypes
+-- @param $4:priorityTypes
 
 WITH next_task AS (
   SELECT id
@@ -10,10 +9,10 @@ WITH next_task AS (
   WHERE type = ANY($3::task_type[])
     AND (
       (status = 'PENDING' AND scheduled_at <= $1)
-      OR (status = 'RUNNING' AND processed_at <= $2 AND type = ANY($4::task_type[]))
+      OR (status = 'RUNNING' AND processed_at <= $2)
     )
   ORDER BY
-    type = ANY($5::task_type[]) DESC,
+    type = ANY($4::task_type[]) DESC,
     scheduled_at,
     id
   LIMIT 1
