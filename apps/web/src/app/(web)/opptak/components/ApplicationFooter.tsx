@@ -11,6 +11,7 @@ interface ApplicationFooterProps {
   isPending: boolean
   showScrollHint: boolean
   nextLabel: string
+  pendingLabel?: string
 }
 
 export const ApplicationFooter = ({
@@ -20,6 +21,7 @@ export const ApplicationFooter = ({
   isPending,
   showScrollHint,
   nextLabel,
+  pendingLabel = "Sender søknaden…",
 }: ApplicationFooterProps) => {
   return (
     <footer ref={ref} className={cn(styles.footer, "sticky bottom-0 z-30 flex gap-3 pt-4")}>
@@ -34,7 +36,7 @@ export const ApplicationFooter = ({
         <GroupReviewButton />
       ) : (
         <Button type="submit" variant="default" size="xl" disabled={!canContinue || isPending} className="h-16 flex-1">
-          {isPending ? "Sender søknaden…" : nextLabel}
+          {isPending ? pendingLabel : nextLabel}
           <IconArrowNarrowRight className="size-5" />
         </Button>
       )}
