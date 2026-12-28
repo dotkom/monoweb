@@ -16,6 +16,7 @@ import {
 import { type FC, useEffect, useState } from "react"
 import type { DeregisterReasonFormResult } from "../DeregisterModal"
 import { getAttendanceStatus } from "../attendanceStatus"
+import eventStyles from "../EventColors.module.css"
 import { deregistrationRejectionMessages } from "./deregistrationRejectionMessages"
 import { registrationRejectionMessages } from "./registrationRejectionMessages"
 import transitionStyles from "./AttendanceTransition.module.css"
@@ -64,7 +65,7 @@ const getButtonColor = (
   hasMergeDelay: boolean
 ) => {
   if (disabled) {
-    return "bg-gray-200 dark:bg-stone-700"
+    return "bg-(--attendance-disabled-surface) dark:bg-(--attendance-disabled-surface)"
   }
 
   if (attendee) {
@@ -271,7 +272,7 @@ export const RegistrationButton: FC<RegistrationButtonProps> = ({
           aria-label="Avbryt avmelding"
           onClick={() => setConfirmDeregister(false)}
           disabled={isLoading}
-          className="rounded-lg aspect-square h-full min-w-16 px-0 bg-gray-200 hover:bg-gray-100 dark:bg-stone-700 dark:hover:bg-stone-600"
+          className={cn("rounded-lg aspect-square h-full min-w-16 px-0", eventStyles.attendanceButton)}
         >
           <IconX className="size-(--status-icon-size)" />
         </Button>

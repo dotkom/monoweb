@@ -34,6 +34,7 @@ import { LocationBox } from "./TimeLocationBox/LocationBox"
 import { TimeBox } from "./TimeLocationBox/TimeBox"
 import { EventTurnstileProvider } from "./EventTurnstileProvider"
 import type { EventListSubscription } from "../hooks/useEventListSubscription"
+import eventStyles from "./EventColors.module.css"
 
 const eventPreviewSearchKeys = ["event", "id"] as const
 
@@ -316,7 +317,7 @@ function EventPreviewDetails({
   const showDescription = event.description !== ""
 
   return (
-    <div className="flex w-full min-w-0 max-w-full flex-col gap-8 mb-17">
+    <div className={cn("flex w-full min-w-0 max-w-full flex-col gap-8 mb-17", eventStyles.colors)}>
       <div className="flex min-w-0 flex-col gap-8">
         <div className="flex min-w-0 flex-col gap-4">
           <EventHeader event={event} smallTitle />

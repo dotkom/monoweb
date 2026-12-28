@@ -5,6 +5,7 @@ import { getEventContactEmails, type Event } from "@dotkomonline/rpc/event"
 import { Button } from "@dotkomonline/ui"
 import { IconEditFilled, IconMail } from "@tabler/icons-react"
 import { EventCalendarButton } from "./EventCalendarButton"
+import eventStyles from "./EventColors.module.css"
 import { OrganizerList } from "./OrganizerList"
 
 interface EventSubheaderProps {
@@ -18,7 +19,7 @@ export function EventSubheader({ event, isCalendarButtonVisible, showAdminLink }
   const adminUrl = new URL(`/admin/arrangementer/${event.id}`, env.NEXT_PUBLIC_ORIGIN).toString()
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-4">
+    <div className="flex min-w-0 flex-wrap items-center gap-4 text-(color:--event-organizers-foreground)">
       <OrganizerList organizers={organizers} />
 
       <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -30,7 +31,7 @@ export function EventSubheader({ event, isCalendarButtonVisible, showAdminLink }
             title="Kontakt arrangørene"
             description={`Send en melding angående ${event.title}. Du vil få en kopi på e-post.`}
           >
-            <Button variant="secondary" className="rounded-full bg-transparent text-base pl-2.5" type="button">
+            <Button variant="secondary" className={eventStyles.eventAction} type="button">
               <IconMail aria-hidden className="size-5" />
               Kontakt
             </Button>

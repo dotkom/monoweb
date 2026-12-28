@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react"
 import { Fragment } from "react"
-import { Text } from "@dotkomonline/ui"
+import { Text, cn } from "@dotkomonline/ui"
 import {
   createAttendanceWithRegisteredUser,
   createAttendanceWithQueuedUser,
@@ -11,6 +11,7 @@ import {
   createMockUser,
 } from "../../../../../../.ladle/fixtures/attendance"
 import { RegistrationButton } from "./RegistrationButton"
+import eventStyles from "../EventColors.module.css"
 
 const noop = () => {}
 const baseProps = {
@@ -197,7 +198,7 @@ export const AllStates = () => {
     },
   ]
   return (
-    <div className="overflow-x-auto">
+    <div className={cn("overflow-x-auto", eventStyles.colors)}>
       <div className="grid min-w-[780px] max-w-6xl grid-cols-3 items-start gap-x-6 gap-y-8">
         {columns.map((column) => (
           <Text key={column.label} className="font-medium">

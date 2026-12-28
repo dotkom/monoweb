@@ -94,7 +94,7 @@ export const MainPoolCard: FC<MainPoolCardProps> = ({
   const cardClassname = cn(
     "flex flex-col w-full min-h-40 gap-2 p-3 rounded-lg",
     "items-center text-center text-base justify-center",
-    "bg-gray-100 dark:bg-stone-700"
+    "bg-(--attendance-pool-surface)"
   )
 
   if (!user) {
@@ -295,20 +295,24 @@ export const MainPoolCard: FC<MainPoolCardProps> = ({
       className={cn(
         "flex flex-col w-full overflow-hidden text-base transition-[background-color,border-radius] duration-260 ease-smooth motion-reduce:transition-none",
         hasAttachedActionBelow ? "rounded-t-xl rounded-b-md" : "rounded-xl",
-        !isActionRequired && !attendee && "bg-gray-100 dark:bg-stone-700/50",
+        !isActionRequired &&
+          attendee === null &&
+          "bg-(--attendance-pool-surface) dark:bg-(--attendance-pool-surface)/50",
         isRegistered && "bg-green-100 dark:bg-green-900",
-        isReserved && !isActionRequired && "bg-gray-100 dark:bg-stone-700",
+        isReserved && !isActionRequired && "bg-(--attendance-pool-surface)",
         !isActionRequired && isQueued && "bg-indigo-100 dark:bg-indigo-900/75"
       )}
     >
       <div
         className={cn(
           "flex flex-row gap-2 px-3 py-2 justify-center text-sm font-bold transition-colors duration-260 ease-smooth motion-reduce:transition-none",
-          !attendee && "bg-gray-200 dark:bg-stone-700",
+          attendee === null && "bg-(--attendance-pool-header)",
           isRegistered && "bg-green-200 dark:bg-green-800",
-          isReserved && !isActionRequired && "bg-gray-200 dark:bg-stone-700",
+          isReserved && !isActionRequired && "bg-(--attendance-pool-header)",
           isQueued && !isActionRequired && "bg-indigo-200 dark:bg-indigo-900",
-          isActionRequired && !attendee && "bg-gray-200 dark:bg-stone-700/50",
+          isActionRequired &&
+            attendee === null &&
+            "bg-(--attendance-pool-header) dark:bg-(--attendance-pool-header)/50",
           isActionRequired && isReserved && "bg-yellow-200 dark:bg-[#6a4422]",
           isActionRequired && isQueued && "bg-fuchsia-200 dark:bg-fuchsia-900/75"
         )}

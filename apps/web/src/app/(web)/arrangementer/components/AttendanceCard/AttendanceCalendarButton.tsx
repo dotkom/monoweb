@@ -47,6 +47,7 @@ export function AttendanceCalendarButton({ event, attendance }: AttendanceCalend
       googleCalendarUrl={googleCalendarUrl}
       ariaLabel="Legg påmelding i kalender"
       size="icon"
+      className="bg-(--attendance-calendar-surface)"
       icsBody={icsBody}
       icsFilename={icsFilename}
     />

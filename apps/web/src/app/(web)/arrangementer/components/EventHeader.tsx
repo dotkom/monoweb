@@ -24,7 +24,7 @@ export const EventHeader: FC<Props> = ({ event, smallTitle = false }) => {
         tiltMaxAngleY={0.25}
         glareMaxOpacity={0.1}
         glareBorderRadius="var(--radius-xl)"
-        className="rounded-xl bg-gray-100 dark:bg-stone-800/50"
+        className="rounded-xl bg-(--event-banner-surface)"
       >
         <div className="group relative w-full aspect-video md:aspect-24/9 overflow-hidden rounded-xl">
           {event.imageUrl ? (
@@ -79,7 +79,10 @@ export const EventHeader: FC<Props> = ({ event, smallTitle = false }) => {
         <Title
           element="h1"
           title={event.title}
-          className={cn("text-3xl sm:line-clamp-3 leading-snug", !smallTitle && "sm:text-4xl")}
+          className={cn(
+            "text-3xl sm:line-clamp-3 leading-snug text-(color:--event-title-foreground)",
+            !smallTitle && "sm:text-4xl"
+          )}
         >
           {event.title}
         </Title>
