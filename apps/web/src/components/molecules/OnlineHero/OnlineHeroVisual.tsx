@@ -160,7 +160,7 @@ export const OnlineHeroVisual: FC<OnlineHeroVisualProps> = ({ className }) => {
         {isSceneVisible && isMounted && (
           <div
             ref={containerRef}
-            className="absolute inset-0 overflow-hidden rounded-[40%] mask-[radial-gradient(ellipse_closest-side,black_85%,transparent)]"
+            className="absolute inset-0 overflow-hidden rounded-[40%] mask-[radial-gradient(50%_50%_at_49%_48%,black_88%,transparent)]"
           >
             <Spline scene={SPLINE_SCENE_URL} onLoad={onSplineLoad} onSplineMouseDown={lightSwitch} />
           </div>
