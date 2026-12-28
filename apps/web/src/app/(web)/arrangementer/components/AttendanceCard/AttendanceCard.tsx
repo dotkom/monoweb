@@ -201,7 +201,7 @@ export const AttendanceCard = ({
 
   return (
     <div className="flex flex-col gap-6 sm:gap-2">
-      <section className="flex flex-col gap-4 min-h-24 text-base sm:p-2 sm:rounded-2xl sm:border-2 sm:border-gray-100 sm:dark:border-stone-800 sm:dark:bg-stone-800">
+      <section className="flex flex-col gap-4 min-h-24 text-base sm:p-2 sm:rounded-2xl sm:border sm:border-gray-100 sm:dark:border-stone-800 sm:dark:bg-stone-800">
         <div className="flex flex-row items-center justify-between gap-2 pt-2 sm:pl-3 sm:pr-2">
           <Title element="h2" size="md">
             Påmelding

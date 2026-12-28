@@ -78,7 +78,7 @@ const AttendanceBoxPoolSmall = ({ pool, attendance }: AttendanceBoxPoolSmallProp
 
   return (
     <div
-      className="flex flex-row justify-between items-center py-2 sm:px-3 sm:bg-gray-50 sm:border sm:border-gray-200 sm:dark:bg-white/3 sm:dark:border-stone-700 sm:rounded-lg"
+      className="flex flex-row justify-between items-center py-2 sm:px-3 sm:bg-gray-50 sm:dark:bg-white/3 sm:rounded-lg"
       key={pool.id}
     >
       <div className="flex flex-row gap-2 items-center">
@@ -115,7 +115,7 @@ const DelayPill = ({ mergeDelayHours }: DelayPillProps) => {
   return (
     <Tooltip delayDuration={100}>
       <TooltipTrigger asChild>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.75 text-muted-foreground">
           <IconHourglassEmpty className="size-3.5" />
           <Text className="text-xs">{mergeDelayHours ? `${mergeDelayHours}t` : "TBD"}</Text>
         </div>
