@@ -19,7 +19,7 @@ const DRAG_THRESHOLD_PX = 4
 const HINT_DURATION_MS = secondsToMilliseconds(3)
 
 // How many plain (non-dragging, non-light-switch) clicks before the hint is displayed
-const CLICKS_BEFORE_HINT = 3
+const CLICKS_BEFORE_HINT = 2
 
 interface SplineInstance {
   setVariable?: (name: string, value: boolean | number | string) => void
