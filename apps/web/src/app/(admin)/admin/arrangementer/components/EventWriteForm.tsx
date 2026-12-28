@@ -6,7 +6,7 @@ import { useMentionSearch } from "@admin/lib/use-mention-search"
 import { CompanySelectField } from "@/components/forms/CompanySelectField"
 import { DateTimePickerField } from "@/components/forms/DateTimePickerField"
 import { Form } from "@/components/forms/Form"
-import { ImageUploadModalField } from "@/components/forms/ImageUploadModalField"
+import { ImageWithPaletteField } from "@/components/forms/ImageWithPaletteField"
 import { MultiSelectField } from "@/components/forms/MultiSelectField"
 import { RichTextField } from "@/components/forms/RichTextField"
 import { SelectField } from "@/components/forms/SelectField"
@@ -28,6 +28,26 @@ import { useForm, type UseFormReturn } from "react-hook-form"
 import { z } from "zod"
 import { useEventFileUploadMutation } from "../mutations"
 import { validateEventOrganizers, validateEventWrite } from "../validation"
+
+export const EVENT_IMAGE_FIELD_PROPS = {
+  name: "imageUrl",
+  label: "Bilde",
+  maxSizeKiB: EVENT_IMAGE_MAX_SIZE_KIB,
+  description: "Bildet bør passe sideforholdene 24:9 (arrangementsiden) og 16:9 (alle andre sider).",
+  aspectRatio: {
+    width: 24,
+    height: 9,
+  },
+  overlayAspectRatio: {
+    width: 16,
+    height: 9,
+  },
+  cropLegend: "Hold hovedmotivet innenfor hvit ramme (16:9). Hele utsnittet vises på arrangementsiden (24:9).",
+  showGrid: false,
+  paletteEnabledName: "colorPaletteEnabled",
+  paletteLabel: "Bruk farger fra arrangementsbildet",
+  paletteDescription: "Slå av for å bruke standardfargene på arrangementsiden.",
+} as const
 
 const EVENT_FORM_DATA_TYPE = EventTypeSchema.options.map((type) => ({
   value: type,
@@ -71,6 +91,7 @@ const DEFAULT_VALUES = {
   locationAddress: null,
   locationLink: null,
   imageUrl: null,
+  colorPaletteEnabled: true,
   hostingGroupIds: [],
   companyIds: [],
   contestId: null,
@@ -134,18 +155,7 @@ export function EventWriteForm({ onSubmit, disabled, submitLabel = "Opprett arra
         placeholder="https://..."
         description="Lenke til Google Maps eller MazeMap. Må være en gyldig lenke."
       />
-      <ImageUploadModalField
-        control={control}
-        name="imageUrl"
-        label="Bilde"
-        maxSizeKiB={EVENT_IMAGE_MAX_SIZE_KIB}
-        description="Bildet bør passe sideforholdene 24:9 (arrangementsiden) og 16:9 (alle andre sider)."
-        onFileUpload={uploadFile}
-        aspectRatio={{ width: 24, height: 9 }}
-        overlayAspectRatio={{ width: 16, height: 9 }}
-        cropLegend="Hold hovedmotivet innenfor hvit ramme (16:9). Hele utsnittet vises på arrangementsiden (24:9)."
-        showGrid={false}
-      />
+      <ImageWithPaletteField control={control} onFileUpload={uploadFile} {...EVENT_IMAGE_FIELD_PROPS} />
       <DateTimePickerField control={control} name="start" label="Starttidspunkt" required syncOffsetTo="end" />
       <DateTimePickerField
         control={control}

@@ -34,6 +34,8 @@ const authenticatedEvent: Event = {
   description: "Only visible to authenticated users",
   shortDescription: null,
   imageUrl: null,
+  colorPalette: null,
+  colorPaletteEnabled: true,
   locationTitle: null,
   locationAddress: null,
   locationLink: null,

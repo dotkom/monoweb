@@ -32,6 +32,7 @@ import { AttendanceSchema, AttendanceSummarySchema, AttendanceWriteSchema } from
 import { attendanceRouter } from "./attendance-router"
 import {
   BaseEventSchema,
+  buildEventView,
   buildEventWithAttendanceView,
   EventFilterQuerySchema,
   EventSchema,
@@ -514,13 +515,15 @@ const findUnansweredByUserProcedure = procedure
   .query(async ({ input, ctx }) => {
     const allEvents = await ctx.eventService.findEventsWithUnansweredFeedbackFormByUserId(ctx.prisma, input)
 
-    return allEvents.filter((event) =>
+    const visibleEvents = allEvents.filter((event) =>
       canViewUnansweredFeedback(
         ctx.principal,
         input,
         event.hostingGroups.map((group) => group.slug)
       )
     )
+
+    return visibleEvents.map((event) => buildEventView(event))
   })
 
 const isOrganizerProcedure = procedure
@@ -592,7 +595,7 @@ const findFeaturedEventsProcedure = procedure
     )
 
     const eventsWithAttendance = events.map((event) => ({
-      event,
+      event: buildEventView(event),
       attendance: attendances.find((attendance) => attendance.id === event.attendanceId) ?? null,
     }))
 

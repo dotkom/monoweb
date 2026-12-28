@@ -38,6 +38,7 @@ export default function EventPage() {
         hostingGroups={groups}
         disabled={!canEdit}
         defaultValues={defaultValues}
+        colorPalette={event.colorPalette}
         onSubmit={(data) => {
           const { hostingGroupIds, companyIds, ...eventData } = data
 

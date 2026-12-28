@@ -13,7 +13,7 @@ import type { Control, FieldValues, Path } from "react-hook-form"
 import { useController } from "react-hook-form"
 import { combineFieldDisabled, FieldShell, getFieldErrorMessage } from "./FieldShell"
 
-type ImageUploadModalFieldProps<TFieldValues extends FieldValues> = {
+export type ImageUploadModalFieldProps<TFieldValues extends FieldValues> = {
   control: Control<TFieldValues>
   name: Path<TFieldValues>
   label?: string

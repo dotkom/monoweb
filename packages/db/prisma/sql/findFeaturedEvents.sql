@@ -442,11 +442,14 @@ WITH
     FROM organic_ranking
   )
 
-SELECT scored_events.*
+SELECT scored_events.*, to_jsonb(image_color_palette) AS color_palette
 FROM scored_events
 
 INNER JOIN priority_ranking
   ON priority_ranking.id = scored_events.id
+
+LEFT JOIN image_color_palette
+  ON image_color_palette.event_id = scored_events.id
 
 -- Sort by the number of ordinary events preceding this event. Ordinary events come first
 -- within each gap, followed by priorities in organic order. This also works before pagination.

@@ -1,5 +1,11 @@
 import { TZDate } from "@date-fns/tz"
-import { buildAnyOfFilter, buildDateRangeFilter, buildSearchFilter, createSortOrder } from "@dotkomonline/utils"
+import {
+  buildAnyOfFilter,
+  buildDateRangeFilter,
+  buildSearchFilter,
+  createSortOrder,
+  ImagePaletteSchema,
+} from "@dotkomonline/utils"
 import { addWeeks, set } from "date-fns"
 import { z } from "zod"
 import { CompanySchema } from "../company/company"
@@ -40,6 +46,8 @@ export const BaseEventSchema = z.object({
   attendanceId: z.string().nullable(),
   parentId: z.string().nullable(),
   contestId: z.string().nullable(),
+  colorPalette: ImagePaletteSchema.nullable(),
+  colorPaletteEnabled: z.boolean(),
   metadataImportId: z.number().int().nullable(),
 })
 
@@ -68,6 +76,9 @@ export const EventWriteSchema = EventSchema.pick({
   locationLink: true,
   markForMissedAttendance: true,
   contestId: true,
+  colorPaletteEnabled: true,
+}).partial({
+  colorPaletteEnabled: true,
 })
 
 export type EventFilterQuery = z.infer<typeof EventFilterQuerySchema>
@@ -102,12 +113,23 @@ export const EventWithAttendanceViewSchema = EventWithAttendanceSchema.extend({
 })
 export type EventWithAttendanceView = z.infer<typeof EventWithAttendanceViewSchema>
 
+export function buildEventView<EventData extends BaseEvent>(event: EventData): EventData {
+  if (!event.colorPaletteEnabled || event.imageUrl === null) {
+    return {
+      ...event,
+      colorPalette: null,
+    }
+  }
+
+  return event
+}
+
 export function buildEventWithAttendanceView(
   { event, attendance }: EventWithAttendance,
   currentUserId: UserId | null
 ): EventWithAttendanceView {
   return {
-    event,
+    event: buildEventView(event),
     attendance: attendance === null ? null : buildAttendanceView(attendance, currentUserId),
   }
 }

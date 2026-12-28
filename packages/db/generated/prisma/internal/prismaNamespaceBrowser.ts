@@ -109,7 +109,8 @@ export const ModelName = {
   CommitteeApplication: 'CommitteeApplication',
   CommitteeApplicationGroupSelection: 'CommitteeApplicationGroupSelection',
   CommitteeApplicationInterviewBlock: 'CommitteeApplicationInterviewBlock',
-  CommitteeApplicationInterview: 'CommitteeApplicationInterview'
+  CommitteeApplicationInterview: 'CommitteeApplicationInterview',
+  ImageColorPalette: 'ImageColorPalette'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -320,6 +321,7 @@ export const EventScalarFieldEnum = {
   markForMissedAttendance: 'markForMissedAttendance',
   type: 'type',
   visibility: 'visibility',
+  colorPaletteEnabled: 'colorPaletteEnabled',
   attendanceId: 'attendanceId',
   parentId: 'parentId',
   contestId: 'contestId',
@@ -939,6 +941,20 @@ export const CommitteeApplicationInterviewScalarFieldEnum = {
 } as const
 
 export type CommitteeApplicationInterviewScalarFieldEnum = (typeof CommitteeApplicationInterviewScalarFieldEnum)[keyof typeof CommitteeApplicationInterviewScalarFieldEnum]
+
+
+export const ImageColorPaletteScalarFieldEnum = {
+  id: 'id',
+  vibrant: 'vibrant',
+  darkVibrant: 'darkVibrant',
+  lightVibrant: 'lightVibrant',
+  muted: 'muted',
+  darkMuted: 'darkMuted',
+  lightMuted: 'lightMuted',
+  eventId: 'eventId'
+} as const
+
+export type ImageColorPaletteScalarFieldEnum = (typeof ImageColorPaletteScalarFieldEnum)[keyof typeof ImageColorPaletteScalarFieldEnum]
 
 
 export const SortOrder = {

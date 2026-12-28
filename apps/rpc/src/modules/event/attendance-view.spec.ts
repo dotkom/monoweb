@@ -75,6 +75,8 @@ const event: Event = {
   description: "Event description",
   shortDescription: null,
   imageUrl: null,
+  colorPalette: null,
+  colorPaletteEnabled: true,
   locationTitle: null,
   locationAddress: null,
   locationLink: null,

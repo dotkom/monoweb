@@ -442,7 +442,8 @@ export const ModelName = {
   CommitteeApplication: 'CommitteeApplication',
   CommitteeApplicationGroupSelection: 'CommitteeApplicationGroupSelection',
   CommitteeApplicationInterviewBlock: 'CommitteeApplicationInterviewBlock',
-  CommitteeApplicationInterview: 'CommitteeApplicationInterview'
+  CommitteeApplicationInterview: 'CommitteeApplicationInterview',
+  ImageColorPalette: 'ImageColorPalette'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -458,7 +459,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "membership" | "user" | "company" | "group" | "groupMembership" | "groupMembershipRole" | "groupRole" | "interestGroupComment" | "attendance" | "attendancePool" | "attendee" | "event" | "eventFeaturedPriority" | "eventCompany" | "mark" | "markGroup" | "personalMark" | "privacyPermissions" | "notificationPermissions" | "eventHostingGroup" | "jobListing" | "jobListingLocation" | "offline" | "article" | "articleTag" | "articleTagLink" | "task" | "recurringTask" | "feedbackForm" | "feedbackQuestion" | "feedbackQuestionOption" | "feedbackQuestionAnswer" | "feedbackQuestionAnswerOptionLink" | "feedbackFormAnswer" | "auditTransaction" | "auditLog" | "deregisterReason" | "notificationRecipient" | "notification" | "contest" | "fadderuke" | "contestant" | "contestTeam" | "userFlag" | "userFlagLink" | "payment" | "paymentAttempt" | "paymentRefund" | "sidequest" | "sidequestRegistration" | "sidequestRequest" | "committeeApplicationPeriod" | "committeeApplicationPeriodOrganizer" | "committeeApplicationGroup" | "committeeApplicationGroupRepresentative" | "committeeApplication" | "committeeApplicationGroupSelection" | "committeeApplicationInterviewBlock" | "committeeApplicationInterview"
+    modelProps: "membership" | "user" | "company" | "group" | "groupMembership" | "groupMembershipRole" | "groupRole" | "interestGroupComment" | "attendance" | "attendancePool" | "attendee" | "event" | "eventFeaturedPriority" | "eventCompany" | "mark" | "markGroup" | "personalMark" | "privacyPermissions" | "notificationPermissions" | "eventHostingGroup" | "jobListing" | "jobListingLocation" | "offline" | "article" | "articleTag" | "articleTagLink" | "task" | "recurringTask" | "feedbackForm" | "feedbackQuestion" | "feedbackQuestionOption" | "feedbackQuestionAnswer" | "feedbackQuestionAnswerOptionLink" | "feedbackFormAnswer" | "auditTransaction" | "auditLog" | "deregisterReason" | "notificationRecipient" | "notification" | "contest" | "fadderuke" | "contestant" | "contestTeam" | "userFlag" | "userFlagLink" | "payment" | "paymentAttempt" | "paymentRefund" | "sidequest" | "sidequestRegistration" | "sidequestRequest" | "committeeApplicationPeriod" | "committeeApplicationPeriodOrganizer" | "committeeApplicationGroup" | "committeeApplicationGroupRepresentative" | "committeeApplication" | "committeeApplicationGroupSelection" | "committeeApplicationInterviewBlock" | "committeeApplicationInterview" | "imageColorPalette"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4828,6 +4829,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ImageColorPalette: {
+      payload: Prisma.$ImageColorPalettePayload<ExtArgs>
+      fields: Prisma.ImageColorPaletteFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ImageColorPaletteFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImageColorPalettePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ImageColorPaletteFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImageColorPalettePayload>
+        }
+        findFirst: {
+          args: Prisma.ImageColorPaletteFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImageColorPalettePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ImageColorPaletteFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImageColorPalettePayload>
+        }
+        findMany: {
+          args: Prisma.ImageColorPaletteFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImageColorPalettePayload>[]
+        }
+        create: {
+          args: Prisma.ImageColorPaletteCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImageColorPalettePayload>
+        }
+        createMany: {
+          args: Prisma.ImageColorPaletteCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ImageColorPaletteCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImageColorPalettePayload>[]
+        }
+        delete: {
+          args: Prisma.ImageColorPaletteDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImageColorPalettePayload>
+        }
+        update: {
+          args: Prisma.ImageColorPaletteUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImageColorPalettePayload>
+        }
+        deleteMany: {
+          args: Prisma.ImageColorPaletteDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ImageColorPaletteUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ImageColorPaletteUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImageColorPalettePayload>[]
+        }
+        upsert: {
+          args: Prisma.ImageColorPaletteUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImageColorPalettePayload>
+        }
+        aggregate: {
+          args: Prisma.ImageColorPaletteAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateImageColorPalette>
+        }
+        groupBy: {
+          args: Prisma.ImageColorPaletteGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ImageColorPaletteGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ImageColorPaletteCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ImageColorPaletteCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -5063,6 +5138,7 @@ export const EventScalarFieldEnum = {
   markForMissedAttendance: 'markForMissedAttendance',
   type: 'type',
   visibility: 'visibility',
+  colorPaletteEnabled: 'colorPaletteEnabled',
   attendanceId: 'attendanceId',
   parentId: 'parentId',
   contestId: 'contestId',
@@ -5682,6 +5758,20 @@ export const CommitteeApplicationInterviewScalarFieldEnum = {
 } as const
 
 export type CommitteeApplicationInterviewScalarFieldEnum = (typeof CommitteeApplicationInterviewScalarFieldEnum)[keyof typeof CommitteeApplicationInterviewScalarFieldEnum]
+
+
+export const ImageColorPaletteScalarFieldEnum = {
+  id: 'id',
+  vibrant: 'vibrant',
+  darkVibrant: 'darkVibrant',
+  lightVibrant: 'lightVibrant',
+  muted: 'muted',
+  darkMuted: 'darkMuted',
+  lightMuted: 'lightMuted',
+  eventId: 'eventId'
+} as const
+
+export type ImageColorPaletteScalarFieldEnum = (typeof ImageColorPaletteScalarFieldEnum)[keyof typeof ImageColorPaletteScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -6389,6 +6479,7 @@ export type GlobalOmitConfig = {
   committeeApplicationGroupSelection?: Prisma.CommitteeApplicationGroupSelectionOmit
   committeeApplicationInterviewBlock?: Prisma.CommitteeApplicationInterviewBlockOmit
   committeeApplicationInterview?: Prisma.CommitteeApplicationInterviewOmit
+  imageColorPalette?: Prisma.ImageColorPaletteOmit
 }
 
 /* Types for Logging */
