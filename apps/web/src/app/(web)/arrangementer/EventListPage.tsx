@@ -170,7 +170,7 @@ export const EventListPage = ({ initialListViewMode, groups }: EventListPageProp
           )}
 
           {isListView && (
-            <div className="mt-7 md:mt-[calc(--spacing(4)-var(--sidebar-height))] md:grid md:grid-cols-[minmax(0,1fr)_18rem] md:gap-x-6">
+            <div className="mt-7 md:mt-[calc(--spacing(4)-var(--sidebar-height))] md:grid md:grid-cols-[minmax(0,1fr)_18rem] md:gap-x-8.5">
               <div className="min-w-0 flex flex-col gap-4">
                 {countActiveEventFilters(filters) > 0 && (
                   <EventFilterChips
