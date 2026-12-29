@@ -19,6 +19,7 @@ import { useDebounce } from "use-debounce"
 
 const DEBOUNCE_MILLISECONDS = 250
 const TYPING_REASONS: string[] = ["input-change", "input-paste"]
+const EMPTY_ROOMS: Room[] = []
 
 interface MazemapRoomProps {
   id?: string
@@ -43,7 +44,9 @@ export const MazemapRoom = ({
 }: MazemapRoomProps) => {
   const trpc = useTRPC()
   const [isOpen, setIsOpen] = useState(false)
-  const [query] = useDebounce(room.trim(), DEBOUNCE_MILLISECONDS)
+  const [draftRoom, setDraftRoom] = useState(room)
+  const trimmedRoom = draftRoom.trim()
+  const [query] = useDebounce(trimmedRoom, DEBOUNCE_MILLISECONDS)
   const containerRef = useRef<HTMLDivElement>(null)
 
   const { data, isFetching } = useQuery(
@@ -52,6 +55,14 @@ export const MazemapRoom = ({
       { enabled: query !== "", staleTime: hoursToMilliseconds(1), placeholderData: keepPreviousData }
     )
   )
+
+  const rooms = data ?? EMPTY_ROOMS
+  const isWaitingForDebounce = trimmedRoom !== "" && trimmedRoom !== query
+  const isSearching = isWaitingForDebounce || isFetching
+
+  useEffect(() => {
+    setDraftRoom(room)
+  }, [room])
 
   useEffect(() => {
     const container = containerRef.current
@@ -89,14 +100,13 @@ export const MazemapRoom = ({
     return () => cancelAnimationFrame(frame)
   }, [shouldAutoFocus])
 
-  const showsInvalid = room.trim() !== "" && !isOpen && !hasValidMazemapRoom(room, link)
+  const showsInvalid = draftRoom.trim() !== "" && !isOpen && !hasValidMazemapRoom(room, link)
 
   return (
     <div ref={containerRef} data-slot="mazemap-room" className="flex min-h-0 flex-1 flex-col gap-1.5">
       <Combobox
-        open={isOpen}
         onOpenChange={setIsOpen}
-        items={data ?? []}
+        items={rooms}
         value={null}
         onValueChange={(selected: Room | null) => {
           if (selected === null) {
@@ -104,16 +114,15 @@ export const MazemapRoom = ({
           }
 
           onSelect(selected.name, selected.link)
-          setIsOpen(false)
         }}
-        inputValue={room}
+        inputValue={draftRoom}
         onInputValueChange={(next, eventDetails) => {
           if (!TYPING_REASONS.includes(eventDetails.reason)) {
             return
           }
 
+          setDraftRoom(next)
           onRoomChange(next)
-          setIsOpen(true)
         }}
         filter={null}
         itemToStringLabel={(candidate: Room) => candidate.name}
@@ -133,7 +142,7 @@ export const MazemapRoom = ({
           }
         />
         <ComboboxContent anchor={containerRef} className="slot-popup min-w-(--anchor-width)">
-          <ComboboxEmpty>{isFetching ? "Søker i Mazemap…" : "Ingen rom funnet"}</ComboboxEmpty>
+          <ComboboxEmpty>{isSearching ? "Laster..." : "Ingen rom funnet"}</ComboboxEmpty>
           <ComboboxList>
             {(candidate: Room) => {
               const details = [candidate.building, candidate.floor].filter((part) => part !== null).join(" · ")
