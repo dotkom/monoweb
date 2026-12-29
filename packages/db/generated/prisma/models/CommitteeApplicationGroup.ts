@@ -209,6 +209,7 @@ export type CommitteeApplicationGroupWhereInput = {
   group?: Prisma.XOR<Prisma.GroupScalarRelationFilter, Prisma.GroupWhereInput>
   applicationPeriod?: Prisma.XOR<Prisma.CommitteeApplicationPeriodScalarRelationFilter, Prisma.CommitteeApplicationPeriodWhereInput>
   interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockListRelationFilter
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeListRelationFilter
 }
 
 export type CommitteeApplicationGroupOrderByWithRelationInput = {
@@ -223,6 +224,7 @@ export type CommitteeApplicationGroupOrderByWithRelationInput = {
   group?: Prisma.GroupOrderByWithRelationInput
   applicationPeriod?: Prisma.CommitteeApplicationPeriodOrderByWithRelationInput
   interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockOrderByRelationAggregateInput
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeOrderByRelationAggregateInput
 }
 
 export type CommitteeApplicationGroupWhereUniqueInput = Prisma.AtLeast<{
@@ -241,6 +243,7 @@ export type CommitteeApplicationGroupWhereUniqueInput = Prisma.AtLeast<{
   group?: Prisma.XOR<Prisma.GroupScalarRelationFilter, Prisma.GroupWhereInput>
   applicationPeriod?: Prisma.XOR<Prisma.CommitteeApplicationPeriodScalarRelationFilter, Prisma.CommitteeApplicationPeriodWhereInput>
   interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockListRelationFilter
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeListRelationFilter
 }, "id" | "applicationPeriodId_groupId">
 
 export type CommitteeApplicationGroupOrderByWithAggregationInput = {
@@ -281,6 +284,7 @@ export type CommitteeApplicationGroupCreateInput = {
   group: Prisma.GroupCreateNestedOneWithoutApplicationPeriodGroupsInput
   applicationPeriod: Prisma.CommitteeApplicationPeriodCreateNestedOneWithoutGroupsInput
   interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockCreateNestedManyWithoutApplicationGroupInput
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutApplicationGroupInput
 }
 
 export type CommitteeApplicationGroupUncheckedCreateInput = {
@@ -293,6 +297,7 @@ export type CommitteeApplicationGroupUncheckedCreateInput = {
   applicationPeriodId: string
   encryptedPublishedApplicationIds?: string | null
   interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockUncheckedCreateNestedManyWithoutApplicationGroupInput
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutApplicationGroupInput
 }
 
 export type CommitteeApplicationGroupUpdateInput = {
@@ -305,6 +310,7 @@ export type CommitteeApplicationGroupUpdateInput = {
   group?: Prisma.GroupUpdateOneRequiredWithoutApplicationPeriodGroupsNestedInput
   applicationPeriod?: Prisma.CommitteeApplicationPeriodUpdateOneRequiredWithoutGroupsNestedInput
   interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockUpdateManyWithoutApplicationGroupNestedInput
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutApplicationGroupNestedInput
 }
 
 export type CommitteeApplicationGroupUncheckedUpdateInput = {
@@ -317,6 +323,7 @@ export type CommitteeApplicationGroupUncheckedUpdateInput = {
   applicationPeriodId?: Prisma.StringFieldUpdateOperationsInput | string
   encryptedPublishedApplicationIds?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockUncheckedUpdateManyWithoutApplicationGroupNestedInput
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutApplicationGroupNestedInput
 }
 
 export type CommitteeApplicationGroupCreateManyInput = {
@@ -495,6 +502,20 @@ export type EnumCommitteeApplicationGroupTypeFieldUpdateOperationsInput = {
   set?: $Enums.CommitteeApplicationGroupType
 }
 
+export type CommitteeApplicationGroupCreateNestedOneWithoutRepresentativesInput = {
+  create?: Prisma.XOR<Prisma.CommitteeApplicationGroupCreateWithoutRepresentativesInput, Prisma.CommitteeApplicationGroupUncheckedCreateWithoutRepresentativesInput>
+  connectOrCreate?: Prisma.CommitteeApplicationGroupCreateOrConnectWithoutRepresentativesInput
+  connect?: Prisma.CommitteeApplicationGroupWhereUniqueInput
+}
+
+export type CommitteeApplicationGroupUpdateOneRequiredWithoutRepresentativesNestedInput = {
+  create?: Prisma.XOR<Prisma.CommitteeApplicationGroupCreateWithoutRepresentativesInput, Prisma.CommitteeApplicationGroupUncheckedCreateWithoutRepresentativesInput>
+  connectOrCreate?: Prisma.CommitteeApplicationGroupCreateOrConnectWithoutRepresentativesInput
+  upsert?: Prisma.CommitteeApplicationGroupUpsertWithoutRepresentativesInput
+  connect?: Prisma.CommitteeApplicationGroupWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CommitteeApplicationGroupUpdateToOneWithWhereWithoutRepresentativesInput, Prisma.CommitteeApplicationGroupUpdateWithoutRepresentativesInput>, Prisma.CommitteeApplicationGroupUncheckedUpdateWithoutRepresentativesInput>
+}
+
 export type CommitteeApplicationGroupCreateNestedOneWithoutInterviewBlocksInput = {
   create?: Prisma.XOR<Prisma.CommitteeApplicationGroupCreateWithoutInterviewBlocksInput, Prisma.CommitteeApplicationGroupUncheckedCreateWithoutInterviewBlocksInput>
   connectOrCreate?: Prisma.CommitteeApplicationGroupCreateOrConnectWithoutInterviewBlocksInput
@@ -518,6 +539,7 @@ export type CommitteeApplicationGroupCreateWithoutGroupInput = {
   encryptedPublishedApplicationIds?: string | null
   applicationPeriod: Prisma.CommitteeApplicationPeriodCreateNestedOneWithoutGroupsInput
   interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockCreateNestedManyWithoutApplicationGroupInput
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutApplicationGroupInput
 }
 
 export type CommitteeApplicationGroupUncheckedCreateWithoutGroupInput = {
@@ -529,6 +551,7 @@ export type CommitteeApplicationGroupUncheckedCreateWithoutGroupInput = {
   applicationPeriodId: string
   encryptedPublishedApplicationIds?: string | null
   interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockUncheckedCreateNestedManyWithoutApplicationGroupInput
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutApplicationGroupInput
 }
 
 export type CommitteeApplicationGroupCreateOrConnectWithoutGroupInput = {
@@ -580,6 +603,7 @@ export type CommitteeApplicationGroupCreateWithoutApplicationPeriodInput = {
   encryptedPublishedApplicationIds?: string | null
   group: Prisma.GroupCreateNestedOneWithoutApplicationPeriodGroupsInput
   interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockCreateNestedManyWithoutApplicationGroupInput
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutApplicationGroupInput
 }
 
 export type CommitteeApplicationGroupUncheckedCreateWithoutApplicationPeriodInput = {
@@ -591,6 +615,7 @@ export type CommitteeApplicationGroupUncheckedCreateWithoutApplicationPeriodInpu
   groupId: string
   encryptedPublishedApplicationIds?: string | null
   interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockUncheckedCreateNestedManyWithoutApplicationGroupInput
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutApplicationGroupInput
 }
 
 export type CommitteeApplicationGroupCreateOrConnectWithoutApplicationPeriodInput = {
@@ -619,6 +644,70 @@ export type CommitteeApplicationGroupUpdateManyWithWhereWithoutApplicationPeriod
   data: Prisma.XOR<Prisma.CommitteeApplicationGroupUpdateManyMutationInput, Prisma.CommitteeApplicationGroupUncheckedUpdateManyWithoutApplicationPeriodInput>
 }
 
+export type CommitteeApplicationGroupCreateWithoutRepresentativesInput = {
+  id?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  interviewDuration: $Enums.CommitteeApplicationInterviewDuration
+  type: $Enums.CommitteeApplicationGroupType
+  encryptedPublishedApplicationIds?: string | null
+  group: Prisma.GroupCreateNestedOneWithoutApplicationPeriodGroupsInput
+  applicationPeriod: Prisma.CommitteeApplicationPeriodCreateNestedOneWithoutGroupsInput
+  interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockCreateNestedManyWithoutApplicationGroupInput
+}
+
+export type CommitteeApplicationGroupUncheckedCreateWithoutRepresentativesInput = {
+  id?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  interviewDuration: $Enums.CommitteeApplicationInterviewDuration
+  type: $Enums.CommitteeApplicationGroupType
+  groupId: string
+  applicationPeriodId: string
+  encryptedPublishedApplicationIds?: string | null
+  interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockUncheckedCreateNestedManyWithoutApplicationGroupInput
+}
+
+export type CommitteeApplicationGroupCreateOrConnectWithoutRepresentativesInput = {
+  where: Prisma.CommitteeApplicationGroupWhereUniqueInput
+  create: Prisma.XOR<Prisma.CommitteeApplicationGroupCreateWithoutRepresentativesInput, Prisma.CommitteeApplicationGroupUncheckedCreateWithoutRepresentativesInput>
+}
+
+export type CommitteeApplicationGroupUpsertWithoutRepresentativesInput = {
+  update: Prisma.XOR<Prisma.CommitteeApplicationGroupUpdateWithoutRepresentativesInput, Prisma.CommitteeApplicationGroupUncheckedUpdateWithoutRepresentativesInput>
+  create: Prisma.XOR<Prisma.CommitteeApplicationGroupCreateWithoutRepresentativesInput, Prisma.CommitteeApplicationGroupUncheckedCreateWithoutRepresentativesInput>
+  where?: Prisma.CommitteeApplicationGroupWhereInput
+}
+
+export type CommitteeApplicationGroupUpdateToOneWithWhereWithoutRepresentativesInput = {
+  where?: Prisma.CommitteeApplicationGroupWhereInput
+  data: Prisma.XOR<Prisma.CommitteeApplicationGroupUpdateWithoutRepresentativesInput, Prisma.CommitteeApplicationGroupUncheckedUpdateWithoutRepresentativesInput>
+}
+
+export type CommitteeApplicationGroupUpdateWithoutRepresentativesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  interviewDuration?: Prisma.EnumCommitteeApplicationInterviewDurationFieldUpdateOperationsInput | $Enums.CommitteeApplicationInterviewDuration
+  type?: Prisma.EnumCommitteeApplicationGroupTypeFieldUpdateOperationsInput | $Enums.CommitteeApplicationGroupType
+  encryptedPublishedApplicationIds?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  group?: Prisma.GroupUpdateOneRequiredWithoutApplicationPeriodGroupsNestedInput
+  applicationPeriod?: Prisma.CommitteeApplicationPeriodUpdateOneRequiredWithoutGroupsNestedInput
+  interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockUpdateManyWithoutApplicationGroupNestedInput
+}
+
+export type CommitteeApplicationGroupUncheckedUpdateWithoutRepresentativesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  interviewDuration?: Prisma.EnumCommitteeApplicationInterviewDurationFieldUpdateOperationsInput | $Enums.CommitteeApplicationInterviewDuration
+  type?: Prisma.EnumCommitteeApplicationGroupTypeFieldUpdateOperationsInput | $Enums.CommitteeApplicationGroupType
+  groupId?: Prisma.StringFieldUpdateOperationsInput | string
+  applicationPeriodId?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedPublishedApplicationIds?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockUncheckedUpdateManyWithoutApplicationGroupNestedInput
+}
+
 export type CommitteeApplicationGroupCreateWithoutInterviewBlocksInput = {
   id?: string
   createdAt?: Date | string
@@ -628,6 +717,7 @@ export type CommitteeApplicationGroupCreateWithoutInterviewBlocksInput = {
   encryptedPublishedApplicationIds?: string | null
   group: Prisma.GroupCreateNestedOneWithoutApplicationPeriodGroupsInput
   applicationPeriod: Prisma.CommitteeApplicationPeriodCreateNestedOneWithoutGroupsInput
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutApplicationGroupInput
 }
 
 export type CommitteeApplicationGroupUncheckedCreateWithoutInterviewBlocksInput = {
@@ -639,6 +729,7 @@ export type CommitteeApplicationGroupUncheckedCreateWithoutInterviewBlocksInput 
   groupId: string
   applicationPeriodId: string
   encryptedPublishedApplicationIds?: string | null
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutApplicationGroupInput
 }
 
 export type CommitteeApplicationGroupCreateOrConnectWithoutInterviewBlocksInput = {
@@ -666,6 +757,7 @@ export type CommitteeApplicationGroupUpdateWithoutInterviewBlocksInput = {
   encryptedPublishedApplicationIds?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   group?: Prisma.GroupUpdateOneRequiredWithoutApplicationPeriodGroupsNestedInput
   applicationPeriod?: Prisma.CommitteeApplicationPeriodUpdateOneRequiredWithoutGroupsNestedInput
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutApplicationGroupNestedInput
 }
 
 export type CommitteeApplicationGroupUncheckedUpdateWithoutInterviewBlocksInput = {
@@ -677,6 +769,7 @@ export type CommitteeApplicationGroupUncheckedUpdateWithoutInterviewBlocksInput 
   groupId?: Prisma.StringFieldUpdateOperationsInput | string
   applicationPeriodId?: Prisma.StringFieldUpdateOperationsInput | string
   encryptedPublishedApplicationIds?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutApplicationGroupNestedInput
 }
 
 export type CommitteeApplicationGroupCreateManyGroupInput = {
@@ -698,6 +791,7 @@ export type CommitteeApplicationGroupUpdateWithoutGroupInput = {
   encryptedPublishedApplicationIds?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationPeriod?: Prisma.CommitteeApplicationPeriodUpdateOneRequiredWithoutGroupsNestedInput
   interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockUpdateManyWithoutApplicationGroupNestedInput
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutApplicationGroupNestedInput
 }
 
 export type CommitteeApplicationGroupUncheckedUpdateWithoutGroupInput = {
@@ -709,6 +803,7 @@ export type CommitteeApplicationGroupUncheckedUpdateWithoutGroupInput = {
   applicationPeriodId?: Prisma.StringFieldUpdateOperationsInput | string
   encryptedPublishedApplicationIds?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockUncheckedUpdateManyWithoutApplicationGroupNestedInput
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutApplicationGroupNestedInput
 }
 
 export type CommitteeApplicationGroupUncheckedUpdateManyWithoutGroupInput = {
@@ -740,6 +835,7 @@ export type CommitteeApplicationGroupUpdateWithoutApplicationPeriodInput = {
   encryptedPublishedApplicationIds?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   group?: Prisma.GroupUpdateOneRequiredWithoutApplicationPeriodGroupsNestedInput
   interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockUpdateManyWithoutApplicationGroupNestedInput
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutApplicationGroupNestedInput
 }
 
 export type CommitteeApplicationGroupUncheckedUpdateWithoutApplicationPeriodInput = {
@@ -751,6 +847,7 @@ export type CommitteeApplicationGroupUncheckedUpdateWithoutApplicationPeriodInpu
   groupId?: Prisma.StringFieldUpdateOperationsInput | string
   encryptedPublishedApplicationIds?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewBlocks?: Prisma.CommitteeApplicationInterviewBlockUncheckedUpdateManyWithoutApplicationGroupNestedInput
+  representatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutApplicationGroupNestedInput
 }
 
 export type CommitteeApplicationGroupUncheckedUpdateManyWithoutApplicationPeriodInput = {
@@ -770,10 +867,12 @@ export type CommitteeApplicationGroupUncheckedUpdateManyWithoutApplicationPeriod
 
 export type CommitteeApplicationGroupCountOutputType = {
   interviewBlocks: number
+  representatives: number
 }
 
 export type CommitteeApplicationGroupCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   interviewBlocks?: boolean | CommitteeApplicationGroupCountOutputTypeCountInterviewBlocksArgs
+  representatives?: boolean | CommitteeApplicationGroupCountOutputTypeCountRepresentativesArgs
 }
 
 /**
@@ -793,6 +892,13 @@ export type CommitteeApplicationGroupCountOutputTypeCountInterviewBlocksArgs<Ext
   where?: Prisma.CommitteeApplicationInterviewBlockWhereInput
 }
 
+/**
+ * CommitteeApplicationGroupCountOutputType without action
+ */
+export type CommitteeApplicationGroupCountOutputTypeCountRepresentativesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CommitteeApplicationGroupRepresentativeWhereInput
+}
+
 
 export type CommitteeApplicationGroupSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -806,6 +912,7 @@ export type CommitteeApplicationGroupSelect<ExtArgs extends runtime.Types.Extens
   group?: boolean | Prisma.GroupDefaultArgs<ExtArgs>
   applicationPeriod?: boolean | Prisma.CommitteeApplicationPeriodDefaultArgs<ExtArgs>
   interviewBlocks?: boolean | Prisma.CommitteeApplicationGroup$interviewBlocksArgs<ExtArgs>
+  representatives?: boolean | Prisma.CommitteeApplicationGroup$representativesArgs<ExtArgs>
   _count?: boolean | Prisma.CommitteeApplicationGroupCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["committeeApplicationGroup"]>
 
@@ -851,6 +958,7 @@ export type CommitteeApplicationGroupInclude<ExtArgs extends runtime.Types.Exten
   group?: boolean | Prisma.GroupDefaultArgs<ExtArgs>
   applicationPeriod?: boolean | Prisma.CommitteeApplicationPeriodDefaultArgs<ExtArgs>
   interviewBlocks?: boolean | Prisma.CommitteeApplicationGroup$interviewBlocksArgs<ExtArgs>
+  representatives?: boolean | Prisma.CommitteeApplicationGroup$representativesArgs<ExtArgs>
   _count?: boolean | Prisma.CommitteeApplicationGroupCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CommitteeApplicationGroupIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -868,6 +976,7 @@ export type $CommitteeApplicationGroupPayload<ExtArgs extends runtime.Types.Exte
     group: Prisma.$GroupPayload<ExtArgs>
     applicationPeriod: Prisma.$CommitteeApplicationPeriodPayload<ExtArgs>
     interviewBlocks: Prisma.$CommitteeApplicationInterviewBlockPayload<ExtArgs>[]
+    representatives: Prisma.$CommitteeApplicationGroupRepresentativePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1275,6 +1384,7 @@ export interface Prisma__CommitteeApplicationGroupClient<T, Null = never, ExtArg
   group<T extends Prisma.GroupDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.GroupDefaultArgs<ExtArgs>>): Prisma.Prisma__GroupClient<runtime.Types.Result.GetResult<Prisma.$GroupPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   applicationPeriod<T extends Prisma.CommitteeApplicationPeriodDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CommitteeApplicationPeriodDefaultArgs<ExtArgs>>): Prisma.Prisma__CommitteeApplicationPeriodClient<runtime.Types.Result.GetResult<Prisma.$CommitteeApplicationPeriodPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   interviewBlocks<T extends Prisma.CommitteeApplicationGroup$interviewBlocksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CommitteeApplicationGroup$interviewBlocksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommitteeApplicationInterviewBlockPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  representatives<T extends Prisma.CommitteeApplicationGroup$representativesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CommitteeApplicationGroup$representativesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommitteeApplicationGroupRepresentativePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1743,6 +1853,30 @@ export type CommitteeApplicationGroup$interviewBlocksArgs<ExtArgs extends runtim
   take?: number
   skip?: number
   distinct?: Prisma.CommitteeApplicationInterviewBlockScalarFieldEnum | Prisma.CommitteeApplicationInterviewBlockScalarFieldEnum[]
+}
+
+/**
+ * CommitteeApplicationGroup.representatives
+ */
+export type CommitteeApplicationGroup$representativesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CommitteeApplicationGroupRepresentative
+   */
+  select?: Prisma.CommitteeApplicationGroupRepresentativeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CommitteeApplicationGroupRepresentative
+   */
+  omit?: Prisma.CommitteeApplicationGroupRepresentativeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CommitteeApplicationGroupRepresentativeInclude<ExtArgs> | null
+  where?: Prisma.CommitteeApplicationGroupRepresentativeWhereInput
+  orderBy?: Prisma.CommitteeApplicationGroupRepresentativeOrderByWithRelationInput | Prisma.CommitteeApplicationGroupRepresentativeOrderByWithRelationInput[]
+  cursor?: Prisma.CommitteeApplicationGroupRepresentativeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CommitteeApplicationGroupRepresentativeScalarFieldEnum | Prisma.CommitteeApplicationGroupRepresentativeScalarFieldEnum[]
 }
 
 /**

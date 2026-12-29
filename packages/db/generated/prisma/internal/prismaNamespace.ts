@@ -438,6 +438,7 @@ export const ModelName = {
   CommitteeApplicationPeriod: 'CommitteeApplicationPeriod',
   CommitteeApplicationPeriodOrganizer: 'CommitteeApplicationPeriodOrganizer',
   CommitteeApplicationGroup: 'CommitteeApplicationGroup',
+  CommitteeApplicationGroupRepresentative: 'CommitteeApplicationGroupRepresentative',
   CommitteeApplication: 'CommitteeApplication',
   CommitteeApplicationGroupSelection: 'CommitteeApplicationGroupSelection',
   CommitteeApplicationInterviewBlock: 'CommitteeApplicationInterviewBlock',
@@ -457,7 +458,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "membership" | "user" | "company" | "group" | "groupMembership" | "groupMembershipRole" | "groupRole" | "interestGroupComment" | "attendance" | "attendancePool" | "attendee" | "event" | "eventFeaturedPriority" | "eventCompany" | "mark" | "markGroup" | "personalMark" | "privacyPermissions" | "notificationPermissions" | "eventHostingGroup" | "jobListing" | "jobListingLocation" | "offline" | "article" | "articleTag" | "articleTagLink" | "task" | "recurringTask" | "feedbackForm" | "feedbackQuestion" | "feedbackQuestionOption" | "feedbackQuestionAnswer" | "feedbackQuestionAnswerOptionLink" | "feedbackFormAnswer" | "auditTransaction" | "auditLog" | "deregisterReason" | "notificationRecipient" | "notification" | "contest" | "fadderuke" | "contestant" | "contestTeam" | "userFlag" | "userFlagLink" | "payment" | "paymentAttempt" | "paymentRefund" | "sidequest" | "sidequestRegistration" | "sidequestRequest" | "committeeApplicationPeriod" | "committeeApplicationPeriodOrganizer" | "committeeApplicationGroup" | "committeeApplication" | "committeeApplicationGroupSelection" | "committeeApplicationInterviewBlock" | "committeeApplicationInterview"
+    modelProps: "membership" | "user" | "company" | "group" | "groupMembership" | "groupMembershipRole" | "groupRole" | "interestGroupComment" | "attendance" | "attendancePool" | "attendee" | "event" | "eventFeaturedPriority" | "eventCompany" | "mark" | "markGroup" | "personalMark" | "privacyPermissions" | "notificationPermissions" | "eventHostingGroup" | "jobListing" | "jobListingLocation" | "offline" | "article" | "articleTag" | "articleTagLink" | "task" | "recurringTask" | "feedbackForm" | "feedbackQuestion" | "feedbackQuestionOption" | "feedbackQuestionAnswer" | "feedbackQuestionAnswerOptionLink" | "feedbackFormAnswer" | "auditTransaction" | "auditLog" | "deregisterReason" | "notificationRecipient" | "notification" | "contest" | "fadderuke" | "contestant" | "contestTeam" | "userFlag" | "userFlagLink" | "payment" | "paymentAttempt" | "paymentRefund" | "sidequest" | "sidequestRegistration" | "sidequestRequest" | "committeeApplicationPeriod" | "committeeApplicationPeriodOrganizer" | "committeeApplicationGroup" | "committeeApplicationGroupRepresentative" | "committeeApplication" | "committeeApplicationGroupSelection" | "committeeApplicationInterviewBlock" | "committeeApplicationInterview"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4457,6 +4458,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    CommitteeApplicationGroupRepresentative: {
+      payload: Prisma.$CommitteeApplicationGroupRepresentativePayload<ExtArgs>
+      fields: Prisma.CommitteeApplicationGroupRepresentativeFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CommitteeApplicationGroupRepresentativeFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationGroupRepresentativePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CommitteeApplicationGroupRepresentativeFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationGroupRepresentativePayload>
+        }
+        findFirst: {
+          args: Prisma.CommitteeApplicationGroupRepresentativeFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationGroupRepresentativePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CommitteeApplicationGroupRepresentativeFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationGroupRepresentativePayload>
+        }
+        findMany: {
+          args: Prisma.CommitteeApplicationGroupRepresentativeFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationGroupRepresentativePayload>[]
+        }
+        create: {
+          args: Prisma.CommitteeApplicationGroupRepresentativeCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationGroupRepresentativePayload>
+        }
+        createMany: {
+          args: Prisma.CommitteeApplicationGroupRepresentativeCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CommitteeApplicationGroupRepresentativeCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationGroupRepresentativePayload>[]
+        }
+        delete: {
+          args: Prisma.CommitteeApplicationGroupRepresentativeDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationGroupRepresentativePayload>
+        }
+        update: {
+          args: Prisma.CommitteeApplicationGroupRepresentativeUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationGroupRepresentativePayload>
+        }
+        deleteMany: {
+          args: Prisma.CommitteeApplicationGroupRepresentativeDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationGroupRepresentativePayload>[]
+        }
+        upsert: {
+          args: Prisma.CommitteeApplicationGroupRepresentativeUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommitteeApplicationGroupRepresentativePayload>
+        }
+        aggregate: {
+          args: Prisma.CommitteeApplicationGroupRepresentativeAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCommitteeApplicationGroupRepresentative>
+        }
+        groupBy: {
+          args: Prisma.CommitteeApplicationGroupRepresentativeGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CommitteeApplicationGroupRepresentativeGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CommitteeApplicationGroupRepresentativeCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CommitteeApplicationGroupRepresentativeCountAggregateOutputType> | number
+        }
+      }
+    }
     CommitteeApplication: {
       payload: Prisma.$CommitteeApplicationPayload<ExtArgs>
       fields: Prisma.CommitteeApplicationFieldRefs
@@ -5555,6 +5630,14 @@ export const CommitteeApplicationGroupScalarFieldEnum = {
 export type CommitteeApplicationGroupScalarFieldEnum = (typeof CommitteeApplicationGroupScalarFieldEnum)[keyof typeof CommitteeApplicationGroupScalarFieldEnum]
 
 
+export const CommitteeApplicationGroupRepresentativeScalarFieldEnum = {
+  applicationGroupId: 'applicationGroupId',
+  userId: 'userId'
+} as const
+
+export type CommitteeApplicationGroupRepresentativeScalarFieldEnum = (typeof CommitteeApplicationGroupRepresentativeScalarFieldEnum)[keyof typeof CommitteeApplicationGroupRepresentativeScalarFieldEnum]
+
+
 export const CommitteeApplicationScalarFieldEnum = {
   id: 'id',
   createdAt: 'createdAt',
@@ -6301,6 +6384,7 @@ export type GlobalOmitConfig = {
   committeeApplicationPeriod?: Prisma.CommitteeApplicationPeriodOmit
   committeeApplicationPeriodOrganizer?: Prisma.CommitteeApplicationPeriodOrganizerOmit
   committeeApplicationGroup?: Prisma.CommitteeApplicationGroupOmit
+  committeeApplicationGroupRepresentative?: Prisma.CommitteeApplicationGroupRepresentativeOmit
   committeeApplication?: Prisma.CommitteeApplicationOmit
   committeeApplicationGroupSelection?: Prisma.CommitteeApplicationGroupSelectionOmit
   committeeApplicationInterviewBlock?: Prisma.CommitteeApplicationInterviewBlockOmit

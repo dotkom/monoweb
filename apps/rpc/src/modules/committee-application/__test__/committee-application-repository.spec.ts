@@ -36,6 +36,7 @@ const group = {
   updatedAt: currentTime,
   type: "EXCLUSIVE",
   interviewDuration: "MINUTES_30",
+  representativeIds: ["leader"],
   group: {
     name: "Drifts- og utviklingskomiteen",
     slug: "dotkom",

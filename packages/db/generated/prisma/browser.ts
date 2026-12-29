@@ -288,6 +288,11 @@ export type CommitteeApplicationPeriodOrganizer = Prisma.CommitteeApplicationPer
  */
 export type CommitteeApplicationGroup = Prisma.CommitteeApplicationGroupModel
 /**
+ * Model CommitteeApplicationGroupRepresentative
+ * 
+ */
+export type CommitteeApplicationGroupRepresentative = Prisma.CommitteeApplicationGroupRepresentativeModel
+/**
  * Model CommitteeApplication
  * 
  */

@@ -1,11 +1,9 @@
 import type { DBHandle } from "@dotkomonline/db"
-import type { CommitteeApplicationService } from "./committee-application-service"
 import { PaginateInputSchema } from "@dotkomonline/utils"
 import { z } from "zod"
-import { parseOrReport } from "../../invariant"
-import { CommitteeGroupSlug } from "../../permissions/principal"
 import { permitIf } from "../../authorization"
 import { ForbiddenError } from "../../error"
+import { parseOrReport } from "../../invariant"
 import {
   createAuditedDatabaseTransaction,
   withAuditLogEntry,
@@ -15,37 +13,39 @@ import {
 } from "../../middlewares"
 import {
   canCreateCommitteeApplicationPeriod,
-  canViewDotdageneApplicationStatus,
   canManageCommitteeApplicationPeriod,
-  canViewCommitteeApplicationPeriods,
   canSetCommitteeApplicationInterviewBlocks,
+  canViewCommitteeApplicationPeriods,
+  canViewDotdageneApplicationStatus,
 } from "../../permissions/committee-application-permissions"
+import { CommitteeGroupSlug } from "../../permissions/principal"
 import { type Principal, procedure, t } from "../../trpc"
 import {
   type CommitteeApplicationApplicantDetails,
   type CommitteeApplicationPeriodTarget,
   CommitteeApplicationApplicantDetailsSchema,
-  PublishedApplicantSchema,
-  PublishedGroupMatchingSchema,
-  CommitteeApplicationPeriodSchema,
-  CommitteeApplicationPeriodCreateSchema,
-  CommitteeApplicationPeriodUpdateSchema,
-  CommitteeApplicationGroupSchema,
-  CommitteeApplicationGroupStatusSchema,
-  CommitteeApplicationGroupMatchingSchema,
-  CommitteeApplicationOpenPeriodSchema,
   CommitteeApplicationApplicantViewSchema,
+  CommitteeApplicationGroupMatchingSchema,
+  CommitteeApplicationGroupSchema,
+  CommitteeApplicationGroupSelectionSchema,
+  CommitteeApplicationGroupStatusSchema,
+  CommitteeApplicationInterviewBlockSchema,
+  CommitteeApplicationInterviewBlocksSetSchema,
+  CommitteeApplicationInterviewPlacementSchema,
+  CommitteeApplicationInterviewScheduleSchema,
+  CommitteeApplicationInterviewSchema,
+  CommitteeApplicationOpenPeriodSchema,
+  CommitteeApplicationPeriodCreateSchema,
+  CommitteeApplicationPeriodSchema,
+  CommitteeApplicationPeriodUpdateSchema,
   CommitteeApplicationSchema,
   CommitteeApplicationSubmitSchema,
   CommitteeApplicationUpdateSchema,
-  CommitteeApplicationInterviewBlockSchema,
-  CommitteeApplicationInterviewBlocksSetSchema,
-  CommitteeApplicationInterviewScheduleSchema,
-  CommitteeApplicationInterviewSchema,
-  CommitteeApplicationInterviewPlacementSchema,
   InterviewSlotInputSchema,
-  CommitteeApplicationGroupSelectionSchema,
+  PublishedApplicantSchema,
+  PublishedGroupMatchingSchema,
 } from "./committee-application"
+import type { CommitteeApplicationService } from "./committee-application-service"
 
 const applicationPeriodInputSchema = z.object({ applicationPeriodId: CommitteeApplicationPeriodSchema.shape.id })
 const applicationGroupInputSchema = z.object({ applicationGroupId: CommitteeApplicationGroupSchema.shape.id })
@@ -294,10 +294,30 @@ const setInterviewBlocksProcedure = procedure
   .input(applicationGroupInputSchema.extend(CommitteeApplicationInterviewBlocksSetSchema.shape))
   .output(CommitteeApplicationInterviewBlockSchema.array())
   .use(withAuthentication())
-  .use(withAuthorization(permitIf((principal) => canSetCommitteeApplicationInterviewBlocks(principal))))
   .use(withDatabaseTransaction("Serializable"))
   .use(withAuditLogEntry())
   .mutation(async ({ ctx: context, input }) => {
+    const applicationGroup = await context.committeeApplicationService.getApplicationGroupById(
+      context.handle,
+      input.applicationGroupId
+    )
+    const organizerIds = await context.committeeApplicationService.findPeriodOrganizerIds(context.handle, {
+      applicationGroupId: input.applicationGroupId,
+    })
+
+    if (
+      !canSetCommitteeApplicationInterviewBlocks(
+        context.principal,
+        applicationGroup.representativeIds,
+        organizerIds,
+        applicationGroup.groupId
+      )
+    ) {
+      throw new ForbiddenError(
+        "Only a committee leader, deputy, appointed representative, organizer, or administrator can set interview availability"
+      )
+    }
+
     const interviewBlocks = await context.committeeApplicationService.setInterviewBlocks(
       context.handle,
       input.applicationGroupId,

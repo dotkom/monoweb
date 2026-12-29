@@ -55,6 +55,14 @@ await prisma.group.createMany({
 const today = new Date()
 const interviewDay = addDays(today, 4)
 
+await prisma.groupMembership.createMany({
+  data: GROUPS.map((name) => ({
+    groupId: name.toLowerCase(),
+    userId: "organizer",
+    start: today,
+  })),
+})
+
 await committeeApplicationService.createPeriod(
   prisma,
   {
@@ -73,6 +81,7 @@ await committeeApplicationService.createPeriod(
       groupId: name.toLowerCase(),
       type: name === "Backlog" ? "ADDITIVE" : "EXCLUSIVE",
       interviewDuration: "MINUTES_30",
+      representativeIds: ["organizer"],
     })),
   },
   "organizer"

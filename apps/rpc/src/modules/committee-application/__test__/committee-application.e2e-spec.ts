@@ -1,4 +1,5 @@
 import { getUserRepository } from "../../user/user-repository"
+import { getGroupRepository } from "../../group/group-repository"
 import { randomUUID } from "node:crypto"
 import { getCommitteeApplicationFixtures } from "@dotkomonline/db/fixtures/committee-application"
 import { getGroupFixtures } from "@dotkomonline/db/fixtures/group"
@@ -48,7 +49,7 @@ const interviewMatcher: CommitteeApplicationInterviewMatcher = async (input) => 
   }
 }
 
-const service = getCommitteeApplicationService(repository, getUserRepository(), interviewMatcher)
+const service = getCommitteeApplicationService(repository, getUserRepository(), getGroupRepository(), interviewMatcher)
 
 async function createApplicationFixture() {
   const applicationPeriod = await dbClient.$transaction(async (handle) => {
@@ -72,11 +73,13 @@ async function createApplicationFixture() {
             groupId: "dotkom",
             type: "EXCLUSIVE",
             interviewDuration: "MINUTES_30",
+            representativeIds: ["interviewer"],
           },
           {
             groupId: "backlog",
             type: "ADDITIVE",
             interviewDuration: "MINUTES_30",
+            representativeIds: ["organizer"],
           },
         ],
       },
@@ -206,6 +209,7 @@ beforeEach(async () => {
     data: [
       { groupId: "hs", userId: "organizer", start: openTime },
       { groupId: "dotkom", userId: "interviewer", start: openTime },
+      { groupId: "backlog", userId: "organizer", start: openTime },
     ],
   })
 })
@@ -531,6 +535,7 @@ describe("committee application persistence", () => {
             groupId: "backlog",
             type: "ADDITIVE",
             interviewDuration: "MINUTES_20",
+            representativeIds: ["organizer"],
           },
         ],
       })
@@ -846,6 +851,7 @@ describe("committee application interview lifecycle", () => {
     const matchingService = getCommitteeApplicationService(
       repository,
       getUserRepository(),
+      getGroupRepository(),
       matchCommitteeApplicationInterviews
     )
 

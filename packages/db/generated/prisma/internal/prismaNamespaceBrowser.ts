@@ -105,6 +105,7 @@ export const ModelName = {
   CommitteeApplicationPeriod: 'CommitteeApplicationPeriod',
   CommitteeApplicationPeriodOrganizer: 'CommitteeApplicationPeriodOrganizer',
   CommitteeApplicationGroup: 'CommitteeApplicationGroup',
+  CommitteeApplicationGroupRepresentative: 'CommitteeApplicationGroupRepresentative',
   CommitteeApplication: 'CommitteeApplication',
   CommitteeApplicationGroupSelection: 'CommitteeApplicationGroupSelection',
   CommitteeApplicationInterviewBlock: 'CommitteeApplicationInterviewBlock',
@@ -884,6 +885,14 @@ export const CommitteeApplicationGroupScalarFieldEnum = {
 } as const
 
 export type CommitteeApplicationGroupScalarFieldEnum = (typeof CommitteeApplicationGroupScalarFieldEnum)[keyof typeof CommitteeApplicationGroupScalarFieldEnum]
+
+
+export const CommitteeApplicationGroupRepresentativeScalarFieldEnum = {
+  applicationGroupId: 'applicationGroupId',
+  userId: 'userId'
+} as const
+
+export type CommitteeApplicationGroupRepresentativeScalarFieldEnum = (typeof CommitteeApplicationGroupRepresentativeScalarFieldEnum)[keyof typeof CommitteeApplicationGroupRepresentativeScalarFieldEnum]
 
 
 export const CommitteeApplicationScalarFieldEnum = {

@@ -77,6 +77,7 @@ export const CommitteeApplicationGroupSchema = z.object({
   groupId: z.string(),
   type: CommitteeApplicationGroupTypeSchema,
   interviewDuration: CommitteeApplicationInterviewDurationSchema,
+  representativeIds: z.array(z.string()),
 })
 
 export type CommitteeApplicationGroup = z.infer<typeof CommitteeApplicationGroupSchema>
@@ -221,6 +222,7 @@ export const CommitteeApplicationGroupConfigurationSchema = CommitteeApplication
   groupId: true,
   type: true,
 }).extend({
+  representativeIds: z.array(z.string().min(1)),
   interviewDuration: CommitteeApplicationInterviewDurationSchema.default(
     DEFAULT_COMMITTEE_APPLICATION_INTERVIEW_DURATION
   ),

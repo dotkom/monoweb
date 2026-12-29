@@ -1,7 +1,7 @@
-import { randomUUID } from "node:crypto"
 import { type DBHandle, Prisma } from "@dotkomonline/db"
 import { getCurrentUTC, type Pageable } from "@dotkomonline/utils"
 import { addMinutes, compareAsc, differenceInMinutes, isAfter, isBefore, isEqual } from "date-fns"
+import { randomUUID } from "node:crypto"
 import {
   AlreadyExistsError,
   FailedPreconditionError,
@@ -10,57 +10,67 @@ import {
   InvalidArgumentError,
   NotFoundError,
 } from "../../error"
-import { canManageCommitteeApplicationPeriod } from "../../permissions/committee-application-permissions"
-import type { UserRepository } from "../user/user-repository"
 import { parseOrReport } from "../../invariant"
-import { type GroupId, createGroupPageUrl, getGroupDisplayName } from "../group/group"
-import type { UserId } from "../user/user"
+import { canManageCommitteeApplicationPeriod } from "../../permissions/committee-application-permissions"
+import { createGroupPageUrl, getGroupDisplayName, type GroupId } from "../group/group"
+import type { GroupRepository } from "../group/group-repository"
 import { hasValidMazemapRoom } from "../mazemap/mazemap"
+import type { UserId } from "../user/user"
+import type { UserRepository } from "../user/user-repository"
 import {
+  COMMITTEE_APPLICATION_APPLICANT_BUFFER_MINUTES,
+  COMMITTEE_APPLICATION_INTERVIEW_DURATION_MINUTES,
+  COMMITTEE_APPLICATION_MAXIMUM_EXCLUSIVE_GROUPS,
   type CommitteeApplication,
+  type CommitteeApplicationApplicantDetails,
+  type CommitteeApplicationApplicantView,
+  CommitteeApplicationApplicantViewSchema,
+  type CommitteeApplicationGroup,
+  type CommitteeApplicationGroupConfiguration,
+  type CommitteeApplicationGroupId,
+  type CommitteeApplicationGroupSelectionId,
+  type CommitteeApplicationGroupStatus,
   type CommitteeApplicationId,
+  type CommitteeApplicationInterview,
+  type CommitteeApplicationInterviewAssignment,
+  type CommitteeApplicationInterviewBlock,
+  type CommitteeApplicationInterviewBlocksSet,
+  CommitteeApplicationInterviewBlocksSetSchema,
+  type CommitteeApplicationInterviewId,
+  type CommitteeApplicationInterviewPlacement,
+  CommitteeApplicationInterviewPlacementSchema,
+  type CommitteeApplicationInterviewSchedule,
+  type CommitteeApplicationOpenPeriod,
+  CommitteeApplicationOpenPeriodSchema,
+  type CommitteeApplicationPeriod,
+  CommitteeApplicationPeriodConfigurationSchema,
+  type CommitteeApplicationPeriodCreate,
+  CommitteeApplicationPeriodCreateSchema,
+  type CommitteeApplicationPeriodId,
+  type CommitteeApplicationPeriodTarget,
+  type CommitteeApplicationPeriodUpdate,
+  CommitteeApplicationPeriodUpdateSchema,
   type CommitteeApplicationSubmit,
   CommitteeApplicationSubmitSchema,
   type CommitteeApplicationUpdate,
   CommitteeApplicationUpdateSchema,
-  type CommitteeApplicationPeriod,
-  type CommitteeApplicationPeriodId,
-  type CommitteeApplicationPeriodTarget,
-  type CommitteeApplicationPeriodCreate,
-  CommitteeApplicationPeriodCreateSchema,
-  type CommitteeApplicationPeriodUpdate,
-  CommitteeApplicationPeriodUpdateSchema,
-  CommitteeApplicationPeriodConfigurationSchema,
-  type CommitteeApplicationGroup,
-  type CommitteeApplicationGroupId,
-  PublishedGroupMatchingSchema,
-  type PublishedGroupMatching,
-  type CommitteeApplicationGroupConfiguration,
-  type CommitteeApplicationGroupStatus,
-  type CommitteeApplicationGroupSelectionId,
-  type CommitteeApplicationInterviewBlock,
-  type CommitteeApplicationInterviewBlocksSet,
-  CommitteeApplicationInterviewBlocksSetSchema,
-  type CommitteeApplicationInterview,
-  type CommitteeApplicationInterviewId,
-  type CommitteeApplicationInterviewPlacement,
+  getInterviewDays,
   type InterviewSlot,
   type InterviewSlotInput,
   InterviewSlotInputSchema,
-  CommitteeApplicationInterviewPlacementSchema,
-  CommitteeApplicationOpenPeriodSchema,
-  CommitteeApplicationApplicantViewSchema,
-  type CommitteeApplicationOpenPeriod,
-  type CommitteeApplicationApplicantView,
-  type CommitteeApplicationApplicantDetails,
-  type CommitteeApplicationInterviewSchedule,
-  type CommitteeApplicationInterviewAssignment,
-  COMMITTEE_APPLICATION_MAXIMUM_EXCLUSIVE_GROUPS,
-  COMMITTEE_APPLICATION_INTERVIEW_DURATION_MINUTES,
-  COMMITTEE_APPLICATION_APPLICANT_BUFFER_MINUTES,
-  getInterviewDays,
   isInterviewAvailabilityValid,
+  type PublishedGroupMatching,
+  PublishedGroupMatchingSchema,
 } from "./committee-application"
+import type { CommitteeApplicationRepository, PublishedApplicationList } from "./committee-application-repository"
+import { reassignCommitteeApplications } from "./committee-application-user-merge"
+import {
+  findLatestApplicationForApplicant,
+  getApplicantDetails,
+  getGroupMatchings,
+  getInterviewLocation,
+  orderApplicationChoices,
+} from "./committee-application-views"
 import {
   COMMITTEE_APPLICATION_INTERVIEW_PREFERENCE_TOLERANCE,
   type CommitteeApplicationInterviewMatcher,
@@ -68,15 +78,6 @@ import {
   CommitteeApplicationInterviewMatchingInputSchema,
   getInterviewScheduleScore,
 } from "./matcher/committee-application-interview-matching"
-import type { CommitteeApplicationRepository, PublishedApplicationList } from "./committee-application-repository"
-import { reassignCommitteeApplications } from "./committee-application-user-merge"
-import {
-  orderApplicationChoices,
-  findLatestApplicationForApplicant,
-  getApplicantDetails,
-  getGroupMatchings,
-  getInterviewLocation,
-} from "./committee-application-views"
 
 interface InterviewActor {
   userId: UserId
@@ -318,6 +319,22 @@ function validateGroupConfigurations(groups: CommitteeApplicationGroupConfigurat
   }
 }
 
+function haveSameRepresentativeIds(left: readonly string[], right: readonly string[]) {
+  if (left.length !== right.length) {
+    return false
+  }
+
+  const rightIds = new Set(right)
+
+  return left.every((userId) => rightIds.has(userId))
+}
+
+function withoutRepresentativeIds(group: CommitteeApplicationGroupConfiguration) {
+  const { representativeIds: _representativeIds, ...groupData } = group
+
+  return groupData
+}
+
 function validateInterviewAssignment(
   applicationPeriod: CommitteeApplicationPeriod,
   input: CommitteeApplicationInterviewMatchingInput,
@@ -476,6 +493,7 @@ export function buildPublishedApplicationLists(
 export function getCommitteeApplicationService(
   repository: CommitteeApplicationRepository,
   userRepository: UserRepository,
+  groupRepository: GroupRepository,
   interviewMatcher?: CommitteeApplicationInterviewMatcher
 ): CommitteeApplicationService {
   async function requireOrganizerIds(handle: DBHandle, organizerIds: readonly string[]) {
@@ -494,6 +512,39 @@ export function getCommitteeApplicationService(
     }
 
     return uniqueOrganizerIds
+  }
+
+  async function requireRepresentativeIds(handle: DBHandle, groupId: string, representativeIds: readonly string[]) {
+    const uniqueRepresentativeIds = [...new Set(representativeIds)]
+
+    for (const representativeId of uniqueRepresentativeIds) {
+      const user = await userRepository.findById(handle, representativeId)
+      if (user === null) {
+        throw new InvalidArgumentError("The representative must be an existing user")
+      }
+
+      const membership = await groupRepository.findActiveGroupMembership(handle, groupId, representativeId)
+      if (membership === null) {
+        throw new InvalidArgumentError("A representative must be an active member of the committee")
+      }
+    }
+
+    return uniqueRepresentativeIds
+  }
+
+  async function requireGroupConfigurations(handle: DBHandle, groups: CommitteeApplicationGroupConfiguration[]) {
+    validateGroupConfigurations(groups)
+
+    const groupsWithRepresentatives: CommitteeApplicationGroupConfiguration[] = []
+
+    for (const group of groups) {
+      groupsWithRepresentatives.push({
+        ...group,
+        representativeIds: await requireRepresentativeIds(handle, group.groupId, group.representativeIds),
+      })
+    }
+
+    return groupsWithRepresentatives
   }
 
   async function setPeriodGroups(
@@ -536,7 +587,8 @@ export function getCommitteeApplicationService(
       const existingGroup = existingGroups.find((candidate) => candidate.groupId === group.groupId)
 
       if (existingGroup !== undefined) {
-        await repository.updateGroup(handle, existingGroup.id, group)
+        await repository.updateGroup(handle, existingGroup.id, withoutRepresentativeIds(group))
+        await repository.replaceGroupRepresentatives(handle, existingGroup.id, group.representativeIds)
       }
     }
 
@@ -545,7 +597,29 @@ export function getCommitteeApplicationService(
     )
 
     if (addedGroups.length > 0) {
-      await repository.createGroups(handle, applicationPeriodId, addedGroups)
+      await createPeriodGroups(handle, applicationPeriodId, addedGroups)
+    }
+  }
+
+  async function createPeriodGroups(
+    handle: DBHandle,
+    applicationPeriodId: CommitteeApplicationPeriodId,
+    groups: CommitteeApplicationGroupConfiguration[]
+  ) {
+    const createdGroups = await repository.createGroups(
+      handle,
+      applicationPeriodId,
+      groups.map(withoutRepresentativeIds)
+    )
+
+    for (const createdGroup of createdGroups) {
+      const configuration = groups.find((group) => group.groupId === createdGroup.groupId)
+
+      if (configuration === undefined) {
+        continue
+      }
+
+      await repository.replaceGroupRepresentatives(handle, createdGroup.id, configuration.representativeIds)
     }
   }
 
@@ -704,13 +778,13 @@ export function getCommitteeApplicationService(
 
       validatePeriodConfiguration(configuration.applicationPeriod)
 
-      validateGroupConfigurations(configuration.groups)
+      const groups = await requireGroupConfigurations(handle, configuration.groups)
 
       const organizerIds = await requireOrganizerIds(handle, configuration.organizerIds ?? [creatorId])
 
       const applicationPeriod = await repository.createPeriod(handle, configuration.applicationPeriod, organizerIds)
 
-      await repository.createGroups(handle, applicationPeriod.id, configuration.groups)
+      await createPeriodGroups(handle, applicationPeriod.id, groups)
 
       return applicationPeriod
     },
@@ -815,10 +889,13 @@ export function getCommitteeApplicationService(
         existingGroups = await repository.findManyGroupsByPeriodId(handle, applicationPeriodId)
       }
 
+      const incomingGroups =
+        configuration.groups === undefined ? undefined : await requireGroupConfigurations(handle, configuration.groups)
+
       const isGroupConfigurationChanged =
-        configuration.groups !== undefined &&
-        (configuration.groups.length !== existingGroups.length ||
-          configuration.groups.some((group) => {
+        incomingGroups !== undefined &&
+        (incomingGroups.length !== existingGroups.length ||
+          incomingGroups.some((group) => {
             const existingGroup = existingGroups.find((candidate) => candidate.groupId === group.groupId)
 
             return (
@@ -835,8 +912,19 @@ export function getCommitteeApplicationService(
         await repository.deleteInterviewsByPeriodId(handle, applicationPeriodId)
       }
 
-      if (configuration.groups !== undefined && isGroupConfigurationChanged) {
-        await setPeriodGroups(handle, applicationPeriodId, configuration.groups, existingGroups)
+      if (incomingGroups !== undefined && isGroupConfigurationChanged) {
+        await setPeriodGroups(handle, applicationPeriodId, incomingGroups, existingGroups)
+      } else if (incomingGroups !== undefined) {
+        for (const group of incomingGroups) {
+          const existingGroup = existingGroups.find((candidate) => candidate.groupId === group.groupId)
+
+          if (
+            existingGroup !== undefined &&
+            !haveSameRepresentativeIds(existingGroup.representativeIds, group.representativeIds)
+          ) {
+            await repository.replaceGroupRepresentatives(handle, existingGroup.id, group.representativeIds)
+          }
+        }
       }
 
       return repository.updatePeriod(handle, applicationPeriodId, configuration.applicationPeriod, organizerIds)

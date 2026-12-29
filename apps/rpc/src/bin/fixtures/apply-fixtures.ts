@@ -138,20 +138,6 @@ for (const group of groupInput) {
   }
 }
 
-const committeeApplicationFixtures = getCommitteeApplicationFixtures(getUserFixtures())
-await db.$transaction(async (transaction) => {
-  const keyProvider = getLocalEncryptionKeyProvider(getLocalEncryptionRootKey())
-  const repository = getCommitteeApplicationRepository(keyProvider)
-  const existingApplicationPeriod = await repository.findPeriodById(
-    transaction,
-    committeeApplicationFixtures.applicationPeriod.id
-  )
-
-  if (existingApplicationPeriod === null) {
-    await writeApplicationFixtures(transaction, repository, committeeApplicationFixtures)
-  }
-})
-
 const groupRoleIds = new Map(
   (await db.groupRole.findMany({ select: { id: true, groupId: true, type: true } })).map(
     (role) => [`${role.groupId}:${role.type}`, role.id] as const
@@ -169,6 +155,20 @@ for (const groupMembership of getGroupMembershipFixtures()) {
 await db.groupMembershipRole.createMany({
   data: getGroupMembershipRoleFixtures(groupRoleIds),
   skipDuplicates: true,
+})
+
+const committeeApplicationFixtures = getCommitteeApplicationFixtures(getUserFixtures())
+await db.$transaction(async (transaction) => {
+  const keyProvider = getLocalEncryptionKeyProvider(getLocalEncryptionRootKey())
+  const repository = getCommitteeApplicationRepository(keyProvider)
+  const existingApplicationPeriod = await repository.findPeriodById(
+    transaction,
+    committeeApplicationFixtures.applicationPeriod.id
+  )
+
+  if (existingApplicationPeriod === null) {
+    await writeApplicationFixtures(transaction, repository, committeeApplicationFixtures)
+  }
 })
 
 for (const sidequest of getSidequestFixtures()) {

@@ -52,6 +52,14 @@ const PERIOD_ORGANIZERS_INCLUDE = {
   },
 } as const
 
+const GROUP_REPRESENTATIVES_INCLUDE = {
+  representatives: {
+    select: {
+      userId: true,
+    },
+  },
+} as const
+
 const StoredGroupSchema = GroupSchema.omit({ roles: true, eventCount: true })
 const StoredPeriodGroupSchema = CommitteeApplicationGroupSchema.extend({
   group: StoredGroupSchema,
@@ -161,8 +169,8 @@ export interface CommitteeApplicationPeriodRepository {
   createGroups(
     handle: DBHandle,
     applicationPeriodId: CommitteeApplicationPeriodId,
-    groups: CommitteeApplicationGroupConfiguration[]
-  ): Promise<void>
+    groups: Omit<CommitteeApplicationGroupConfiguration, "representativeIds">[]
+  ): Promise<Pick<CommitteeApplicationGroup, "id" | "groupId">[]>
   deleteGroups(handle: DBHandle, applicationGroupIds: CommitteeApplicationGroupId[]): Promise<void>
   findGroupById(
     handle: DBHandle,
@@ -179,7 +187,12 @@ export interface CommitteeApplicationPeriodRepository {
   updateGroup(
     handle: DBHandle,
     applicationGroupId: CommitteeApplicationGroupId,
-    data: CommitteeApplicationGroupConfiguration
+    data: Omit<CommitteeApplicationGroupConfiguration, "representativeIds">
+  ): Promise<void>
+  replaceGroupRepresentatives(
+    handle: DBHandle,
+    applicationGroupId: CommitteeApplicationGroupId,
+    representativeIds: readonly string[]
   ): Promise<void>
   findPublishedGroupIdsByPeriodId(
     handle: DBHandle,
@@ -315,6 +328,7 @@ export function getCommitteeApplicationPeriodRepository(
             ],
             include: {
               group: true,
+              ...GROUP_REPRESENTATIVES_INCLUDE,
             },
           },
         },
@@ -329,7 +343,13 @@ export function getCommitteeApplicationPeriodRepository(
           ...applicationPeriod,
           organizerIds: applicationPeriod.organizers.map((organizer) => organizer.userId),
         }),
-        groups: parseOrReport(StoredPeriodGroupSchema.array(), applicationPeriod.groups),
+        groups: parseOrReport(
+          StoredPeriodGroupSchema.array(),
+          applicationPeriod.groups.map((applicationGroup) => ({
+            ...applicationGroup,
+            representativeIds: applicationGroup.representatives.map((representative) => representative.userId),
+          }))
+        ),
       }
     },
 
@@ -436,14 +456,27 @@ export function getCommitteeApplicationPeriodRepository(
     },
 
     async createGroups(handle, applicationPeriodId, groups) {
-      const participations = groups.map((group) => ({
-        ...group,
-        applicationPeriodId,
-      }))
-
       await handle.committeeApplicationGroup.createMany({
-        data: participations,
+        data: groups.map((group) => ({
+          ...group,
+          applicationPeriodId,
+        })),
       })
+
+      const createdGroups = await handle.committeeApplicationGroup.findMany({
+        where: {
+          applicationPeriodId,
+          groupId: {
+            in: groups.map((group) => group.groupId),
+          },
+        },
+        select: {
+          id: true,
+          groupId: true,
+        },
+      })
+
+      return parseOrReport(z.array(z.object({ id: z.string(), groupId: z.string() })), createdGroups)
     },
 
     async deleteGroups(handle, applicationGroupIds) {
@@ -461,9 +494,18 @@ export function getCommitteeApplicationPeriodRepository(
         where: {
           id: applicationGroupId,
         },
+        include: GROUP_REPRESENTATIVES_INCLUDE,
       })
 
-      return parseOrReport(CommitteeApplicationGroupSchema.nullable(), storedApplicationGroup)
+      return parseOrReport(
+        CommitteeApplicationGroupSchema.nullable(),
+        storedApplicationGroup === null
+          ? null
+          : {
+              ...storedApplicationGroup,
+              representativeIds: storedApplicationGroup.representatives.map((representative) => representative.userId),
+            }
+      )
     },
 
     async findManyGroupsByPeriodId(handle, applicationPeriodId) {
@@ -474,9 +516,16 @@ export function getCommitteeApplicationPeriodRepository(
         orderBy: {
           groupId: "asc",
         },
+        include: GROUP_REPRESENTATIVES_INCLUDE,
       })
 
-      return parseOrReport(CommitteeApplicationGroupSchema.array(), applicationGroups)
+      return parseOrReport(
+        CommitteeApplicationGroupSchema.array(),
+        applicationGroups.map((applicationGroup) => ({
+          ...applicationGroup,
+          representativeIds: applicationGroup.representatives.map((representative) => representative.userId),
+        }))
+      )
     },
 
     async findManyGroupsWithInterviewBlocksByPeriodId(handle, applicationPeriodId) {
@@ -488,6 +537,7 @@ export function getCommitteeApplicationPeriodRepository(
           groupId: "asc",
         },
         include: {
+          ...GROUP_REPRESENTATIVES_INCLUDE,
           interviewBlocks: {
             orderBy: {
               updatedAt: "desc",
@@ -496,7 +546,13 @@ export function getCommitteeApplicationPeriodRepository(
         },
       })
 
-      return parseOrReport(CommitteeApplicationGroupWithInterviewBlocksSchema.array(), applicationGroups)
+      return parseOrReport(
+        CommitteeApplicationGroupWithInterviewBlocksSchema.array(),
+        applicationGroups.map((applicationGroup) => ({
+          ...applicationGroup,
+          representativeIds: applicationGroup.representatives.map((representative) => representative.userId),
+        }))
+      )
     },
 
     async updateGroup(handle, applicationGroupId, data) {
@@ -505,6 +561,20 @@ export function getCommitteeApplicationPeriodRepository(
           id: applicationGroupId,
         },
         data,
+      })
+    },
+
+    async replaceGroupRepresentatives(handle, applicationGroupId, representativeIds) {
+      await handle.committeeApplicationGroup.update({
+        where: {
+          id: applicationGroupId,
+        },
+        data: {
+          representatives: {
+            deleteMany: {},
+            create: representativeIds.map((userId) => ({ userId })),
+          },
+        },
       })
     },
 
@@ -543,13 +613,20 @@ export function getCommitteeApplicationPeriodRepository(
         include: {
           group: true,
           interviewBlocks: true,
+          ...GROUP_REPRESENTATIVES_INCLUDE,
         },
         orderBy: {
           groupId: "asc",
         },
       })
 
-      return parseOrReport(StoredPeriodGroupWithInterviewBlocksSchema.array(), applicationGroups)
+      return parseOrReport(
+        StoredPeriodGroupWithInterviewBlocksSchema.array(),
+        applicationGroups.map((applicationGroup) => ({
+          ...applicationGroup,
+          representativeIds: applicationGroup.representatives.map((representative) => representative.userId),
+        }))
+      )
     },
   }
 }

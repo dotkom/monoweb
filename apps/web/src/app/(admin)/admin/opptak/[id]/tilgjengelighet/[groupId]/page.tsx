@@ -54,7 +54,14 @@ export default function ApplicationGroupCalendarPage() {
   const isApplicationPeriodClosed = useHasPassed(application.applicationsCloseAt)
 
   const applicationGroup = applicationGroups.find((candidate) => candidate.id === groupId)
-  const canEdit = canSetCommitteeApplicationInterviewBlocks(authorization)
+  const canEdit =
+    applicationGroup !== undefined &&
+    canSetCommitteeApplicationInterviewBlocks(
+      authorization,
+      applicationGroup.representativeIds,
+      application.organizerIds,
+      applicationGroup.groupId
+    )
 
   const readOnlyReason = isApplicationPeriodClosed
     ? APPLICATION_PERIOD_CLOSED_MESSAGE
