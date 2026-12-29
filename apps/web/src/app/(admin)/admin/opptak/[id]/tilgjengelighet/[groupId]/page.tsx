@@ -11,7 +11,7 @@ import { canSetCommitteeApplicationInterviewBlocks } from "@dotkomonline/rpc/com
 import { hasValidMazemapRoom } from "@dotkomonline/rpc/mazemap"
 import { differenceInMinutes } from "date-fns"
 import { useParams } from "next/navigation"
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { useDebouncedCallback } from "use-debounce"
 import { useSyncInterviewBlocksMutation } from "../../../mutations"
 import {
@@ -85,6 +85,7 @@ export default function ApplicationGroupCalendarPage() {
     [interviewBlocks]
   )
 
+  const fillRoomsRef = useRef<(() => void) | null>(null)
   const [draft, setDraft] = useState<AvailabilityDraft | null>(null)
   const [pendingInterviewDuration, setPendingInterviewDuration] =
     useState<CommitteeApplicationInterviewDuration | null>(null)
@@ -181,6 +182,9 @@ export default function ApplicationGroupCalendarPage() {
         hasIncompleteRoom={hasIncompleteRoom}
         readOnlyReason={readOnlyReason}
         onInterviewDurationChange={changeInterviewDuration}
+        onFillRooms={() => {
+          fillRoomsRef.current?.()
+        }}
       />
 
       <AvailabilityCalendar
@@ -188,6 +192,7 @@ export default function ApplicationGroupCalendarPage() {
         interviewDuration={interviewDuration}
         selected={slots}
         readOnlyReason={readOnlyReason}
+        fillRoomsRef={fillRoomsRef}
         onChange={(selected) => update({ slots: selected, interviewDuration })}
       />
 
