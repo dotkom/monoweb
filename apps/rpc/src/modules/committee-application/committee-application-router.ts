@@ -536,21 +536,40 @@ const confirmInterviewsProcedure = procedure
       isolationLevel: "Serializable",
     })
 
-    return transaction(async ({ handle, setAuditTransactionName }) => {
-      await requirePeriodOrganizer(context, handle, input)
+    const { applicationPeriod, didPublishInterviews } = await transaction(
+      async ({ handle, setAuditTransactionName }) => {
+        await requirePeriodOrganizer(context, handle, input)
 
-      const applicationPeriod = await context.committeeApplicationService.confirmInterviews(
-        handle,
-        input.applicationPeriodId,
-        proposal
+        const periodBeforePublish = await context.committeeApplicationService.getPeriodById(
+          handle,
+          input.applicationPeriodId
+        )
+        const publishedPeriod = await context.committeeApplicationService.confirmInterviews(
+          handle,
+          input.applicationPeriodId,
+          proposal
+        )
+
+        setAuditTransactionName(
+          `Publish interview schedule for committee application period "${publishedPeriod.name}" (ID=${publishedPeriod.id})`
+        )
+
+        return {
+          applicationPeriod: publishedPeriod,
+          didPublishInterviews:
+            periodBeforePublish.interviewsPublishedAt === null && publishedPeriod.interviewsPublishedAt !== null,
+        }
+      }
+    )
+
+    if (didPublishInterviews) {
+      await context.committeeApplicationService.notifyCommitteesOfPublishedInterviews(
+        context.prisma,
+        applicationPeriod.id
       )
+    }
 
-      setAuditTransactionName(
-        `Publish interview schedule for committee application period "${applicationPeriod.name}" (ID=${applicationPeriod.id})`
-      )
-
-      return applicationPeriod
-    })
+    return applicationPeriod
   })
 
 const revertInterviewPublicationAndMatchingProcedure = procedure

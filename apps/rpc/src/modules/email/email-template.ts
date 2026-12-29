@@ -26,6 +26,7 @@ export type EmailType =
   | "QUEUE_NOTIFICATION"
   | "COMMITTEE_EMAIL_CREATED"
   | "COMMITTEE_EMAIL_CREATED_2FA_ENFORCED"
+  | "COMMITTEE_APPLICATION_INTERVIEWS"
   | "BUG_REPORT"
   | "NOTIFICATION"
   | "CONTACT_MESSAGE"
@@ -431,6 +432,52 @@ export const emails = {
       }),
     getTemplate: async () =>
       fsp.readFile(path.join(templates, "committee_email_created_2fa_enforced.mustache"), "utf-8"),
+  }),
+  COMMITTEE_APPLICATION_INTERVIEWS: createEmailTemplate({
+    type: "COMMITTEE_APPLICATION_INTERVIEWS",
+    layout: {
+      title: "Intervjuene for {{ groupName }} er klare",
+      preheader: "Dere har {{ applicantCountLabel }} i {{ periodName }}.",
+      footerReason: "Du mottar denne e-posten fordi gruppen din deltar i opptaket.",
+      showTimezone: true,
+    },
+    getButtons: (data) => ({
+      interviews: { href: data.interviewsUrl, label: "Se intervjuene" },
+    }),
+    getSchema: () =>
+      z.object({
+        groupName: z.string().min(1),
+        periodName: z.string().min(1),
+        applicantCountLabel: z.string().min(1),
+        interviewsUrl: z.url(),
+        interviews: z.array(
+          z.object({
+            applicantName: z.string().min(1),
+            phone: z.string().nullable(),
+            email: z.string().nullable(),
+            startsAt: z.iso.datetime().transform((startsAt) => {
+              const formattedStart = formatDate(new TZDate(startsAt, "Europe/Oslo"), "eeee dd. MMMM HH:mm", {
+                locale: nb,
+              })
+
+              return capitalizeFirstLetter(formattedStart)
+            }),
+            locationName: z.string().min(1),
+            locationUrl: z.string().nullable(),
+          })
+        ),
+        unmatchedCountLabel: z.string().min(1),
+        hasUnmatchedApplicants: z.boolean(),
+        hasMatchedInterviews: z.boolean(),
+        unmatchedApplicants: z.array(
+          z.object({
+            applicantName: z.string().min(1),
+            phone: z.string().nullable(),
+            email: z.string().nullable(),
+          })
+        ),
+      }),
+    getTemplate: async () => fsp.readFile(path.join(templates, "committee_application_interviews.mustache"), "utf-8"),
   }),
   BUG_REPORT: createEmailTemplate({
     type: "BUG_REPORT",

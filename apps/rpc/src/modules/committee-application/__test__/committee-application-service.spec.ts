@@ -1,6 +1,9 @@
 import type { UserRepository } from "../../user/user-repository"
 import type { User } from "../../user/user"
 import type { DBHandle } from "@dotkomonline/db"
+import type { EmailService } from "../../email/email-service"
+import { emails } from "../../email/email-template"
+import { GroupPreferredDisplayNameSchema, type Group } from "../../group/group"
 import type { GroupRepository } from "../../group/group-repository"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mockDeep } from "vitest-mock-extended"
@@ -217,11 +220,20 @@ function setup() {
   const matcher = vi.fn().mockResolvedValue({
     interviews: [interview],
   })
+  const emailService = mockDeep<EmailService>()
 
   return {
     repository,
     matcher,
-    service: getCommitteeApplicationService(repository, userRepository, groupRepository, matcher),
+    emailService,
+    service: getCommitteeApplicationService(
+      repository,
+      userRepository,
+      groupRepository,
+      matcher,
+      emailService,
+      "http://localhost:3000"
+    ),
     groupRepository,
   }
 }
@@ -1183,7 +1195,14 @@ describe("interview publication", () => {
 
   it("rejects generation without a configured matcher", async () => {
     const { repository } = setup()
-    const service = getCommitteeApplicationService(repository, mockDeep<UserRepository>(), mockDeep<GroupRepository>())
+    const service = getCommitteeApplicationService(
+      repository,
+      mockDeep<UserRepository>(),
+      mockDeep<GroupRepository>(),
+      undefined,
+      mockDeep<EmailService>(),
+      "http://localhost:3000"
+    )
 
     await expect(service.generateInterviews(handle, period.id)).rejects.toThrow(IllegalStateError)
 
@@ -1273,6 +1292,111 @@ describe("interview publication", () => {
     })
 
     expect(repository.setInterviewsPublishedAt).not.toHaveBeenCalled()
+  })
+
+  it("emails participating committees with their interview list", async () => {
+    const { service, repository, groupRepository, emailService } = setup()
+
+    repository.findManyWithInterviewsByPeriodId.mockResolvedValue([
+      {
+        ...application,
+        groupSelections: [
+          {
+            ...application.groupSelections[0],
+            interview,
+          },
+          {
+            ...application.groupSelections[1],
+            interview: null,
+          },
+        ],
+      },
+    ])
+    repository.findManyUsersByIds.mockResolvedValue([
+      {
+        id: "user",
+        name: "Ola Nordmann",
+        imageUrl: null,
+        email: "ola@example.com",
+        phone: "+47 123 45 678",
+      },
+    ])
+    repository.findManyGroupsWithDetailsByPeriodId.mockResolvedValue(
+      groupsWithBlocks.map((group) => ({
+        ...group,
+        group: {
+          slug: group.groupId,
+          abbreviation: group.groupId === "dotkom" ? "Dotkom" : "Backlog",
+        },
+      })) as never
+    )
+    groupRepository.findManyBySlugs.mockResolvedValue([
+      {
+        slug: "dotkom",
+        abbreviation: "Dotkom",
+        name: null,
+        preferredDisplayName: GroupPreferredDisplayNameSchema.enum.ABBREVIATION,
+        email: "dotkom@online.ntnu.no",
+      },
+      {
+        slug: "backlog",
+        abbreviation: "Backlog",
+        name: null,
+        preferredDisplayName: GroupPreferredDisplayNameSchema.enum.ABBREVIATION,
+        email: "backlog@online.ntnu.no",
+      },
+    ] as Group[])
+
+    await service.notifyCommitteesOfPublishedInterviews(handle, period.id)
+
+    expect(emailService.send).toHaveBeenCalledTimes(2)
+    expect(emailService.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: ["dotkom@online.ntnu.no"],
+        definition: emails.COMMITTEE_APPLICATION_INTERVIEWS,
+        data: expect.objectContaining({
+          groupName: "Dotkom",
+          periodName: period.name,
+          applicantCountLabel: "1 søker",
+          interviewsUrl: `http://localhost:3000/admin/opptak/${period.id}/intervjuer/exclusive`,
+          interviews: [
+            expect.objectContaining({
+              applicantName: "Ola Nordmann",
+              phone: "+47 123 45 678",
+              email: "ola@example.com",
+              startsAt: interview.startsAt.toISOString(),
+              locationName: "Room",
+              locationUrl: "https://use.mazemap.com/#v=1&campusid=1&sharepoitype=poi&sharepoi=1",
+            }),
+          ],
+          unmatchedCountLabel: "0 søkere",
+          hasUnmatchedApplicants: false,
+          hasMatchedInterviews: true,
+          unmatchedApplicants: [],
+        }),
+      })
+    )
+    expect(emailService.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: ["backlog@online.ntnu.no"],
+        data: expect.objectContaining({
+          groupName: "Backlog",
+          applicantCountLabel: "1 søker",
+          interviewsUrl: `http://localhost:3000/admin/opptak/${period.id}/intervjuer/additive`,
+          interviews: [],
+          unmatchedCountLabel: "1 søker",
+          hasUnmatchedApplicants: true,
+          hasMatchedInterviews: false,
+          unmatchedApplicants: [
+            {
+              applicantName: "Ola Nordmann",
+              phone: "+47 123 45 678",
+              email: "ola@example.com",
+            },
+          ],
+        }),
+      })
+    )
   })
 
   it.each(["generate", "clear", "configuration", "blocks"])("prevents bulk %s after publication", async (action) => {
