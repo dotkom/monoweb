@@ -65,15 +65,152 @@
   --attendance-turnstile-surface: var(--color-stone-700);
 }
 
+[data-palette="classic"] .imagePalette {
+  --event-paper: oklch(from var(--event-accent) 97% min(c, 0.023) h);
+  --event-glow: oklch(from var(--event-accent) 90% min(c, 0.075) h);
+  --event-reflection: oklch(from var(--event-highlight) 93% min(c, 0.065) h);
+  --event-backdrop:
+    radial-gradient(ellipse 85% 85% at 5% 0%, var(--event-glow), transparent),
+    radial-gradient(
+      ellipse 75% 75% at 100% 12%,
+      var(--event-reflection),
+      transparent
+    );
+  --event-ink: oklch(from var(--event-accent) 30% min(c, 0.085) h);
+  --event-muted: color-mix(
+    in oklab,
+    var(--muted-foreground) 75%,
+    var(--event-ink)
+  );
+  --event-surface: color-mix(in oklab, var(--card) 60%, transparent);
+  --event-border: color-mix(in oklab, var(--event-ink) 14%, transparent);
+  --event-panel: color-mix(in oklab, var(--card) 94%, var(--event-glow));
+  --event-tint: var(--event-glow) 14%;
+
+  --event-banner-surface: transparent;
+  --event-banner-shadow: 0 8px 32px
+    color-mix(in oklab, var(--event-shade) 25%, transparent);
+  --event-title-foreground: var(--event-ink);
+  --event-organizers-foreground: var(--event-ink);
+  --event-action-surface: var(--event-panel);
+  --event-action-border: var(--event-border);
+  --event-action-foreground: var(--event-ink);
+  --event-action-hover: color-mix(
+    in oklab,
+    var(--event-panel) 90%,
+    var(--event-ink)
+  );
+  --event-tabs-surface: var(--event-surface);
+  --event-tabs-foreground: var(--event-details-muted);
+  --event-details-foreground: var(--event-ink);
+  --event-details-muted: color-mix(
+    in oklab,
+    var(--event-ink) 80%,
+    var(--background)
+  );
+  --event-calendar-surface: var(--event-surface);
+  --event-calendar-month-surface: var(--event-border);
+  --event-location-surface: var(--event-surface);
+  --event-icon-border: var(--event-border);
+
+  --attendance-card-surface: color-mix(
+    in oklab,
+    var(--event-panel) 84%,
+    transparent
+  );
+  --attendance-card-border: var(--event-border);
+  --attendance-card-foreground: color-mix(
+    in oklab,
+    var(--foreground) 70%,
+    var(--event-ink)
+  );
+  --attendance-card-muted: var(--event-muted);
+  --attendance-calendar-surface: var(--event-action-surface);
+  --attendance-timeline-rail: color-mix(
+    in oklab,
+    var(--color-gray-300),
+    var(--event-tint)
+  );
+  --attendance-pool-surface: color-mix(
+    in oklab,
+    var(--color-gray-100),
+    var(--event-tint)
+  );
+  --attendance-pool-header: color-mix(
+    in oklab,
+    var(--color-gray-200),
+    var(--event-tint)
+  );
+  --attendance-button-surface: var(--attendance-pool-header);
+  --attendance-button-hover: var(--attendance-pool-surface);
+  --attendance-disabled-surface: var(--attendance-button-surface);
+  --attendance-delay-surface: var(--attendance-button-surface);
+  --attendance-turnstile-surface: var(--attendance-button-surface);
+
+  & .attendanceCalendar {
+    border-color: var(--event-action-border);
+    color: var(--event-action-foreground);
+  }
+
+  &
+    :is(.eventAction, .previewAction, .attendanceCalendar):is(
+      :hover,
+      [aria-expanded="true"]
+    ) {
+    background-color: var(--event-action-hover);
+  }
+}
+
+[data-palette="classic"]:not([data-theme="dark"]) .imagePalette {
+  --event-footer-border: color-mix(in oklab, var(--event-ink) 25%, transparent);
+  --event-footer-foreground: var(--event-muted);
+  --attendance-pool-row: color-mix(
+    in oklab,
+    var(--color-gray-50),
+    var(--event-tint)
+  );
+}
+
+[data-palette="classic"][data-theme="dark"] .imagePalette {
+  --event-paper: oklch(from var(--event-accent) 19% min(c, 0.032) h);
+  --event-glow: oklch(from var(--event-accent) 34% min(c, 0.12) h);
+  --event-reflection: oklch(from var(--event-shade) 30% min(c, 0.075) h);
+  --event-ink: oklch(from var(--event-accent) 92% min(c, 0.055) h);
+  --event-surface: color-mix(in oklab, var(--event-ink) 8%, transparent);
+  --event-tint: var(--event-glow) 12%;
+  --event-panel: color-mix(in oklab, var(--color-stone-800), var(--event-tint));
+
+  --attendance-card-surface: var(--event-panel);
+  --attendance-timeline-rail: color-mix(
+    in oklab,
+    var(--color-stone-600),
+    var(--event-tint)
+  );
+  --attendance-pool-surface: color-mix(
+    in oklab,
+    var(--color-stone-700),
+    var(--event-tint)
+  );
+  --attendance-pool-header: var(--attendance-pool-surface);
+  --attendance-button-hover: var(--attendance-timeline-rail);
+}
+
 .eventAction {
   @apply rounded-full text-base pl-2.5;
+}
 
+.eventAction,
+.previewAction {
   border-color: var(--event-action-border);
   color: var(--event-action-foreground);
 
   &:not(:hover, [aria-expanded="true"]) {
     background-color: var(--event-action-surface);
   }
+}
+
+.attendanceCalendar:not(:hover, [aria-expanded="true"]) {
+  background-color: var(--attendance-calendar-surface);
 }
 
 .attendanceCard {

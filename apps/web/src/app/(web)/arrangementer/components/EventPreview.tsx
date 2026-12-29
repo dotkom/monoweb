@@ -26,15 +26,16 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { type PropsWithChildren, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { AttendanceCard } from "./AttendanceCard/AttendanceCard"
+import eventStyles from "./EventColors.module.css"
 import { EventDescription } from "./EventDescription"
 import { EventDetailsFooter } from "./EventDetailsFooter"
 import { EventHeader, SkeletonEventHeader } from "./EventHeader"
+import { EventPalette } from "./EventPalette"
 import { EventSubheader } from "./EventSubheader"
 import { LocationBox } from "./TimeLocationBox/LocationBox"
 import { TimeBox } from "./TimeLocationBox/TimeBox"
 import { EventTurnstileProvider } from "./EventTurnstileProvider"
 import type { EventListSubscription } from "../hooks/useEventListSubscription"
-import eventStyles from "./EventColors.module.css"
 
 const eventPreviewSearchKeys = ["event", "id"] as const
 
@@ -236,8 +237,8 @@ function EventPreviewContent({
   const content = getContent()
 
   return (
-    <>
-      <DrawerHeader className="shrink-0 border-b border-field-border">
+    <EventPalette event={eventDetail?.event ?? null} variant="preview">
+      <DrawerHeader className="shrink-0">
         <DrawerTitle className="sr-only">{eventTitle ?? "Arrangement"}</DrawerTitle>
 
         <div className="flex flex-row items-center gap-5">
@@ -248,6 +249,7 @@ function EventPreviewContent({
           <div className="flex flex-row items-center gap-2">
             {eventTitle !== undefined && (
               <Button
+                className={eventStyles.previewAction}
                 onClick={() => {
                   const eventUrl = createAbsoluteEventPageUrl(env.NEXT_PUBLIC_ORIGIN, eventId, eventTitle)
 
@@ -260,7 +262,11 @@ function EventPreviewContent({
             )}
 
             {eventTitle !== undefined && (
-              <Button element={Link} href={createEventPageUrl(eventId, eventTitle)}>
+              <Button
+                element={Link}
+                href={createEventPageUrl(eventId, eventTitle)}
+                className={eventStyles.previewAction}
+              >
                 <IconMaximize className="size-4" />
                 Åpne arrangementsiden
               </Button>
@@ -280,7 +286,7 @@ function EventPreviewContent({
           <ScrollArea.Thumb className="w-full rounded-full bg-gray-400/30 hover:bg-gray-400 dark:bg-stone-700 dark:hover:bg-stone-500 transition-colors" />
         </ScrollArea.Scrollbar>
       </ScrollArea.Root>
-    </>
+    </EventPalette>
   )
 }
 
@@ -317,7 +323,7 @@ function EventPreviewDetails({
   const showDescription = event.description !== ""
 
   return (
-    <div className={cn("flex w-full min-w-0 max-w-full flex-col gap-8 mb-17", eventStyles.colors)}>
+    <div className="flex w-full min-w-0 max-w-full flex-col gap-8 mb-17">
       <div className="flex min-w-0 flex-col gap-8">
         <div className="flex min-w-0 flex-col gap-4">
           <EventHeader event={event} smallTitle />

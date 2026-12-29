@@ -4,8 +4,10 @@ import { PlaceHolderImage } from "@/components/atoms/PlaceHolderImage"
 import type { Event } from "@dotkomonline/rpc/event"
 import { Button, Tilt, Title, cn } from "@dotkomonline/ui"
 import { IconArrowsDiagonal, IconArrowsDiagonalMinimize2 } from "@tabler/icons-react"
-import type { FC } from "react"
-import { useState } from "react"
+import { type FC, useCallback, useState } from "react"
+
+const BANNER_ASPECT_RATIO = 24 / 9
+const ASPECT_RATIO_TOLERANCE = 0.05
 
 interface Props {
   event: Event
@@ -14,35 +16,46 @@ interface Props {
 
 export const EventHeader: FC<Props> = ({ event, smallTitle = false }) => {
   const [showFullImage, setShowFullImage] = useState(true)
-  const [hasCorrectAspectRatio, setHasCorrectAspectRatio] = useState<boolean | null>(null)
+  const [canToggleImageFit, setCanToggleImageFit] = useState(false)
+
+  const { imageUrl } = event
+  const hasImage = imageUrl !== null && imageUrl !== ""
+
+  // A cached image may have loaded before React attached the load handler.
+  const checkAspectRatio = useCallback((image: HTMLImageElement | null) => {
+    if (image === null || image.naturalHeight === 0) {
+      return
+    }
+
+    const aspectRatio = image.naturalWidth / image.naturalHeight
+    setCanToggleImageFit(Math.abs(aspectRatio - BANNER_ASPECT_RATIO) >= ASPECT_RATIO_TOLERANCE)
+  }, [])
 
   return (
     <section className="flex flex-col gap-8">
-      <Tilt
-        scale={1}
-        tiltMaxAngleX={0.25}
-        tiltMaxAngleY={0.25}
-        glareMaxOpacity={0.1}
-        glareBorderRadius="var(--radius-xl)"
-        className="rounded-xl bg-(--event-banner-surface)"
-      >
-        <div className="group relative w-full aspect-video md:aspect-24/9 overflow-hidden rounded-xl">
-          {event.imageUrl ? (
+      <div className="grid grid-cols-1 grid-rows-1 place-items-center w-full min-h-0 aspect-video md:aspect-24/9 rounded-xl bg-(--event-banner-surface) [container-type:size]">
+        <Tilt
+          scale={1}
+          tiltMaxAngleX={0.25}
+          tiltMaxAngleY={0.25}
+          glareMaxOpacity={0.1}
+          glareBorderRadius="var(--radius-xl)"
+          className={cn(
+            "group relative overflow-hidden rounded-xl shadow-(--event-banner-shadow)",
+            hasImage && showFullImage ? "size-fit max-w-full" : "size-full"
+          )}
+        >
+          {hasImage ? (
             // biome-ignore lint/performance/noImgElement: unoptimized next/image crashes iOS Safari (#3062)
             <img
-              src={event.imageUrl}
+              ref={checkAspectRatio}
+              src={imageUrl}
               alt={event.title}
               className={cn(
-                "absolute inset-0 w-full h-full rounded-xl will-change-transform transition-transform duration-500 ease-out",
-                showFullImage ? "object-contain" : "object-cover"
+                "rounded-xl will-change-transform transition-transform duration-500 ease-out",
+                showFullImage ? "max-h-[100cqh] object-contain" : "size-full object-cover"
               )}
-              onLoad={(loadEvent) => {
-                const image = loadEvent.currentTarget
-                const ratio = image.naturalWidth / image.naturalHeight
-                const target = 24 / 9
-                const tolerance = 0.05
-                setHasCorrectAspectRatio(Math.abs(ratio - target) < tolerance)
-              }}
+              onLoad={(loadEvent) => checkAspectRatio(loadEvent.currentTarget)}
               loading="eager"
             />
           ) : (
@@ -56,12 +69,12 @@ export const EventHeader: FC<Props> = ({ event, smallTitle = false }) => {
             </div>
           )}
 
-          {event.imageUrl && hasCorrectAspectRatio !== null && !hasCorrectAspectRatio && (
+          {hasImage && canToggleImageFit && (
             <div className="absolute right-3 top-3 z-10 hidden opacity-0 transition-opacity duration-200 md:block md:group-hover:opacity-100">
               <Button
                 variant="default"
                 className="p-2 rounded-md bg-black/40 text-white hover:bg-black/50 dark:bg-black/40 dark:hover:bg-black/50"
-                onClick={() => setShowFullImage((prev) => !prev)}
+                onClick={() => setShowFullImage((isFullImageVisible) => !isFullImageVisible)}
                 aria-label={showFullImage ? "Fyll rammen" : "Se hele bildet"}
               >
                 {showFullImage ? (
@@ -72,8 +85,8 @@ export const EventHeader: FC<Props> = ({ event, smallTitle = false }) => {
               </Button>
             </div>
           )}
-        </div>
-      </Tilt>
+        </Tilt>
+      </div>
 
       <div className="flex flex-col gap-2 md:flex-row md:gap-4 md:items-center">
         <Title
