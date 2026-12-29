@@ -55,7 +55,7 @@ async function createApplicationFixture() {
     return service.createPeriod(
       handle,
       {
-        otherOrganizerId: "other-organizer",
+        organizerIds: ["organizer", "other-organizer"],
         applicationPeriod: {
           name: "Autumn applications",
           isDraft: false,

@@ -6,7 +6,7 @@ import { format, parseISO } from "date-fns"
 import { z } from "zod"
 import { parseOrReport } from "../../invariant"
 import type { EncryptionKeyProvider } from "../encryption/encryption-service"
-import type { GroupId } from "../group/group"
+import { GroupSchema, type GroupId } from "../group/group"
 import type { UserId } from "../user/user"
 import {
   type CommitteeApplicationPeriod,
@@ -43,6 +43,30 @@ const STORED_INTERVIEW_HOURS = {
 
 const StoredPeriodSchema = CommitteeApplicationPeriodSchema.extend(STORED_INTERVIEW_HOURS)
 const StoredPeriodConfigurationSchema = CommitteeApplicationPeriodConfigurationSchema.extend(STORED_INTERVIEW_HOURS)
+
+const PERIOD_ORGANIZERS_INCLUDE = {
+  organizers: {
+    select: {
+      userId: true,
+    },
+  },
+} as const
+
+const StoredGroupSchema = GroupSchema.omit({ roles: true, eventCount: true })
+const StoredPeriodGroupSchema = CommitteeApplicationGroupSchema.extend({
+  group: StoredGroupSchema,
+})
+const StoredPeriodGroupWithInterviewBlocksSchema = CommitteeApplicationGroupWithInterviewBlocksSchema.extend({
+  group: StoredGroupSchema,
+})
+
+function organizerWrites(organizerIds: UserId[]) {
+  return {
+    organizers: {
+      create: organizerIds.map((userId) => ({ userId })),
+    },
+  }
+}
 
 interface CommitteeApplicationGroupWithProfile extends CommitteeApplicationGroup {
   group: Group
@@ -182,11 +206,15 @@ export function getCommitteeApplicationPeriodRepository(
           ...StoredPeriodConfigurationSchema.encode(data),
           id,
           encryptedKey,
-          organizerIds,
+          ...organizerWrites(organizerIds),
         },
+        include: PERIOD_ORGANIZERS_INCLUDE,
       })
 
-      return parseOrReport(StoredPeriodSchema, storedApplicationPeriod)
+      return parseOrReport(StoredPeriodSchema, {
+        ...storedApplicationPeriod,
+        organizerIds: storedApplicationPeriod.organizers.map((organizer) => organizer.userId),
+      })
     },
 
     async deletePeriod(handle, applicationPeriodId) {
@@ -202,21 +230,32 @@ export function getCommitteeApplicationPeriodRepository(
         where: {
           id: applicationPeriodId,
         },
+        include: PERIOD_ORGANIZERS_INCLUDE,
       })
 
-      return parseOrReport(StoredPeriodSchema.nullable(), storedApplicationPeriod)
+      return parseOrReport(
+        StoredPeriodSchema.nullable(),
+        storedApplicationPeriod === null
+          ? null
+          : {
+              ...storedApplicationPeriod,
+              organizerIds: storedApplicationPeriod.organizers.map((organizer) => organizer.userId),
+            }
+      )
     },
 
     async findManyPeriods(handle, page, organizerId) {
       const storedApplicationPeriods = await handle.committeeApplicationPeriod.findMany({
-        where: {
-          organizerIds:
-            organizerId === undefined
-              ? undefined
-              : {
-                  has: organizerId,
+        where:
+          organizerId === undefined
+            ? undefined
+            : {
+                organizers: {
+                  some: {
+                    userId: organizerId,
+                  },
                 },
-        },
+              },
         ...pageQuery(page),
         orderBy: [
           {
@@ -226,9 +265,16 @@ export function getCommitteeApplicationPeriodRepository(
             id: "asc",
           },
         ],
+        include: PERIOD_ORGANIZERS_INCLUDE,
       })
 
-      return parseOrReport(StoredPeriodSchema.array(), storedApplicationPeriods)
+      return parseOrReport(
+        StoredPeriodSchema.array(),
+        storedApplicationPeriods.map((storedApplicationPeriod) => ({
+          ...storedApplicationPeriod,
+          organizerIds: storedApplicationPeriod.organizers.map((organizer) => organizer.userId),
+        }))
+      )
     },
 
     async findOpenPeriod(handle, currentTime) {
@@ -252,6 +298,7 @@ export function getCommitteeApplicationPeriodRepository(
           },
         ],
         include: {
+          ...PERIOD_ORGANIZERS_INCLUDE,
           groups: {
             omit: {
               encryptedPublishedApplicationIds: true,
@@ -277,11 +324,12 @@ export function getCommitteeApplicationPeriodRepository(
         return null
       }
 
-      const period = parseOrReport(StoredPeriodSchema, applicationPeriod)
-
       return {
-        ...period,
-        groups: applicationPeriod.groups,
+        ...parseOrReport(StoredPeriodSchema, {
+          ...applicationPeriod,
+          organizerIds: applicationPeriod.organizers.map((organizer) => organizer.userId),
+        }),
+        groups: parseOrReport(StoredPeriodGroupSchema.array(), applicationPeriod.groups),
       }
     },
 
@@ -292,11 +340,18 @@ export function getCommitteeApplicationPeriodRepository(
         },
         data: {
           ...StoredPeriodConfigurationSchema.partial().encode(data),
-          organizerIds,
+          organizers: {
+            deleteMany: {},
+            create: organizerIds.map((userId) => ({ userId })),
+          },
         },
+        include: PERIOD_ORGANIZERS_INCLUDE,
       })
 
-      return parseOrReport(StoredPeriodSchema, storedApplicationPeriod)
+      return parseOrReport(StoredPeriodSchema, {
+        ...storedApplicationPeriod,
+        organizerIds: storedApplicationPeriod.organizers.map((organizer) => organizer.userId),
+      })
     },
 
     async findManyPeriodsWithApplications(handle, applicationPeriodId) {
@@ -315,21 +370,37 @@ export function getCommitteeApplicationPeriodRepository(
             id: "asc",
           },
         ],
+        include: PERIOD_ORGANIZERS_INCLUDE,
       })
 
-      return parseOrReport(StoredPeriodSchema.array(), periods)
+      return parseOrReport(
+        StoredPeriodSchema.array(),
+        periods.map((period) => ({
+          ...period,
+          organizerIds: period.organizers.map((organizer) => organizer.userId),
+        }))
+      )
     },
 
     async findManyPeriodsByOrganizerId(handle, userId) {
       const periods = await handle.committeeApplicationPeriod.findMany({
         where: {
-          organizerIds: {
-            has: userId,
+          organizers: {
+            some: {
+              userId,
+            },
           },
         },
+        include: PERIOD_ORGANIZERS_INCLUDE,
       })
 
-      return parseOrReport(StoredPeriodSchema.array(), periods)
+      return parseOrReport(
+        StoredPeriodSchema.array(),
+        periods.map((period) => ({
+          ...period,
+          organizerIds: period.organizers.map((organizer) => organizer.userId),
+        }))
+      )
     },
 
     async setInterviewsPublishedAt(handle, applicationPeriodId, publishedAt) {
@@ -340,20 +411,28 @@ export function getCommitteeApplicationPeriodRepository(
         data: {
           interviewsPublishedAt: publishedAt,
         },
+        include: PERIOD_ORGANIZERS_INCLUDE,
       })
 
-      return parseOrReport(StoredPeriodSchema, data)
+      return parseOrReport(StoredPeriodSchema, {
+        ...data,
+        organizerIds: data.organizers.map((organizer) => organizer.userId),
+      })
     },
 
     async findPeriodOrganizerIds(handle, target) {
       const period = await handle.committeeApplicationPeriod.findFirst({
         where: getPeriodFilter(target),
         select: {
-          organizerIds: true,
+          organizers: {
+            select: {
+              userId: true,
+            },
+          },
         },
       })
 
-      return period?.organizerIds ?? []
+      return parseOrReport(z.array(z.string()), period?.organizers.map((organizer) => organizer.userId) ?? [])
     },
 
     async createGroups(handle, applicationPeriodId, groups) {
@@ -447,11 +526,14 @@ export function getCommitteeApplicationPeriodRepository(
         },
       })
 
-      return groups.map((group) => group.id)
+      return parseOrReport(
+        z.array(z.string()),
+        groups.map((group) => group.id)
+      )
     },
 
     async findManyGroupsWithDetailsByPeriodId(handle, applicationPeriodId) {
-      return handle.committeeApplicationGroup.findMany({
+      const applicationGroups = await handle.committeeApplicationGroup.findMany({
         where: {
           applicationPeriodId,
         },
@@ -466,6 +548,8 @@ export function getCommitteeApplicationPeriodRepository(
           groupId: "asc",
         },
       })
+
+      return parseOrReport(StoredPeriodGroupWithInterviewBlocksSchema.array(), applicationGroups)
     },
   }
 }

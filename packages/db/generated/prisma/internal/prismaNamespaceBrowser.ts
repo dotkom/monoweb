@@ -103,6 +103,7 @@ export const ModelName = {
   SidequestRegistration: 'SidequestRegistration',
   SidequestRequest: 'SidequestRequest',
   CommitteeApplicationPeriod: 'CommitteeApplicationPeriod',
+  CommitteeApplicationPeriodOrganizer: 'CommitteeApplicationPeriodOrganizer',
   CommitteeApplicationGroup: 'CommitteeApplicationGroup',
   CommitteeApplication: 'CommitteeApplication',
   CommitteeApplicationGroupSelection: 'CommitteeApplicationGroupSelection',
@@ -846,7 +847,6 @@ export type SidequestRequestScalarFieldEnum = (typeof SidequestRequestScalarFiel
 export const CommitteeApplicationPeriodScalarFieldEnum = {
   id: 'id',
   encryptedKey: 'encryptedKey',
-  organizerIds: 'organizerIds',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   interviewsPublishedAt: 'interviewsPublishedAt',
@@ -862,6 +862,14 @@ export const CommitteeApplicationPeriodScalarFieldEnum = {
 } as const
 
 export type CommitteeApplicationPeriodScalarFieldEnum = (typeof CommitteeApplicationPeriodScalarFieldEnum)[keyof typeof CommitteeApplicationPeriodScalarFieldEnum]
+
+
+export const CommitteeApplicationPeriodOrganizerScalarFieldEnum = {
+  applicationPeriodId: 'applicationPeriodId',
+  userId: 'userId'
+} as const
+
+export type CommitteeApplicationPeriodOrganizerScalarFieldEnum = (typeof CommitteeApplicationPeriodOrganizerScalarFieldEnum)[keyof typeof CommitteeApplicationPeriodOrganizerScalarFieldEnum]
 
 
 export const CommitteeApplicationGroupScalarFieldEnum = {

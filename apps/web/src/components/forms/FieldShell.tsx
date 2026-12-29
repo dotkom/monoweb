@@ -13,6 +13,7 @@ type FieldShellProps = {
   children: ReactNode
   orientation?: "vertical" | "horizontal" | "responsive"
   fixedWidth?: boolean
+  className?: string
 }
 
 export function FieldShell({
@@ -24,12 +25,13 @@ export function FieldShell({
   children,
   orientation = "vertical",
   fixedWidth = false,
+  className,
 }: FieldShellProps) {
   return (
     <Field
       data-invalid={error ? true : undefined}
       orientation={orientation}
-      className={cn(fixedWidth && "w-64 shrink-0")}
+      className={cn(fixedWidth && "w-64 shrink-0", className)}
     >
       {(label || description) && (
         <FieldContent>

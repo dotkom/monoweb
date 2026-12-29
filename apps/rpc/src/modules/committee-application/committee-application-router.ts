@@ -122,13 +122,13 @@ const updatePeriodProcedure = procedure
   .use(withDatabaseTransaction("Serializable"))
   .use(withAuditLogEntry())
   .mutation(async ({ ctx: context, input }) => {
+    const { applicationPeriodId, ...update } = input
     await requirePeriodOrganizer(context, context.handle, input)
 
     const applicationPeriod = await context.committeeApplicationService.updatePeriod(
       context.handle,
-      input.applicationPeriodId,
-      input,
-      context.principal.subject
+      applicationPeriodId,
+      update
     )
 
     context.setAuditTransactionName(

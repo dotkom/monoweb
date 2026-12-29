@@ -5,7 +5,7 @@ import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, 
 import { useMemo, useState } from "react"
 import { useUserAllQuery } from "../queries"
 
-function formatUserLabel(user: User) {
+export function formatUserLabel(user: User) {
   if (user.name) {
     return `${user.name} (${user.email})`
   }
