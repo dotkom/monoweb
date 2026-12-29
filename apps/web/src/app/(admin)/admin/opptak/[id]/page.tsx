@@ -21,7 +21,10 @@ export default function ApplicationInfoPage() {
       new Map(
         applicationGroups.map((applicationGroup) => [
           applicationGroup.groupId,
-          { type: applicationGroup.type, interviewDuration: applicationGroup.interviewDuration },
+          {
+            type: applicationGroup.type,
+            interviewDuration: applicationGroup.interviewDuration,
+          },
         ])
       ),
     [applicationGroups]
@@ -42,6 +45,9 @@ export default function ApplicationInfoPage() {
 
         return groupType === "NODE_COMMITTEE" || groupType === "ASSOCIATED"
       }),
+      representativesByGroupId: Object.fromEntries(
+        applicationGroups.map((applicationGroup) => [applicationGroup.groupId, applicationGroup.representativeIds])
+      ),
     }
   }, [application, applicationGroups, groups])
 

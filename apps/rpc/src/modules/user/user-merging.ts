@@ -518,6 +518,34 @@ const CUSTOM_RELATION_MERGERS = {
       data: { userId: survivor.id },
     })
   },
+
+  committeeApplicationGroupRepresentatives: async (
+    handle: DBHandle,
+    _dependencies: MergeUsersDependencies,
+    survivor: User,
+    consumed: User
+  ) => {
+    const survivorRepresentatives = await handle.committeeApplicationGroupRepresentative.findMany({
+      where: { userId: survivor.id },
+      select: { applicationGroupId: true },
+    })
+
+    const survivorApplicationGroupIds = new Set(
+      survivorRepresentatives.map((representative) => representative.applicationGroupId)
+    )
+
+    await handle.committeeApplicationGroupRepresentative.deleteMany({
+      where: {
+        userId: consumed.id,
+        applicationGroupId: { in: [...survivorApplicationGroupIds] },
+      },
+    })
+
+    await handle.committeeApplicationGroupRepresentative.updateMany({
+      where: { userId: consumed.id },
+      data: { userId: survivor.id },
+    })
+  },
 } satisfies Partial<
   Record<
     AllUserKeys,

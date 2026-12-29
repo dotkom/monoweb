@@ -1,6 +1,7 @@
 import type { UserRepository } from "../../user/user-repository"
 import type { User } from "../../user/user"
 import type { DBHandle } from "@dotkomonline/db"
+import type { GroupRepository } from "../../group/group-repository"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mockDeep } from "vitest-mock-extended"
 import { FailedPreconditionError, IllegalStateError, InvalidArgumentError, NotFoundError } from "../../../error"
@@ -43,6 +44,7 @@ const groups: CommitteeApplicationGroupStatus[] = [
     updatedAt: openTime,
     type: "EXCLUSIVE",
     interviewDuration: "MINUTES_30",
+    representativeIds: ["leader"],
     interviewBlockCount: 1,
     interviewBlocksUpdatedAt: openTime,
     hasAllValidRooms: true,
@@ -56,6 +58,7 @@ const groups: CommitteeApplicationGroupStatus[] = [
     updatedAt: openTime,
     type: "ADDITIVE",
     interviewDuration: "MINUTES_30",
+    representativeIds: ["leader"],
     interviewBlockCount: 1,
     interviewBlocksUpdatedAt: openTime,
     hasAllValidRooms: true,
@@ -170,7 +173,15 @@ const otherApplication = {
 function setup() {
   const repository = mockDeep<CommitteeApplicationRepository>()
   const userRepository = mockDeep<UserRepository>()
+  const groupRepository = mockDeep<GroupRepository>()
   userRepository.findById.mockResolvedValue(mockDeep<User>())
+  groupRepository.findActiveGroupMembership.mockResolvedValue({ roles: [] } as never)
+  repository.createGroups.mockImplementation(async (_handle, _applicationPeriodId, createdGroups) =>
+    createdGroups.map((group) => ({
+      id: `${group.groupId}-application-group`,
+      groupId: group.groupId,
+    }))
+  )
 
   repository.findPeriodById.mockResolvedValue(period)
 
@@ -210,7 +221,8 @@ function setup() {
   return {
     repository,
     matcher,
-    service: getCommitteeApplicationService(repository, userRepository, matcher),
+    service: getCommitteeApplicationService(repository, userRepository, groupRepository, matcher),
+    groupRepository,
   }
 }
 
@@ -677,6 +689,7 @@ describe("period configuration", () => {
           groupId: "new-group",
           type: "ADDITIVE",
           interviewDuration: "MINUTES_30",
+          representativeIds: ["leader"],
         },
       ],
     },
@@ -776,6 +789,41 @@ describe("period configuration", () => {
     ])
   })
 
+  it("rejects representatives who are not active members of the committee", async () => {
+    const { service, groupRepository } = setup()
+    groupRepository.findActiveGroupMembership.mockResolvedValue(null)
+
+    await expect(
+      service.createPeriod(
+        handle,
+        {
+          organizerIds: ["organizer"],
+          applicationPeriod: period,
+          groups,
+        },
+        "organizer"
+      )
+    ).rejects.toThrow(InvalidArgumentError)
+  })
+
+  it("updates representatives without clearing the draft schedule", async () => {
+    const { service, repository } = setup()
+
+    await service.updatePeriod(handle, period.id, {
+      applicationPeriod: {},
+      groups: groups.map((group) => ({
+        groupId: group.groupId,
+        type: group.type,
+        interviewDuration: group.interviewDuration,
+        representativeIds: ["other-member"],
+      })),
+    })
+
+    expect(repository.deleteInterviewsByPeriodId).not.toHaveBeenCalled()
+    expect(repository.updateGroup).not.toHaveBeenCalled()
+    expect(repository.replaceGroupRepresentatives).toHaveBeenCalledWith(handle, groups[0].id, ["other-member"])
+  })
+
   it("creates the period and typed participating groups in one action", async () => {
     const { service, repository } = setup()
 
@@ -794,13 +842,16 @@ describe("period configuration", () => {
     expect(repository.createGroups).toHaveBeenCalledWith(
       handle,
       period.id,
-      groups.map((group) => {
-        return {
-          groupId: group.groupId,
-          type: group.type,
-          interviewDuration: group.interviewDuration,
-        }
-      })
+      groups.map((group) => ({
+        groupId: group.groupId,
+        type: group.type,
+        interviewDuration: group.interviewDuration,
+      }))
+    )
+    expect(repository.replaceGroupRepresentatives).toHaveBeenCalledWith(
+      handle,
+      `${groups[0].groupId}-application-group`,
+      groups[0].representativeIds
     )
   })
 
@@ -814,6 +865,7 @@ describe("period configuration", () => {
           groupId: group.groupId,
           type: group.type,
           interviewDuration: "MINUTES_20",
+          representativeIds: group.representativeIds,
         }
       }),
     })
@@ -1131,7 +1183,7 @@ describe("interview publication", () => {
 
   it("rejects generation without a configured matcher", async () => {
     const { repository } = setup()
-    const service = getCommitteeApplicationService(repository, mockDeep<UserRepository>())
+    const service = getCommitteeApplicationService(repository, mockDeep<UserRepository>(), mockDeep<GroupRepository>())
 
     await expect(service.generateInterviews(handle, period.id)).rejects.toThrow(IllegalStateError)
 

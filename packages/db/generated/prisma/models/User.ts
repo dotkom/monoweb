@@ -287,6 +287,7 @@ export type UserWhereInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestListRelationFilter
   interestGroupComments?: Prisma.InterestGroupCommentListRelationFilter
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerListRelationFilter
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -330,6 +331,7 @@ export type UserOrderByWithRelationInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestOrderByRelationAggregateInput
   interestGroupComments?: Prisma.InterestGroupCommentOrderByRelationAggregateInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerOrderByRelationAggregateInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -376,6 +378,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   sidequestRequestsReviewed?: Prisma.SidequestRequestListRelationFilter
   interestGroupComments?: Prisma.InterestGroupCommentListRelationFilter
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerListRelationFilter
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeListRelationFilter
 }, "id" | "username" | "workspaceUserId" | "privacyPermissionsId" | "notificationPermissionsId">
 
 export type UserOrderByWithAggregationInput = {
@@ -461,6 +464,7 @@ export type UserCreateInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -504,6 +508,7 @@ export type UserUncheckedCreateInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -547,6 +552,7 @@ export type UserUpdateInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -590,6 +596,7 @@ export type UserUncheckedUpdateInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -1122,6 +1129,20 @@ export type UserUpdateOneRequiredWithoutCommitteeApplicationPeriodOrganizersNest
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCommitteeApplicationPeriodOrganizersInput, Prisma.UserUpdateWithoutCommitteeApplicationPeriodOrganizersInput>, Prisma.UserUncheckedUpdateWithoutCommitteeApplicationPeriodOrganizersInput>
 }
 
+export type UserCreateNestedOneWithoutCommitteeApplicationGroupRepresentativesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCommitteeApplicationGroupRepresentativesInput, Prisma.UserUncheckedCreateWithoutCommitteeApplicationGroupRepresentativesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCommitteeApplicationGroupRepresentativesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutCommitteeApplicationGroupRepresentativesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCommitteeApplicationGroupRepresentativesInput, Prisma.UserUncheckedCreateWithoutCommitteeApplicationGroupRepresentativesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCommitteeApplicationGroupRepresentativesInput
+  upsert?: Prisma.UserUpsertWithoutCommitteeApplicationGroupRepresentativesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCommitteeApplicationGroupRepresentativesInput, Prisma.UserUpdateWithoutCommitteeApplicationGroupRepresentativesInput>, Prisma.UserUncheckedUpdateWithoutCommitteeApplicationGroupRepresentativesInput>
+}
+
 export type UserCreateWithoutMembershipsInput = {
   id: string
   username: string
@@ -1162,6 +1183,7 @@ export type UserCreateWithoutMembershipsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutMembershipsInput = {
@@ -1204,6 +1226,7 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutMembershipsInput = {
@@ -1262,6 +1285,7 @@ export type UserUpdateWithoutMembershipsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMembershipsInput = {
@@ -1304,6 +1328,7 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutGroupMembershipsInput = {
@@ -1346,6 +1371,7 @@ export type UserCreateWithoutGroupMembershipsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutGroupMembershipsInput = {
@@ -1388,6 +1414,7 @@ export type UserUncheckedCreateWithoutGroupMembershipsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutGroupMembershipsInput = {
@@ -1446,6 +1473,7 @@ export type UserUpdateWithoutGroupMembershipsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutGroupMembershipsInput = {
@@ -1488,6 +1516,7 @@ export type UserUncheckedUpdateWithoutGroupMembershipsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutInterestGroupCommentsInput = {
@@ -1530,6 +1559,7 @@ export type UserCreateWithoutInterestGroupCommentsInput = {
   sidequestRequests?: Prisma.SidequestRequestCreateNestedManyWithoutRequestedByInput
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutInterestGroupCommentsInput = {
@@ -1572,6 +1602,7 @@ export type UserUncheckedCreateWithoutInterestGroupCommentsInput = {
   sidequestRequests?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutRequestedByInput
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutInterestGroupCommentsInput = {
@@ -1630,6 +1661,7 @@ export type UserUpdateWithoutInterestGroupCommentsInput = {
   sidequestRequests?: Prisma.SidequestRequestUpdateManyWithoutRequestedByNestedInput
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutInterestGroupCommentsInput = {
@@ -1672,6 +1704,7 @@ export type UserUncheckedUpdateWithoutInterestGroupCommentsInput = {
   sidequestRequests?: Prisma.SidequestRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAttendeeInput = {
@@ -1714,6 +1747,7 @@ export type UserCreateWithoutAttendeeInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAttendeeInput = {
@@ -1756,6 +1790,7 @@ export type UserUncheckedCreateWithoutAttendeeInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAttendeeInput = {
@@ -1803,6 +1838,7 @@ export type UserCreateWithoutAdminRegisteredInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAdminRegisteredInput = {
@@ -1845,6 +1881,7 @@ export type UserUncheckedCreateWithoutAdminRegisteredInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAdminRegisteredInput = {
@@ -1903,6 +1940,7 @@ export type UserUpdateWithoutAttendeeInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAttendeeInput = {
@@ -1945,6 +1983,7 @@ export type UserUncheckedUpdateWithoutAttendeeInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutAdminRegisteredInput = {
@@ -1998,6 +2037,7 @@ export type UserUpdateWithoutAdminRegisteredInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAdminRegisteredInput = {
@@ -2040,6 +2080,7 @@ export type UserUncheckedUpdateWithoutAdminRegisteredInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutUpdatedEventPrioritiesInput = {
@@ -2082,6 +2123,7 @@ export type UserCreateWithoutUpdatedEventPrioritiesInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutUpdatedEventPrioritiesInput = {
@@ -2124,6 +2166,7 @@ export type UserUncheckedCreateWithoutUpdatedEventPrioritiesInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutUpdatedEventPrioritiesInput = {
@@ -2182,6 +2225,7 @@ export type UserUpdateWithoutUpdatedEventPrioritiesInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutUpdatedEventPrioritiesInput = {
@@ -2224,6 +2268,7 @@ export type UserUncheckedUpdateWithoutUpdatedEventPrioritiesInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPersonalMarkInput = {
@@ -2266,6 +2311,7 @@ export type UserCreateWithoutPersonalMarkInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPersonalMarkInput = {
@@ -2308,6 +2354,7 @@ export type UserUncheckedCreateWithoutPersonalMarkInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPersonalMarkInput = {
@@ -2355,6 +2402,7 @@ export type UserCreateWithoutGivenMarksInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutGivenMarksInput = {
@@ -2397,6 +2445,7 @@ export type UserUncheckedCreateWithoutGivenMarksInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutGivenMarksInput = {
@@ -2455,6 +2504,7 @@ export type UserUpdateWithoutPersonalMarkInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPersonalMarkInput = {
@@ -2497,6 +2547,7 @@ export type UserUncheckedUpdateWithoutPersonalMarkInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutGivenMarksInput = {
@@ -2550,6 +2601,7 @@ export type UserUpdateWithoutGivenMarksInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutGivenMarksInput = {
@@ -2592,6 +2644,7 @@ export type UserUncheckedUpdateWithoutGivenMarksInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPrivacyPermissionsInput = {
@@ -2634,6 +2687,7 @@ export type UserCreateWithoutPrivacyPermissionsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPrivacyPermissionsInput = {
@@ -2676,6 +2730,7 @@ export type UserUncheckedCreateWithoutPrivacyPermissionsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPrivacyPermissionsInput = {
@@ -2734,6 +2789,7 @@ export type UserUpdateWithoutPrivacyPermissionsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPrivacyPermissionsInput = {
@@ -2776,6 +2832,7 @@ export type UserUncheckedUpdateWithoutPrivacyPermissionsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutNotificationPermissionsInput = {
@@ -2818,6 +2875,7 @@ export type UserCreateWithoutNotificationPermissionsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationPermissionsInput = {
@@ -2860,6 +2918,7 @@ export type UserUncheckedCreateWithoutNotificationPermissionsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationPermissionsInput = {
@@ -2918,6 +2977,7 @@ export type UserUpdateWithoutNotificationPermissionsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationPermissionsInput = {
@@ -2960,6 +3020,7 @@ export type UserUncheckedUpdateWithoutNotificationPermissionsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAuditLogsInput = {
@@ -3002,6 +3063,7 @@ export type UserCreateWithoutAuditLogsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAuditLogsInput = {
@@ -3044,6 +3106,7 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAuditLogsInput = {
@@ -3102,6 +3165,7 @@ export type UserUpdateWithoutAuditLogsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuditLogsInput = {
@@ -3144,6 +3208,7 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutDeregisterReasonsInput = {
@@ -3186,6 +3251,7 @@ export type UserCreateWithoutDeregisterReasonsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutDeregisterReasonsInput = {
@@ -3228,6 +3294,7 @@ export type UserUncheckedCreateWithoutDeregisterReasonsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutDeregisterReasonsInput = {
@@ -3286,6 +3353,7 @@ export type UserUpdateWithoutDeregisterReasonsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDeregisterReasonsInput = {
@@ -3328,6 +3396,7 @@ export type UserUncheckedUpdateWithoutDeregisterReasonsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutNotificationsReceivedInput = {
@@ -3370,6 +3439,7 @@ export type UserCreateWithoutNotificationsReceivedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationsReceivedInput = {
@@ -3412,6 +3482,7 @@ export type UserUncheckedCreateWithoutNotificationsReceivedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsReceivedInput = {
@@ -3470,6 +3541,7 @@ export type UserUpdateWithoutNotificationsReceivedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationsReceivedInput = {
@@ -3512,6 +3584,7 @@ export type UserUncheckedUpdateWithoutNotificationsReceivedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutNotificationsCreatedInput = {
@@ -3554,6 +3627,7 @@ export type UserCreateWithoutNotificationsCreatedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationsCreatedInput = {
@@ -3596,6 +3670,7 @@ export type UserUncheckedCreateWithoutNotificationsCreatedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsCreatedInput = {
@@ -3643,6 +3718,7 @@ export type UserCreateWithoutNotificationsUpdatedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationsUpdatedInput = {
@@ -3685,6 +3761,7 @@ export type UserUncheckedCreateWithoutNotificationsUpdatedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsUpdatedInput = {
@@ -3743,6 +3820,7 @@ export type UserUpdateWithoutNotificationsCreatedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationsCreatedInput = {
@@ -3785,6 +3863,7 @@ export type UserUncheckedUpdateWithoutNotificationsCreatedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutNotificationsUpdatedInput = {
@@ -3838,6 +3917,7 @@ export type UserUpdateWithoutNotificationsUpdatedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationsUpdatedInput = {
@@ -3880,6 +3960,7 @@ export type UserUncheckedUpdateWithoutNotificationsUpdatedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutContestantsInput = {
@@ -3922,6 +4003,7 @@ export type UserCreateWithoutContestantsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutContestantsInput = {
@@ -3964,6 +4046,7 @@ export type UserUncheckedCreateWithoutContestantsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutContestantsInput = {
@@ -4022,6 +4105,7 @@ export type UserUpdateWithoutContestantsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutContestantsInput = {
@@ -4064,6 +4148,7 @@ export type UserUncheckedUpdateWithoutContestantsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutContestTeamsInput = {
@@ -4106,6 +4191,7 @@ export type UserCreateWithoutContestTeamsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutContestTeamsInput = {
@@ -4148,6 +4234,7 @@ export type UserUncheckedCreateWithoutContestTeamsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutContestTeamsInput = {
@@ -4232,6 +4319,7 @@ export type UserCreateWithoutUserFlagLinksInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutUserFlagLinksInput = {
@@ -4274,6 +4362,7 @@ export type UserUncheckedCreateWithoutUserFlagLinksInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutUserFlagLinksInput = {
@@ -4332,6 +4421,7 @@ export type UserUpdateWithoutUserFlagLinksInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutUserFlagLinksInput = {
@@ -4374,6 +4464,7 @@ export type UserUncheckedUpdateWithoutUserFlagLinksInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPaymentsInput = {
@@ -4416,6 +4507,7 @@ export type UserCreateWithoutPaymentsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPaymentsInput = {
@@ -4458,6 +4550,7 @@ export type UserUncheckedCreateWithoutPaymentsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPaymentsInput = {
@@ -4505,6 +4598,7 @@ export type UserCreateWithoutPaymentsWaivedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPaymentsWaivedInput = {
@@ -4547,6 +4641,7 @@ export type UserUncheckedCreateWithoutPaymentsWaivedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPaymentsWaivedInput = {
@@ -4605,6 +4700,7 @@ export type UserUpdateWithoutPaymentsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPaymentsInput = {
@@ -4647,6 +4743,7 @@ export type UserUncheckedUpdateWithoutPaymentsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutPaymentsWaivedInput = {
@@ -4700,6 +4797,7 @@ export type UserUpdateWithoutPaymentsWaivedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPaymentsWaivedInput = {
@@ -4742,6 +4840,7 @@ export type UserUncheckedUpdateWithoutPaymentsWaivedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPaymentRefundsRequestedInput = {
@@ -4784,6 +4883,7 @@ export type UserCreateWithoutPaymentRefundsRequestedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPaymentRefundsRequestedInput = {
@@ -4826,6 +4926,7 @@ export type UserUncheckedCreateWithoutPaymentRefundsRequestedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPaymentRefundsRequestedInput = {
@@ -4884,6 +4985,7 @@ export type UserUpdateWithoutPaymentRefundsRequestedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPaymentRefundsRequestedInput = {
@@ -4926,6 +5028,7 @@ export type UserUncheckedUpdateWithoutPaymentRefundsRequestedInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSidequestRegistrationsInput = {
@@ -4968,6 +5071,7 @@ export type UserCreateWithoutSidequestRegistrationsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSidequestRegistrationsInput = {
@@ -5010,6 +5114,7 @@ export type UserUncheckedCreateWithoutSidequestRegistrationsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSidequestRegistrationsInput = {
@@ -5068,6 +5173,7 @@ export type UserUpdateWithoutSidequestRegistrationsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSidequestRegistrationsInput = {
@@ -5110,6 +5216,7 @@ export type UserUncheckedUpdateWithoutSidequestRegistrationsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSidequestRequestsInput = {
@@ -5152,6 +5259,7 @@ export type UserCreateWithoutSidequestRequestsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSidequestRequestsInput = {
@@ -5194,6 +5302,7 @@ export type UserUncheckedCreateWithoutSidequestRequestsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSidequestRequestsInput = {
@@ -5241,6 +5350,7 @@ export type UserCreateWithoutSidequestRequestsReviewedInput = {
   sidequestRequests?: Prisma.SidequestRequestCreateNestedManyWithoutRequestedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSidequestRequestsReviewedInput = {
@@ -5283,6 +5393,7 @@ export type UserUncheckedCreateWithoutSidequestRequestsReviewedInput = {
   sidequestRequests?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutRequestedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSidequestRequestsReviewedInput = {
@@ -5341,6 +5452,7 @@ export type UserUpdateWithoutSidequestRequestsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSidequestRequestsInput = {
@@ -5383,6 +5495,7 @@ export type UserUncheckedUpdateWithoutSidequestRequestsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutSidequestRequestsReviewedInput = {
@@ -5436,6 +5549,7 @@ export type UserUpdateWithoutSidequestRequestsReviewedInput = {
   sidequestRequests?: Prisma.SidequestRequestUpdateManyWithoutRequestedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSidequestRequestsReviewedInput = {
@@ -5478,6 +5592,7 @@ export type UserUncheckedUpdateWithoutSidequestRequestsReviewedInput = {
   sidequestRequests?: Prisma.SidequestRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCommitteeApplicationPeriodOrganizersInput = {
@@ -5520,6 +5635,7 @@ export type UserCreateWithoutCommitteeApplicationPeriodOrganizersInput = {
   sidequestRequests?: Prisma.SidequestRequestCreateNestedManyWithoutRequestedByInput
   sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommitteeApplicationPeriodOrganizersInput = {
@@ -5562,6 +5678,7 @@ export type UserUncheckedCreateWithoutCommitteeApplicationPeriodOrganizersInput 
   sidequestRequests?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutRequestedByInput
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommitteeApplicationPeriodOrganizersInput = {
@@ -5620,6 +5737,7 @@ export type UserUpdateWithoutCommitteeApplicationPeriodOrganizersInput = {
   sidequestRequests?: Prisma.SidequestRequestUpdateManyWithoutRequestedByNestedInput
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommitteeApplicationPeriodOrganizersInput = {
@@ -5662,6 +5780,195 @@ export type UserUncheckedUpdateWithoutCommitteeApplicationPeriodOrganizersInput 
   sidequestRequests?: Prisma.SidequestRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutCommitteeApplicationGroupRepresentativesInput = {
+  id: string
+  username: string
+  name?: string | null
+  email?: string | null
+  imageUrl?: string | null
+  biography?: string | null
+  phone?: string | null
+  gender?: $Enums.Gender
+  dietaryRestrictions?: string | null
+  ntnuUsername?: string | null
+  workspaceUserId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  privacyPermissionsId?: string | null
+  notificationPermissionsId?: string | null
+  privacyPermissions?: Prisma.PrivacyPermissionsCreateNestedOneWithoutUserInput
+  notificationPermissions?: Prisma.NotificationPermissionsCreateNestedOneWithoutUserInput
+  attendee?: Prisma.AttendeeCreateNestedManyWithoutUserInput
+  personalMark?: Prisma.PersonalMarkCreateNestedManyWithoutUserInput
+  groupMemberships?: Prisma.GroupMembershipCreateNestedManyWithoutUserInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
+  givenMarks?: Prisma.PersonalMarkCreateNestedManyWithoutGivenByInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutUserInput
+  deregisterReasons?: Prisma.DeregisterReasonCreateNestedManyWithoutUserInput
+  notificationsReceived?: Prisma.NotificationRecipientCreateNestedManyWithoutUserInput
+  notificationsCreated?: Prisma.NotificationCreateNestedManyWithoutCreatedByInput
+  notificationsUpdated?: Prisma.NotificationCreateNestedManyWithoutLastUpdatedByInput
+  contestants?: Prisma.ContestantCreateNestedManyWithoutUserInput
+  contestTeams?: Prisma.ContestTeamCreateNestedManyWithoutMembersInput
+  userFlagLinks?: Prisma.UserFlagLinkCreateNestedManyWithoutUserInput
+  adminRegistered?: Prisma.AttendeeCreateNestedManyWithoutAdminRegisteredByInput
+  updatedEventPriorities?: Prisma.EventFeaturedPriorityCreateNestedManyWithoutLastUpdatedByInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  paymentsWaived?: Prisma.PaymentCreateNestedManyWithoutWaivedByInput
+  paymentRefundsRequested?: Prisma.PaymentRefundCreateNestedManyWithoutRequestedByInput
+  sidequestRegistrations?: Prisma.SidequestRegistrationCreateNestedManyWithoutUserInput
+  sidequestRequests?: Prisma.SidequestRequestCreateNestedManyWithoutRequestedByInput
+  sidequestRequestsReviewed?: Prisma.SidequestRequestCreateNestedManyWithoutReviewedByInput
+  interestGroupComments?: Prisma.InterestGroupCommentCreateNestedManyWithoutAuthorInput
+  committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutCommitteeApplicationGroupRepresentativesInput = {
+  id: string
+  username: string
+  name?: string | null
+  email?: string | null
+  imageUrl?: string | null
+  biography?: string | null
+  phone?: string | null
+  gender?: $Enums.Gender
+  dietaryRestrictions?: string | null
+  ntnuUsername?: string | null
+  workspaceUserId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  privacyPermissionsId?: string | null
+  notificationPermissionsId?: string | null
+  privacyPermissions?: Prisma.PrivacyPermissionsUncheckedCreateNestedOneWithoutUserInput
+  notificationPermissions?: Prisma.NotificationPermissionsUncheckedCreateNestedOneWithoutUserInput
+  attendee?: Prisma.AttendeeUncheckedCreateNestedManyWithoutUserInput
+  personalMark?: Prisma.PersonalMarkUncheckedCreateNestedManyWithoutUserInput
+  groupMemberships?: Prisma.GroupMembershipUncheckedCreateNestedManyWithoutUserInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
+  givenMarks?: Prisma.PersonalMarkUncheckedCreateNestedManyWithoutGivenByInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutUserInput
+  deregisterReasons?: Prisma.DeregisterReasonUncheckedCreateNestedManyWithoutUserInput
+  notificationsReceived?: Prisma.NotificationRecipientUncheckedCreateNestedManyWithoutUserInput
+  notificationsCreated?: Prisma.NotificationUncheckedCreateNestedManyWithoutCreatedByInput
+  notificationsUpdated?: Prisma.NotificationUncheckedCreateNestedManyWithoutLastUpdatedByInput
+  contestants?: Prisma.ContestantUncheckedCreateNestedManyWithoutUserInput
+  contestTeams?: Prisma.ContestTeamUncheckedCreateNestedManyWithoutMembersInput
+  userFlagLinks?: Prisma.UserFlagLinkUncheckedCreateNestedManyWithoutUserInput
+  adminRegistered?: Prisma.AttendeeUncheckedCreateNestedManyWithoutAdminRegisteredByInput
+  updatedEventPriorities?: Prisma.EventFeaturedPriorityUncheckedCreateNestedManyWithoutLastUpdatedByInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  paymentsWaived?: Prisma.PaymentUncheckedCreateNestedManyWithoutWaivedByInput
+  paymentRefundsRequested?: Prisma.PaymentRefundUncheckedCreateNestedManyWithoutRequestedByInput
+  sidequestRegistrations?: Prisma.SidequestRegistrationUncheckedCreateNestedManyWithoutUserInput
+  sidequestRequests?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedCreateNestedManyWithoutReviewedByInput
+  interestGroupComments?: Prisma.InterestGroupCommentUncheckedCreateNestedManyWithoutAuthorInput
+  committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutCommitteeApplicationGroupRepresentativesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutCommitteeApplicationGroupRepresentativesInput, Prisma.UserUncheckedCreateWithoutCommitteeApplicationGroupRepresentativesInput>
+}
+
+export type UserUpsertWithoutCommitteeApplicationGroupRepresentativesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutCommitteeApplicationGroupRepresentativesInput, Prisma.UserUncheckedUpdateWithoutCommitteeApplicationGroupRepresentativesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutCommitteeApplicationGroupRepresentativesInput, Prisma.UserUncheckedCreateWithoutCommitteeApplicationGroupRepresentativesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutCommitteeApplicationGroupRepresentativesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutCommitteeApplicationGroupRepresentativesInput, Prisma.UserUncheckedUpdateWithoutCommitteeApplicationGroupRepresentativesInput>
+}
+
+export type UserUpdateWithoutCommitteeApplicationGroupRepresentativesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  biography?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gender?: Prisma.EnumGenderFieldUpdateOperationsInput | $Enums.Gender
+  dietaryRestrictions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ntnuUsername?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workspaceUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  privacyPermissionsId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationPermissionsId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyPermissions?: Prisma.PrivacyPermissionsUpdateOneWithoutUserNestedInput
+  notificationPermissions?: Prisma.NotificationPermissionsUpdateOneWithoutUserNestedInput
+  attendee?: Prisma.AttendeeUpdateManyWithoutUserNestedInput
+  personalMark?: Prisma.PersonalMarkUpdateManyWithoutUserNestedInput
+  groupMemberships?: Prisma.GroupMembershipUpdateManyWithoutUserNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
+  givenMarks?: Prisma.PersonalMarkUpdateManyWithoutGivenByNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutUserNestedInput
+  deregisterReasons?: Prisma.DeregisterReasonUpdateManyWithoutUserNestedInput
+  notificationsReceived?: Prisma.NotificationRecipientUpdateManyWithoutUserNestedInput
+  notificationsCreated?: Prisma.NotificationUpdateManyWithoutCreatedByNestedInput
+  notificationsUpdated?: Prisma.NotificationUpdateManyWithoutLastUpdatedByNestedInput
+  contestants?: Prisma.ContestantUpdateManyWithoutUserNestedInput
+  contestTeams?: Prisma.ContestTeamUpdateManyWithoutMembersNestedInput
+  userFlagLinks?: Prisma.UserFlagLinkUpdateManyWithoutUserNestedInput
+  adminRegistered?: Prisma.AttendeeUpdateManyWithoutAdminRegisteredByNestedInput
+  updatedEventPriorities?: Prisma.EventFeaturedPriorityUpdateManyWithoutLastUpdatedByNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  paymentsWaived?: Prisma.PaymentUpdateManyWithoutWaivedByNestedInput
+  paymentRefundsRequested?: Prisma.PaymentRefundUpdateManyWithoutRequestedByNestedInput
+  sidequestRegistrations?: Prisma.SidequestRegistrationUpdateManyWithoutUserNestedInput
+  sidequestRequests?: Prisma.SidequestRequestUpdateManyWithoutRequestedByNestedInput
+  sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
+  interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
+  committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutCommitteeApplicationGroupRepresentativesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  biography?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gender?: Prisma.EnumGenderFieldUpdateOperationsInput | $Enums.Gender
+  dietaryRestrictions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ntnuUsername?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workspaceUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  privacyPermissionsId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationPermissionsId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyPermissions?: Prisma.PrivacyPermissionsUncheckedUpdateOneWithoutUserNestedInput
+  notificationPermissions?: Prisma.NotificationPermissionsUncheckedUpdateOneWithoutUserNestedInput
+  attendee?: Prisma.AttendeeUncheckedUpdateManyWithoutUserNestedInput
+  personalMark?: Prisma.PersonalMarkUncheckedUpdateManyWithoutUserNestedInput
+  groupMemberships?: Prisma.GroupMembershipUncheckedUpdateManyWithoutUserNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
+  givenMarks?: Prisma.PersonalMarkUncheckedUpdateManyWithoutGivenByNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutUserNestedInput
+  deregisterReasons?: Prisma.DeregisterReasonUncheckedUpdateManyWithoutUserNestedInput
+  notificationsReceived?: Prisma.NotificationRecipientUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCreated?: Prisma.NotificationUncheckedUpdateManyWithoutCreatedByNestedInput
+  notificationsUpdated?: Prisma.NotificationUncheckedUpdateManyWithoutLastUpdatedByNestedInput
+  contestants?: Prisma.ContestantUncheckedUpdateManyWithoutUserNestedInput
+  contestTeams?: Prisma.ContestTeamUncheckedUpdateManyWithoutMembersNestedInput
+  userFlagLinks?: Prisma.UserFlagLinkUncheckedUpdateManyWithoutUserNestedInput
+  adminRegistered?: Prisma.AttendeeUncheckedUpdateManyWithoutAdminRegisteredByNestedInput
+  updatedEventPriorities?: Prisma.EventFeaturedPriorityUncheckedUpdateManyWithoutLastUpdatedByNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  paymentsWaived?: Prisma.PaymentUncheckedUpdateManyWithoutWaivedByNestedInput
+  paymentRefundsRequested?: Prisma.PaymentRefundUncheckedUpdateManyWithoutRequestedByNestedInput
+  sidequestRegistrations?: Prisma.SidequestRegistrationUncheckedUpdateManyWithoutUserNestedInput
+  sidequestRequests?: Prisma.SidequestRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
+  interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpdateWithoutContestTeamsInput = {
@@ -5704,6 +6011,7 @@ export type UserUpdateWithoutContestTeamsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutContestTeamsInput = {
@@ -5746,6 +6054,7 @@ export type UserUncheckedUpdateWithoutContestTeamsInput = {
   sidequestRequestsReviewed?: Prisma.SidequestRequestUncheckedUpdateManyWithoutReviewedByNestedInput
   interestGroupComments?: Prisma.InterestGroupCommentUncheckedUpdateManyWithoutAuthorNestedInput
   committeeApplicationPeriodOrganizers?: Prisma.CommitteeApplicationPeriodOrganizerUncheckedUpdateManyWithoutUserNestedInput
+  committeeApplicationGroupRepresentatives?: Prisma.CommitteeApplicationGroupRepresentativeUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutContestTeamsInput = {
@@ -5795,6 +6104,7 @@ export type UserCountOutputType = {
   sidequestRequestsReviewed: number
   interestGroupComments: number
   committeeApplicationPeriodOrganizers: number
+  committeeApplicationGroupRepresentatives: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5821,6 +6131,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   sidequestRequestsReviewed?: boolean | UserCountOutputTypeCountSidequestRequestsReviewedArgs
   interestGroupComments?: boolean | UserCountOutputTypeCountInterestGroupCommentsArgs
   committeeApplicationPeriodOrganizers?: boolean | UserCountOutputTypeCountCommitteeApplicationPeriodOrganizersArgs
+  committeeApplicationGroupRepresentatives?: boolean | UserCountOutputTypeCountCommitteeApplicationGroupRepresentativesArgs
 }
 
 /**
@@ -5994,6 +6305,13 @@ export type UserCountOutputTypeCountCommitteeApplicationPeriodOrganizersArgs<Ext
   where?: Prisma.CommitteeApplicationPeriodOrganizerWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountCommitteeApplicationGroupRepresentativesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CommitteeApplicationGroupRepresentativeWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -6036,6 +6354,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   sidequestRequestsReviewed?: boolean | Prisma.User$sidequestRequestsReviewedArgs<ExtArgs>
   interestGroupComments?: boolean | Prisma.User$interestGroupCommentsArgs<ExtArgs>
   committeeApplicationPeriodOrganizers?: boolean | Prisma.User$committeeApplicationPeriodOrganizersArgs<ExtArgs>
+  committeeApplicationGroupRepresentatives?: boolean | Prisma.User$committeeApplicationGroupRepresentativesArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -6120,6 +6439,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   sidequestRequestsReviewed?: boolean | Prisma.User$sidequestRequestsReviewedArgs<ExtArgs>
   interestGroupComments?: boolean | Prisma.User$interestGroupCommentsArgs<ExtArgs>
   committeeApplicationPeriodOrganizers?: boolean | Prisma.User$committeeApplicationPeriodOrganizersArgs<ExtArgs>
+  committeeApplicationGroupRepresentatives?: boolean | Prisma.User$committeeApplicationGroupRepresentativesArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -6153,6 +6473,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     sidequestRequestsReviewed: Prisma.$SidequestRequestPayload<ExtArgs>[]
     interestGroupComments: Prisma.$InterestGroupCommentPayload<ExtArgs>[]
     committeeApplicationPeriodOrganizers: Prisma.$CommitteeApplicationPeriodOrganizerPayload<ExtArgs>[]
+    committeeApplicationGroupRepresentatives: Prisma.$CommitteeApplicationGroupRepresentativePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     /**
@@ -6595,6 +6916,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   sidequestRequestsReviewed<T extends Prisma.User$sidequestRequestsReviewedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sidequestRequestsReviewedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SidequestRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   interestGroupComments<T extends Prisma.User$interestGroupCommentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$interestGroupCommentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InterestGroupCommentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   committeeApplicationPeriodOrganizers<T extends Prisma.User$committeeApplicationPeriodOrganizersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$committeeApplicationPeriodOrganizersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommitteeApplicationPeriodOrganizerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  committeeApplicationGroupRepresentatives<T extends Prisma.User$committeeApplicationGroupRepresentativesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$committeeApplicationGroupRepresentativesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommitteeApplicationGroupRepresentativePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -7628,6 +7950,30 @@ export type User$committeeApplicationPeriodOrganizersArgs<ExtArgs extends runtim
   take?: number
   skip?: number
   distinct?: Prisma.CommitteeApplicationPeriodOrganizerScalarFieldEnum | Prisma.CommitteeApplicationPeriodOrganizerScalarFieldEnum[]
+}
+
+/**
+ * User.committeeApplicationGroupRepresentatives
+ */
+export type User$committeeApplicationGroupRepresentativesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CommitteeApplicationGroupRepresentative
+   */
+  select?: Prisma.CommitteeApplicationGroupRepresentativeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CommitteeApplicationGroupRepresentative
+   */
+  omit?: Prisma.CommitteeApplicationGroupRepresentativeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CommitteeApplicationGroupRepresentativeInclude<ExtArgs> | null
+  where?: Prisma.CommitteeApplicationGroupRepresentativeWhereInput
+  orderBy?: Prisma.CommitteeApplicationGroupRepresentativeOrderByWithRelationInput | Prisma.CommitteeApplicationGroupRepresentativeOrderByWithRelationInput[]
+  cursor?: Prisma.CommitteeApplicationGroupRepresentativeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CommitteeApplicationGroupRepresentativeScalarFieldEnum | Prisma.CommitteeApplicationGroupRepresentativeScalarFieldEnum[]
 }
 
 /**

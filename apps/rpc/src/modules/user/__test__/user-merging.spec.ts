@@ -79,6 +79,7 @@ describe("mergeUsers", () => {
     handle.userFlagLink.findMany.mockResolvedValue([])
     handle.sidequestRegistration.findMany.mockResolvedValue([])
     handle.committeeApplicationPeriodOrganizer.findMany.mockResolvedValue([])
+    handle.committeeApplicationGroupRepresentative.findMany.mockResolvedValue([])
 
     deps = {
       groupRepository,

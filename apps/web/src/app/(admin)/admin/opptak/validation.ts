@@ -13,9 +13,11 @@ export const ApplicationPeriodFormSchema = CommitteeApplicationPeriodConfigurati
   interviewsEndDate: z.date().nullable(),
   committeeGroups: z.array(z.string()),
   nodeAndAssociatedGroups: z.array(z.string()),
+  representativesByGroupId: z.record(z.string(), z.array(z.string())),
 })
 
-type ApplicationPeriodForm = z.infer<typeof ApplicationPeriodFormSchema>
+export type ApplicationPeriodFormValues = z.infer<typeof ApplicationPeriodFormSchema>
+type ApplicationPeriodForm = ApplicationPeriodFormValues
 
 export const toStoredInterviewDate = (date: Date) =>
   new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
@@ -49,8 +51,16 @@ export const toPeriodWrite = (period: ApplicationPeriodForm) => {
       interviewsEndDate: toStoredInterviewDate(interviewsEndDate),
     },
     groups: [
-      ...period.committeeGroups.map((groupId) => ({ groupId, type: "EXCLUSIVE" as const })),
-      ...period.nodeAndAssociatedGroups.map((groupId) => ({ groupId, type: "ADDITIVE" as const })),
+      ...period.committeeGroups.map((groupId) => ({
+        groupId,
+        type: "EXCLUSIVE" as const,
+        representativeIds: period.representativesByGroupId[groupId] ?? [],
+      })),
+      ...period.nodeAndAssociatedGroups.map((groupId) => ({
+        groupId,
+        type: "ADDITIVE" as const,
+        representativeIds: period.representativesByGroupId[groupId] ?? [],
+      })),
     ],
   }
 }
