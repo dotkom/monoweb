@@ -110,28 +110,29 @@ model User {
   notificationPermissionsId String?                  @unique @map("notification_permissions_id")
   notificationPermissions   NotificationPermissions?
 
-  attendee                  Attendee[]
-  personalMark              PersonalMark[]
-  groupMemberships          GroupMembership[]
-  memberships               Membership[]
-  givenMarks                PersonalMark[]          @relation("GivenBy")
-  auditLogs                 AuditLog[]
-  deregisterReasons         DeregisterReason[]
-  notificationsReceived     NotificationRecipient[]
-  notificationsCreated      Notification[]          @relation("created_by")
-  notificationsUpdated      Notification[]          @relation("last_updated_by")
-  contestants               Contestant[]
-  contestTeams              ContestTeam[]           @relation("ContestTeamMember")
-  userFlagLinks             UserFlagLink[]
-  adminRegistered           Attendee[]              @relation("AdminRegisteredBy")
-  updatedEventPriorities    EventFeaturedPriority[]
-  payments                  Payment[]               @relation("PaymentUser")
-  paymentsWaived            Payment[]               @relation("PaymentWaivedBy")
-  paymentRefundsRequested   PaymentRefund[]
-  sidequestRegistrations    SidequestRegistration[]
-  sidequestRequests         SidequestRequest[]
-  sidequestRequestsReviewed SidequestRequest[]      @relation("SidequestRequestReviewer")
-  interestGroupComments     InterestGroupComment[]
+  attendee                             Attendee[]
+  personalMark                         PersonalMark[]
+  groupMemberships                     GroupMembership[]
+  memberships                          Membership[]
+  givenMarks                           PersonalMark[]                           @relation("GivenBy")
+  auditLogs                            AuditLog[]
+  deregisterReasons                    DeregisterReason[]
+  notificationsReceived                NotificationRecipient[]
+  notificationsCreated                 Notification[]                           @relation("created_by")
+  notificationsUpdated                 Notification[]                           @relation("last_updated_by")
+  contestants                          Contestant[]
+  contestTeams                         ContestTeam[]                            @relation("ContestTeamMember")
+  userFlagLinks                        UserFlagLink[]
+  adminRegistered                      Attendee[]                               @relation("AdminRegisteredBy")
+  updatedEventPriorities               EventFeaturedPriority[]
+  payments                             Payment[]                                @relation("PaymentUser")
+  paymentsWaived                       Payment[]                                @relation("PaymentWaivedBy")
+  paymentRefundsRequested              PaymentRefund[]
+  sidequestRegistrations               SidequestRegistration[]
+  sidequestRequests                    SidequestRequest[]
+  sidequestRequestsReviewed            SidequestRequest[]                       @relation("SidequestRequestReviewer")
+  interestGroupComments                InterestGroupComment[]
+  committeeApplicationPeriodOrganizers CommitteeApplicationPeriodOrganizer[]
 
   /// prisma-lint-ignore-model model-name-mapping-snake-case
   @@map("ow_user")
@@ -1370,7 +1371,6 @@ model SidequestRequest {
 model CommitteeApplicationPeriod {
   id                      String    @id @default(uuid())
   encryptedKey            String    @map("encrypted_key")
-  organizerIds            String[]  @default([]) @map("organizer_ids")
   createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt               DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   interviewsPublishedAt   DateTime? @map("interviews_published_at") @db.Timestamptz(3)
@@ -1392,8 +1392,22 @@ model CommitteeApplicationPeriod {
 
   applications CommitteeApplication[]
   groups       CommitteeApplicationGroup[]
+  organizers   CommitteeApplicationPeriodOrganizer[]
 
   @@map("committee_application_period")
+}
+
+model CommitteeApplicationPeriodOrganizer {
+  applicationPeriodId String @map("application_period_id")
+  userId              String @map("user_id")
+
+  applicationPeriod CommitteeApplicationPeriod @relation(fields: [applicationPeriodId], references: [id], onDelete: Cascade)
+  user              User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([applicationPeriodId, userId])
+  @@index([applicationPeriodId])
+  @@index([userId])
+  @@map("committee_application_period_organizer")
 }
 
 enum CommitteeApplicationInterviewDuration {

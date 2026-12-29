@@ -492,6 +492,32 @@ const CUSTOM_RELATION_MERGERS = {
       data: { userId: survivor.id },
     })
   },
+
+  committeeApplicationPeriodOrganizers: async (
+    handle: DBHandle,
+    _dependencies: MergeUsersDependencies,
+    survivor: User,
+    consumed: User
+  ) => {
+    const survivorOrganizers = await handle.committeeApplicationPeriodOrganizer.findMany({
+      where: { userId: survivor.id },
+      select: { applicationPeriodId: true },
+    })
+
+    const survivorPeriodIds = new Set(survivorOrganizers.map((organizer) => organizer.applicationPeriodId))
+
+    await handle.committeeApplicationPeriodOrganizer.deleteMany({
+      where: {
+        userId: consumed.id,
+        applicationPeriodId: { in: [...survivorPeriodIds] },
+      },
+    })
+
+    await handle.committeeApplicationPeriodOrganizer.updateMany({
+      where: { userId: consumed.id },
+      data: { userId: survivor.id },
+    })
+  },
 } satisfies Partial<
   Record<
     AllUserKeys,

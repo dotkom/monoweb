@@ -125,17 +125,42 @@ async function assignLocalOrganizer(handle: DBHandle) {
     return
   }
 
-  await handle.committeeApplicationPeriod.updateMany({
+  const periods = await handle.committeeApplicationPeriod.findMany({
     where: {
       id: {
         in: EDITABLE_PERIOD_IDS,
       },
-      organizerIds: {
-        equals: DEFAULT_ORGANIZER_IDS,
+    },
+    include: {
+      organizers: {
+        select: {
+          userId: true,
+        },
       },
     },
-    data: {
-      organizerIds: [localUsers[0].id, userId("berta")],
-    },
   })
+
+  const defaultOrganizerIds = new Set(DEFAULT_ORGANIZER_IDS)
+
+  for (const period of periods) {
+    const hasOnlyDefaultOrganizers =
+      period.organizers.length === defaultOrganizerIds.size &&
+      period.organizers.every((organizer) => defaultOrganizerIds.has(organizer.userId))
+
+    if (!hasOnlyDefaultOrganizers) {
+      continue
+    }
+
+    await handle.committeeApplicationPeriodOrganizer.deleteMany({
+      where: {
+        applicationPeriodId: period.id,
+      },
+    })
+    await handle.committeeApplicationPeriodOrganizer.createMany({
+      data: [
+        { applicationPeriodId: period.id, userId: localUsers[0].id },
+        { applicationPeriodId: period.id, userId: userId("berta") },
+      ],
+    })
+  }
 }

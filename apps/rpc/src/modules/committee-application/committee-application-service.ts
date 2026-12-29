@@ -111,8 +111,7 @@ export interface CommitteeApplicationService {
   updatePeriod(
     handle: DBHandle,
     applicationPeriodId: CommitteeApplicationPeriodId,
-    data: CommitteeApplicationPeriodUpdate,
-    organizerId?: UserId
+    data: CommitteeApplicationPeriodUpdate
   ): Promise<CommitteeApplicationPeriod>
   findPeriodOrganizerIds(handle: DBHandle, target: CommitteeApplicationPeriodTarget): Promise<UserId[]>
 
@@ -479,22 +478,22 @@ export function getCommitteeApplicationService(
   userRepository: UserRepository,
   interviewMatcher?: CommitteeApplicationInterviewMatcher
 ): CommitteeApplicationService {
-  async function getOrganizerIds(handle: DBHandle, organizerId: string, otherOrganizerId: string | null | undefined) {
-    if (otherOrganizerId == null) {
-      return [organizerId]
+  async function requireOrganizerIds(handle: DBHandle, organizerIds: readonly string[]) {
+    const uniqueOrganizerIds = [...new Set(organizerIds)]
+
+    if (uniqueOrganizerIds.length === 0) {
+      throw new InvalidArgumentError("A period must have at least one organizer")
     }
 
-    if (organizerId === otherOrganizerId) {
-      throw new InvalidArgumentError("Choose a second person to organize the period")
+    for (const organizerId of uniqueOrganizerIds) {
+      const user = await userRepository.findById(handle, organizerId)
+
+      if (user === null) {
+        throw new InvalidArgumentError("The organizer must be an existing user")
+      }
     }
 
-    const otherOrganizer = await userRepository.findById(handle, otherOrganizerId)
-
-    if (otherOrganizer === null) {
-      throw new InvalidArgumentError("The other organizer must be an existing user")
-    }
-
-    return [organizerId, otherOrganizerId]
+    return uniqueOrganizerIds
   }
 
   async function setPeriodGroups(
@@ -707,7 +706,7 @@ export function getCommitteeApplicationService(
 
       validateGroupConfigurations(configuration.groups)
 
-      const organizerIds = await getOrganizerIds(handle, creatorId, configuration.otherOrganizerId)
+      const organizerIds = await requireOrganizerIds(handle, configuration.organizerIds ?? [creatorId])
 
       const applicationPeriod = await repository.createPeriod(handle, configuration.applicationPeriod, organizerIds)
 
@@ -759,17 +758,17 @@ export function getCommitteeApplicationService(
       return applicationPeriod
     },
 
-    async updatePeriod(handle, applicationPeriodId, data, organizerId) {
+    async updatePeriod(handle, applicationPeriodId, data) {
       const configuration = CommitteeApplicationPeriodUpdateSchema.parse(data)
 
       const applicationPeriod = await this.getPeriodById(handle, applicationPeriodId)
 
-      const isAppointmentChange =
-        configuration.otherOrganizerId !== undefined &&
-        Object.keys(configuration.applicationPeriod).length === 0 &&
-        configuration.groups === undefined
+      const isUpdatingPeriod =
+        Object.keys(configuration.applicationPeriod).length > 0 || configuration.groups !== undefined
 
-      if (!isAppointmentChange) {
+      // Organizers can still be changed after interviews are published. Period dates, groups,
+      // and the rest of the configuration cannot.
+      if (isUpdatingPeriod) {
         requireUnpublishedSchedule(applicationPeriod)
       }
 
@@ -780,15 +779,10 @@ export function getCommitteeApplicationService(
 
       validatePeriodConfiguration(updatedConfiguration)
 
-      let organizerIds = applicationPeriod.organizerIds
-
-      if (configuration.otherOrganizerId !== undefined) {
-        if (organizerId === undefined) {
-          throw new InvalidArgumentError("An organizer ID is required to replace the other organizer")
-        }
-
-        organizerIds = await getOrganizerIds(handle, organizerId, configuration.otherOrganizerId)
-      }
+      const organizerIds =
+        configuration.organizerIds === undefined
+          ? applicationPeriod.organizerIds
+          : await requireOrganizerIds(handle, configuration.organizerIds)
 
       const previousInterviewDays = getInterviewDays(applicationPeriod)
       const updatedInterviewDays = getInterviewDays(updatedConfiguration)

@@ -564,7 +564,7 @@ describe("period configuration", () => {
       service.createPeriod(
         handle,
         {
-          otherOrganizerId: "other-organizer",
+          organizerIds: ["organizer", "other-organizer"],
           applicationPeriod: period,
           groups: [groups[0], groups[0]],
         },
@@ -589,7 +589,7 @@ describe("period configuration", () => {
       service.createPeriod(
         handle,
         {
-          otherOrganizerId: "other-organizer",
+          organizerIds: ["organizer", "other-organizer"],
           applicationPeriod: {
             ...period,
             ...configuration,
@@ -697,7 +697,7 @@ describe("period configuration", () => {
       service.createPeriod(
         handle,
         {
-          otherOrganizerId: "other-organizer",
+          organizerIds: ["organizer", "other-organizer"],
           applicationPeriod: {
             ...period,
             interviewsEndTime,
@@ -725,7 +725,7 @@ describe("period configuration", () => {
     expect(repository.updatePeriod).not.toHaveBeenCalled()
   })
 
-  it("accepts applications with one organizer and allows an optional co-organizer", async () => {
+  it("defaults organizers to the creator and accepts several appointed organizers", async () => {
     const { service, repository } = setup()
     repository.createPeriod.mockResolvedValue(period)
     const draft = { applicationPeriod: { ...period, isDraft: true }, groups }
@@ -736,28 +736,44 @@ describe("period configuration", () => {
     ])
     await service.createPeriod(handle, { applicationPeriod: period, groups }, "organizer")
     expect(repository.createPeriod).toHaveBeenLastCalledWith(handle, expect.anything(), ["organizer"])
-    await expect(
-      service.createPeriod(handle, { ...draft, otherOrganizerId: "organizer" }, "organizer")
-    ).rejects.toThrow(InvalidArgumentError)
-    await service.createPeriod(handle, { ...draft, otherOrganizerId: "other-user" }, "organizer")
+    await expect(service.createPeriod(handle, { ...draft, organizerIds: [] }, "organizer")).rejects.toThrow(
+      InvalidArgumentError
+    )
+    await service.createPeriod(handle, { ...draft, organizerIds: ["organizer", "other-user"] }, "organizer")
 
     expect(repository.createPeriod).toHaveBeenLastCalledWith(handle, expect.anything(), ["organizer", "other-user"])
   })
 
-  it("allows an organizer to replace the other organizer after publication", async () => {
+  it("replaces the organizer set after publication", async () => {
     const { service, repository } = setup()
     repository.findPeriodById.mockResolvedValue({ ...period, interviewsPublishedAt: closedTime })
-    await service.updatePeriod(
-      handle,
-      period.id,
-      { otherOrganizerId: "replacement", applicationPeriod: {} },
-      "other-organizer"
-    )
-    expect(repository.updatePeriod).toHaveBeenCalledWith(handle, period.id, {}, ["other-organizer", "replacement"])
+    await service.updatePeriod(handle, period.id, {
+      organizerIds: ["organizer", "replacement"],
+      applicationPeriod: {},
+    })
+    expect(repository.updatePeriod).toHaveBeenCalledWith(handle, period.id, {}, ["organizer", "replacement"])
     expect(repository.deleteInterviewsByPeriodId).not.toHaveBeenCalled()
 
-    await service.updatePeriod(handle, period.id, { otherOrganizerId: null, applicationPeriod: {} }, "other-organizer")
-    expect(repository.updatePeriod).toHaveBeenLastCalledWith(handle, period.id, {}, ["other-organizer"])
+    await service.updatePeriod(handle, period.id, {
+      organizerIds: ["appointed", "other-organizer"],
+      applicationPeriod: {},
+    })
+    expect(repository.updatePeriod).toHaveBeenLastCalledWith(handle, period.id, {}, ["appointed", "other-organizer"])
+
+    await service.updatePeriod(handle, period.id, { organizerIds: ["organizer"], applicationPeriod: {} })
+    expect(repository.updatePeriod).toHaveBeenLastCalledWith(handle, period.id, {}, ["organizer"])
+  })
+
+  it("appoints organizers other than the creator", async () => {
+    const { service, repository } = setup()
+    repository.createPeriod.mockResolvedValue(period)
+    const draft = { applicationPeriod: { ...period, isDraft: true }, groups }
+
+    await service.createPeriod(handle, { ...draft, organizerIds: ["appointed"] }, "creator")
+
+    expect(repository.createPeriod).toHaveBeenCalledWith(handle, expect.objectContaining({ isDraft: true }), [
+      "appointed",
+    ])
   })
 
   it("creates the period and typed participating groups in one action", async () => {
@@ -768,7 +784,7 @@ describe("period configuration", () => {
     await service.createPeriod(
       handle,
       {
-        otherOrganizerId: "other-organizer",
+        organizerIds: ["organizer", "other-organizer"],
         applicationPeriod: period,
         groups,
       },
@@ -834,7 +850,7 @@ describe("period configuration", () => {
     await service.createPeriod(
       handle,
       {
-        otherOrganizerId: "other-organizer",
+        organizerIds: ["organizer", "other-organizer"],
         applicationPeriod: {
           ...period,
           interviewsEndDate: new Date("2026-10-12T15:00:00Z"),
@@ -848,7 +864,7 @@ describe("period configuration", () => {
       service.createPeriod(
         handle,
         {
-          otherOrganizerId: "other-organizer",
+          organizerIds: ["organizer", "other-organizer"],
           applicationPeriod: {
             ...period,
             applicationsOpenAt: period.applicationsCloseAt,

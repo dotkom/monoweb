@@ -245,7 +245,7 @@ export const CommitteeApplicationPeriodConfigurationSchema = CommitteeApplicatio
 export type CommitteeApplicationPeriodConfiguration = z.infer<typeof CommitteeApplicationPeriodConfigurationSchema>
 
 export const CommitteeApplicationPeriodCreateSchema = z.object({
-  otherOrganizerId: z.string().min(1).nullish(),
+  organizerIds: z.array(z.string().min(1)).optional(),
   applicationPeriod: CommitteeApplicationPeriodConfigurationSchema,
   groups: CommitteeApplicationGroupConfigurationSchema.array().min(1),
 })
@@ -253,7 +253,7 @@ export const CommitteeApplicationPeriodCreateSchema = z.object({
 export type CommitteeApplicationPeriodCreate = z.infer<typeof CommitteeApplicationPeriodCreateSchema>
 
 export const CommitteeApplicationPeriodUpdateSchema = z.object({
-  otherOrganizerId: z.string().min(1).nullish(),
+  organizerIds: z.array(z.string().min(1)).optional(),
   applicationPeriod: CommitteeApplicationPeriodConfigurationSchema.partial(),
   groups: CommitteeApplicationGroupConfigurationSchema.array().min(1).optional(),
 })

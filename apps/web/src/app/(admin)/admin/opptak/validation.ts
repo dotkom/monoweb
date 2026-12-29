@@ -6,7 +6,7 @@ const MIN_NAME_LENGTH = 2
 
 export const ApplicationPeriodFormSchema = CommitteeApplicationPeriodConfigurationSchema.extend({
   name: z.string(),
-  otherOrganizerId: z.string().nullable().optional(),
+  organizerIds: z.array(z.string()),
   applicationsOpenAt: z.date().nullable(),
   applicationsCloseAt: z.date().nullable(),
   interviewsStartDate: z.date().nullable(),
@@ -36,7 +36,7 @@ export const toPeriodWrite = (period: ApplicationPeriodForm) => {
   }
 
   return {
-    otherOrganizerId: period.otherOrganizerId === "" ? null : period.otherOrganizerId,
+    organizerIds: period.organizerIds,
     applicationPeriod: {
       name: period.name,
       interviewsStartTime: period.interviewsStartTime,
@@ -57,6 +57,14 @@ export const toPeriodWrite = (period: ApplicationPeriodForm) => {
 
 export const validateApplicationPeriodWrite = (period: ApplicationPeriodForm): z.core.$ZodIssue[] => {
   const issues: z.core.$ZodIssue[] = []
+
+  if (period.organizerIds.length === 0) {
+    issues.push({
+      code: "custom",
+      message: "Minst én ansvarlig må velges",
+      path: ["organizerIds"],
+    })
+  }
 
   if (!period.name || period.name.length < MIN_NAME_LENGTH) {
     issues.push({

@@ -58,10 +58,11 @@ export async function reassignCommitteeApplications(
   const organizedPeriods = await repository.findManyPeriodsByOrganizerId(handle, fromUserId)
 
   for (const period of organizedPeriods) {
-    const organizers = period.organizerIds.map((id) => (id === fromUserId ? toUserId : id))
-    const organizerIds = [...new Set(organizers)]
+    const organizerIds = new Set(period.organizerIds)
+    organizerIds.delete(fromUserId)
+    organizerIds.add(toUserId)
 
-    await repository.updatePeriod(handle, period.id, {}, organizerIds)
+    await repository.updatePeriod(handle, period.id, {}, [...organizerIds])
   }
 
   const periods = await repository.findManyPeriodsWithApplications(handle)

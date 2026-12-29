@@ -1,18 +1,35 @@
 import { useAuthorization } from "@admin/auth/authorization-context"
 import { FieldShell } from "@/components/forms/FieldShell"
-import { UserSearch } from "@admin/brukere/components/UserSearch"
 import { useTRPC } from "@/utils/trpc/client"
-import { useQuery } from "@tanstack/react-query"
+import { useQueries } from "@tanstack/react-query"
 import { useGroupAllQuery } from "@admin/grupper/queries"
 import { CheckboxField } from "@/components/forms/CheckboxField"
 import { DateTimePickerField } from "@/components/forms/DateTimePickerField"
 import { Form } from "@/components/forms/Form"
 import { MultiSelectField } from "@/components/forms/MultiSelectField"
 import { TextField } from "@/components/forms/TextField"
+import { formatUserLabel, UserSearch } from "@admin/brukere/components/UserSearch"
 import { getGroupDisplayName } from "@dotkomonline/rpc/group"
-import { Button } from "@dotkomonline/ui"
+import type { User } from "@dotkomonline/rpc/user"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+  FieldDescription,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+  Text,
+} from "@dotkomonline/ui"
+import { IconAlertCircle } from "@tabler/icons-react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useEffect, useMemo, useRef } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import type { z } from "zod"
 import { ApplicationPeriodFormSchema, validateApplicationPeriodWrite } from "./validation"
@@ -28,7 +45,7 @@ type FormValidationResult = z.infer<typeof FormValidationSchema>
 
 const DEFAULT_VALUES: FormValidationResult = {
   name: "",
-  otherOrganizerId: null,
+  organizerIds: [],
   applicationsOpenAt: null,
   applicationsCloseAt: null,
   interviewsStartDate: null,
@@ -39,6 +56,14 @@ const DEFAULT_VALUES: FormValidationResult = {
   isAcceptingApplications: true,
   committeeGroups: [],
   nodeAndAssociatedGroups: [],
+}
+
+function organizerDisplayName(user: User | undefined, userId: string) {
+  if (user === undefined) {
+    return userId
+  }
+
+  return formatUserLabel(user)
 }
 
 interface ApplicationWriteFormProps {
@@ -61,19 +86,23 @@ export const ApplicationWriteForm = ({
   const trpc = useTRPC()
 
   const isFormDisabled = disabled === true
+  const arePeriodFieldsDisabled = isFormDisabled || isPublished
+  const areOrganizerFieldsDisabled = isFormDisabled
 
   const form = useForm<FormValidationResult>({
     resolver: zodResolver(FormValidationSchema),
-    defaultValues: { ...DEFAULT_VALUES, ...defaultValues },
+    defaultValues: { ...DEFAULT_VALUES, organizerIds: [subject], ...defaultValues },
     disabled: isFormDisabled,
   })
 
-  const otherOrganizerId = form.watch("otherOrganizerId")
-  const { data: otherOrganizer } = useQuery(
-    trpc.user.get.queryOptions(otherOrganizerId ?? "", {
-      enabled: isCommitteeMember && otherOrganizerId != null && otherOrganizerId !== "",
-    })
-  )
+  const organizerIds = form.watch("organizerIds")
+  const [isRemovingSelf, setIsRemovingSelf] = useState(false)
+  const organizerQueries = useQueries({
+    queries: organizerIds.map((userId) => ({
+      ...trpc.user.get.queryOptions(userId),
+      enabled: isCommitteeMember && userId !== "",
+    })),
+  })
 
   const committeeOptions = useMemo(
     () =>
@@ -105,42 +134,89 @@ export const ApplicationWriteForm = ({
     )
   }, [committeeOptions, form])
 
+  const hasUnsavedOrganizerChange = form.formState.dirtyFields.organizerIds !== undefined
+  const canRemoveOrganizer = organizerIds.length > 1
+
+  function setOrganizerIds(nextOrganizerIds: string[]) {
+    form.setValue("organizerIds", nextOrganizerIds, { shouldValidate: true, shouldDirty: true })
+  }
+
+  function removeOrganizer(userId: string) {
+    if (!canRemoveOrganizer) {
+      return
+    }
+
+    setOrganizerIds(organizerIds.filter((organizerId) => organizerId !== userId))
+  }
+
   return (
     <Form form={form} onSubmit={onSubmit}>
-      {isCommitteeMember ? (
+      <FieldSet className="gap-3 rounded-xl border border-border bg-muted/20 p-4">
+        <FieldLegend className="mb-0">Ansvarlige for opptaket</FieldLegend>
+        <FieldDescription className="-mt-2 mb-2">
+          Ansvarlige kan lese søknadene, fordele intervjuer og publisere opptaket. Hvis du fjerner deg selv, mister du
+          tilgangen til å styre opptaket.
+        </FieldDescription>
+
         <FieldShell
-          id="otherOrganizerId"
-          label="Medansvarlig for opptaket"
-          description="Dere kan begge lese søknadene og publisere intervjuene."
-          error={form.formState.errors.otherOrganizerId?.message}
+          id="organizerIds"
+          label="Ansvarlige"
+          description="Minst én person må være ansvarlig."
+          error={form.formState.errors.organizerIds?.message}
+          className="gap-1"
         >
-          {otherOrganizerId == null ? (
+          <ul className="flex flex-col gap-2">
+            {organizerIds.map((userId, index) => (
+              <li key={userId} className="flex flex-wrap items-center gap-2">
+                <span className="text-sm">
+                  {organizerDisplayName(organizerQueries[index]?.data, userId)}
+                  {userId === subject ? " (deg)" : ""}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={areOrganizerFieldsDisabled || !canRemoveOrganizer}
+                  onClick={() => {
+                    if (userId === subject) {
+                      setIsRemovingSelf(true)
+                      return
+                    }
+
+                    removeOrganizer(userId)
+                  }}
+                >
+                  Fjern
+                </Button>
+              </li>
+            ))}
+          </ul>
+
+          {isCommitteeMember && (
             <UserSearch
-              id="otherOrganizerId"
-              disabled={isFormDisabled}
-              excludeUserIds={[subject]}
-              onSubmit={(user) =>
-                form.setValue("otherOrganizerId", user.id, { shouldValidate: true, shouldDirty: true })
-              }
+              id="organizerIds"
+              disabled={areOrganizerFieldsDisabled}
+              excludeUserIds={organizerIds}
+              placeholder="Legg til ansvarlig"
+              onSubmit={(user) => {
+                if (organizerIds.includes(user.id)) {
+                  return
+                }
+
+                setOrganizerIds([...organizerIds, user.id])
+              }}
+              className="max-w-md"
             />
-          ) : (
-            <div className="flex items-center gap-2">
-              <span>{otherOrganizer?.name ?? otherOrganizer?.username ?? otherOrganizerId}</span>
-              <Button
-                id="otherOrganizerId"
-                type="button"
-                variant="outline"
-                disabled={isFormDisabled}
-                onClick={() => form.setValue("otherOrganizerId", null, { shouldValidate: true, shouldDirty: true })}
-              >
-                Endre
-              </Button>
-            </div>
           )}
         </FieldShell>
-      ) : (
-        <TextField control={form.control} name="otherOrganizerId" label="Bruker-ID for medansvarlig" />
-      )}
+
+        {hasUnsavedOrganizerChange && !areOrganizerFieldsDisabled && (
+          <div className="flex items-center gap-1.5 text-yellow-700">
+            <IconAlertCircle size={16} />
+            <Text className="text-sm">Lagre nederst i skjemaet for at endringen skal tre i kraft.</Text>
+          </div>
+        )}
+      </FieldSet>
+      <FieldSeparator />
 
       <TextField
         control={form.control}
@@ -148,7 +224,7 @@ export const ApplicationWriteForm = ({
         label="Navn"
         placeholder="Opptak 2026"
         required
-        disabled={isPublished}
+        disabled={arePeriodFieldsDisabled}
       />
 
       <DateTimePickerField
@@ -158,7 +234,7 @@ export const ApplicationWriteForm = ({
         description="Når søknadsskjemaet åpner."
         placeholder="Velg søknadsstart"
         required
-        disabled={isPublished}
+        disabled={arePeriodFieldsDisabled}
       />
       <DateTimePickerField
         control={form.control}
@@ -167,7 +243,7 @@ export const ApplicationWriteForm = ({
         description="Når søknadsskjemaet stenger."
         placeholder="Velg søknadsslutt"
         required
-        disabled={isPublished}
+        disabled={arePeriodFieldsDisabled}
       />
 
       <DateTimePickerField
@@ -178,7 +254,7 @@ export const ApplicationWriteForm = ({
         placeholder="Velg intervjustart"
         withTime={false}
         required
-        disabled={isPublished}
+        disabled={arePeriodFieldsDisabled}
       />
       <DateTimePickerField
         control={form.control}
@@ -188,7 +264,7 @@ export const ApplicationWriteForm = ({
         placeholder="Velg intervjuslutt"
         withTime={false}
         required
-        disabled={isPublished}
+        disabled={arePeriodFieldsDisabled}
       />
 
       <TextField
@@ -198,7 +274,7 @@ export const ApplicationWriteForm = ({
         label="Tidligste intervjustart"
         description="Tidligste klokkeslett hver dag, i norsk tid."
         required
-        disabled={isPublished}
+        disabled={arePeriodFieldsDisabled}
       />
       <TextField
         control={form.control}
@@ -207,7 +283,7 @@ export const ApplicationWriteForm = ({
         label="Seneste intervjuslutt"
         description="Alle intervjuer må være ferdige innen dette klokkeslettet, i norsk tid."
         required
-        disabled={isPublished}
+        disabled={arePeriodFieldsDisabled}
       />
       <MultiSelectField
         control={form.control}
@@ -217,7 +293,7 @@ export const ApplicationWriteForm = ({
         placeholder="Velg komitéer"
         options={committeeOptions}
         required
-        disabled={isPublished}
+        disabled={arePeriodFieldsDisabled}
       />
 
       <MultiSelectField
@@ -227,7 +303,7 @@ export const ApplicationWriteForm = ({
         description="Nodekomitéer og assosierte grupper som deltar i opptaket."
         placeholder="Velg nodekomitéer og assosierte grupper"
         options={nodeAndAssociatedOptions}
-        disabled={isPublished}
+        disabled={arePeriodFieldsDisabled}
       />
 
       <CheckboxField
@@ -235,7 +311,7 @@ export const ApplicationWriteForm = ({
         name="isDraft"
         label="Utkast"
         description="Utkast er ikke synlige for søkere."
-        disabled={isPublished}
+        disabled={arePeriodFieldsDisabled}
       />
 
       <CheckboxField
@@ -243,12 +319,43 @@ export const ApplicationWriteForm = ({
         name="isAcceptingApplications"
         label="Aktivt"
         description="Inaktive opptak tar ikke imot nye søknader. Dette har ingen effekt på utkast."
-        disabled={isPublished}
+        disabled={arePeriodFieldsDisabled}
       />
 
       <Button type="submit" variant="default" className="w-fit" disabled={isFormDisabled}>
         {submitLabel}
       </Button>
+
+      <AlertDialog
+        open={isRemovingSelf}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) {
+            setIsRemovingSelf(false)
+          }
+        }}
+      >
+        <AlertDialogContent size="md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Fjerne deg selv som ansvarlig?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Du mister tilgangen til å styre opptaket. En administrator kan legge deg til igjen.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel variant="secondary">Avbryt</AlertDialogCancel>
+            <AlertDialogAction
+              type="button"
+              destructive
+              onClick={() => {
+                removeOrganizer(subject)
+                setIsRemovingSelf(false)
+              }}
+            >
+              Fjern meg
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Form>
   )
 }

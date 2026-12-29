@@ -302,6 +302,11 @@ export type SidequestRequest = Prisma.SidequestRequestModel
  */
 export type CommitteeApplicationPeriod = Prisma.CommitteeApplicationPeriodModel
 /**
+ * Model CommitteeApplicationPeriodOrganizer
+ * 
+ */
+export type CommitteeApplicationPeriodOrganizer = Prisma.CommitteeApplicationPeriodOrganizerModel
+/**
  * Model CommitteeApplicationGroup
  * A group participating in one application period, with its interview configuration.
  */
