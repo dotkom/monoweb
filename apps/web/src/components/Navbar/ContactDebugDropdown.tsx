@@ -32,7 +32,7 @@ export const ContactDebugDropdown: FC = () => (
               className={cn(
                 "transition-colors",
                 "flex items-center justify-center size-10 rounded-full",
-                "hover:bg-gray-200 dark:hover:bg-stone-700/50"
+                "hover:bg-current/10 aria-expanded:bg-current/10"
               )}
             >
               <IconMessageReport className="size-6" strokeWidth={1.6} />

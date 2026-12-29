@@ -42,7 +42,7 @@ export function EventPalette({ event, variant, children }: PropsWithChildren<Eve
       )}
       style={paletteStyle}
     >
-      {hasPalette && variant === "page" && <EventBackdrop />}
+      {hasPalette && variant === "page" && <EventBackdrop paletteStyle={paletteStyle} />}
       {children}
     </div>
   )

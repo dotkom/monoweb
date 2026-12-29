@@ -1,6 +1,9 @@
 "use client"
 
 import { cn } from "@dotkomonline/ui"
+import { type CSSProperties, useEffect, useState } from "react"
+import { createPortal } from "react-dom"
+import eventStyles from "./EventColors.module.css"
 
 const BACKDROP_CLASSES = "pointer-events-none fixed inset-0 -z-1"
 
@@ -36,16 +39,30 @@ function fadeOutOnUnmount(backdrop: HTMLDivElement | null) {
   }
 }
 
-export function EventBackdrop() {
-  return (
+export function EventBackdrop({ paletteStyle }: { paletteStyle: CSSProperties }) {
+  const [container, setContainer] = useState<HTMLElement | null>(null)
+
+  useEffect(() => {
+    setContainer(document.body)
+  }, [])
+
+  if (container === null) {
+    return null
+  }
+
+  // The backdrop sits behind both the navbar and the scrolling page.
+  return createPortal(
     <div
       ref={fadeOutOnUnmount}
+      style={paletteStyle}
       className={cn(
         BACKDROP_CLASSES,
+        eventStyles.imagePalette,
         "bg-(color:--event-paper) bg-(image:--event-backdrop)",
         "motion-safe:starting:opacity-0 motion-safe:transition-opacity duration-400 ease-out"
       )}
       aria-hidden="true"
-    />
+    />,
+    container
   )
 }

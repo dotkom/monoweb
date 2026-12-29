@@ -36,12 +36,7 @@ const DesktopNavigationLink: FC<{ link: MenuLink }> = ({ link }) => {
   if (isGroupLink) {
     return (
       <>
-        <NavigationMenuTrigger
-          className={cn(
-            "rounded-full px-1.5 lg:px-4 hover:bg-gray-200 data-popup-open:bg-gray-200",
-            "dark:text-stone-300 dark:hover:bg-stone-700/50 dark:data-popup-open:bg-stone-700/50"
-          )}
-        >
+        <NavigationMenuTrigger className="rounded-full px-1.5 lg:px-4 hover:bg-current/10 data-popup-open:bg-current/10 dark:text-stone-300">
           <Text className="text-sm">{link.title}</Text>
         </NavigationMenuTrigger>
         <NavigationMenuContent>
@@ -90,11 +85,7 @@ const DesktopNavigationLink: FC<{ link: MenuLink }> = ({ link }) => {
   return (
     <NavigationMenuLink
       render={<Link href={link.href} />}
-      className={cn(
-        navigationMenuTriggerStyle,
-        "rounded-full px-1.5 lg:px-4 hover:bg-gray-200 data-popup-open:bg-gray-200",
-        "dark:text-stone-300 dark:hover:bg-stone-700/50 dark:data-popup-open:bg-stone-700/50"
-      )}
+      className={cn(navigationMenuTriggerStyle, "rounded-full px-1.5 lg:px-4 hover:bg-current/10 dark:text-stone-300")}
     >
       {link.title}
     </NavigationMenuLink>

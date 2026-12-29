@@ -7,7 +7,7 @@ import type { AuthState } from "@/utils/authenticated-user-state"
 import { useAuthenticatedUser } from "@/utils/use-authenticated-user"
 import { useFeideLinkNudge } from "@/utils/use-feide-link-nudge"
 import { useFullPathname } from "@/utils/use-full-pathname"
-import { Button, cn, Stripes, Text } from "@dotkomonline/ui"
+import { Button, Stripes, Text } from "@dotkomonline/ui"
 import { createAuthorizeUrl } from "@dotkomonline/utils"
 import {
   type Icon,
@@ -186,7 +186,7 @@ interface Props {
 
 export const NavbarContent: FC<Props> = ({ initialAuthState }) => {
   const fullPathname = useFullPathname()
-  const navbarPillRef = useRef<HTMLDivElement>(null)
+  const dropdownAnchorRef = useRef<HTMLDivElement>(null)
 
   // Use initial auth state from the server, but respond to client-side changes
   const authState = useAuthenticatedUser(initialAuthState)
@@ -198,69 +198,39 @@ export const NavbarContent: FC<Props> = ({ initialAuthState }) => {
   const showDuplicateAccountStrip = showNudge && !isIdentityLinkPage
 
   return (
-    <header className="sticky top-4 z-50 mt-4 flex flex-col gap-0.75">
-      <div className={cn("navbar-shell flex items-stretch gap-2", showLoginButton && "lg:gap-1.5")}>
-        <div
-          ref={navbarPillRef}
-          className={cn(
-            "min-w-0 w-full grow h-(--navbar-height)",
-            "bg-gray-100/80 dark:bg-stone-800/90 border border-gray-200 dark:border-stone-700/30",
-            "flex flex-row items-center justify-between",
-            "backdrop-blur-xl shadow-sm",
-            "p-3 rounded-[calc(var(--navbar-height)/2)]",
-            showLoginButton && "lg:rounded-r-md"
-          )}
+    <header className="fixed inset-x-0 top-0 z-50 mx-auto flex max-w-(--navbar-max-width) flex-col gap-0.75 px-4 pt-2">
+      <div className="flex h-(--navbar-height) items-center gap-2">
+        <Link
+          href={env.NEXT_PUBLIC_HOME_URL}
+          className="relative isolate shrink-0 rounded-full p-0.75 before:absolute before:inset-0 before:-z-1 before:rounded-full before:bg-background/50 before:blur-sm before:backdrop-saturate-50"
         >
-          <Link href={env.NEXT_PUBLIC_HOME_URL} className="shrink-0">
-            <OnlineIcon className="size-10 shrink-0" />
-          </Link>
+          <OnlineIcon className="size-10" />
+        </Link>
 
-          <MainNavigation links={links} />
+        <MainNavigation links={links} />
 
-          <div className="ml-auto flex items-center">
-            <NavbarDropdownAnchorContext value={navbarPillRef}>
-              <ProfileMenu authState={authState} />
-            </NavbarDropdownAnchorContext>
-          </div>
+        <div ref={dropdownAnchorRef} className="ml-auto flex h-full items-center">
+          <NavbarDropdownAnchorContext value={dropdownAnchorRef}>
+            <ProfileMenu authState={authState} />
+          </NavbarDropdownAnchorContext>
         </div>
 
         {showLoginButton && (
-          <div
-            className={cn(
-              "flex h-(--navbar-height) shrink-0",
-              "rounded-[calc(var(--navbar-height)/2)] lg:rounded-l-md shadow-sm"
-            )}
+          <Button
+            element="a"
+            variant="default"
+            color="brand"
+            size="lg"
+            className="size-10 p-0 shadow-none! xs:w-auto xs:px-4"
+            href={createAuthorizeUrl({ returnTo: fullPathname })}
+            aria-label="Logg inn"
+            icon={<IconLogin2 className="size-5" />}
           >
-            <Button
-              element="a"
-              variant="default"
-              color="brand"
-              size="lg"
-              className={cn(
-                "h-full w-(--navbar-height) xs:w-auto shrink-0",
-                "p-0 xs:pl-6 xs:pr-8",
-                "font-medium",
-                "rounded-[calc(var(--navbar-height)/2)] lg:rounded-l-md"
-              )}
-              href={createAuthorizeUrl({ returnTo: fullPathname })}
-              aria-label="Logg inn"
-              icon={<IconLogin2 className="size-6 -ml-px xs:mr-1.5" />}
-            >
-              <span className="hidden xs:inline">Logg inn</span>
-            </Button>
-          </div>
+            <span className="hidden xs:inline">Logg inn</span>
+          </Button>
         )}
 
-        <div
-          className={cn(
-            "lg:hidden size-(--navbar-height) shrink-0",
-            "flex items-center justify-center rounded-full",
-            "shadow-xs backdrop-blur-xl",
-            "bg-gray-100/80 dark:bg-stone-800/90 border border-gray-300/70 dark:border-stone-700/30"
-          )}
-        >
-          <MobileNavigation links={links} />
-        </div>
+        <MobileNavigation links={links} />
       </div>
 
       {showDuplicateAccountStrip && (

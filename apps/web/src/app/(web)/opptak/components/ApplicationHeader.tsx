@@ -21,7 +21,7 @@ export const ApplicationHeader = ({
 
   useEffect(() => {
     document.title = `${title} | Komitéopptak | Online`
-    window.scrollTo({ top: 0, behavior: "instant" })
+    document.getElementById("page-scroll")?.scrollTo({ top: 0, behavior: "instant" })
     document.getElementById("application-step-title")?.focus({ preventScroll: true })
   }, [title])
 
