@@ -318,7 +318,9 @@ export async function createServiceLayer(
     committeeApplicationRepository,
     userRepository,
     groupRepository,
-    matchCommitteeApplicationInterviews
+    matchCommitteeApplicationInterviews,
+    emailService,
+    configuration.WEB_PUBLIC_ORIGIN
   )
   const userMergeService = getUserMergingService(
     userService,

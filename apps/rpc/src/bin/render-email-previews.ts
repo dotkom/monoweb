@@ -111,6 +111,41 @@ const sampleData = {
     ...committeeEmailData,
     recoveryCode: "1234-5678",
   },
+  COMMITTEE_APPLICATION_INTERVIEWS: {
+    groupName: "Dotkom",
+    periodName: "Komitéopptak 2026",
+    applicantCountLabel: "3 søkere",
+    interviewsUrl:
+      "https://online.ntnu.no/admin/opptak/0f5e8a4c-2d1b-4c3a-9e7f-6a5b4c3d2e04/intervjuer/11296119-941f-4ea1-a2bc-9ce2f8efcf41",
+    interviews: [
+      {
+        applicantName: "Ola Nordmann",
+        phone: "+47 123 45 678",
+        email: "ola@example.com",
+        startsAt: "2026-10-13T07:00:00.000Z",
+        locationName: "R1",
+        locationUrl: "https://use.mazemap.com/#v=1&campusid=1&sharepoitype=poi&sharepoi=1",
+      },
+      {
+        applicantName: "Kari Nordmann",
+        phone: null,
+        email: "kari@example.com",
+        startsAt: "2026-10-13T07:30:00.000Z",
+        locationName: "R2",
+        locationUrl: null,
+      },
+    ],
+    unmatchedCountLabel: "1 søker",
+    hasUnmatchedApplicants: true,
+    hasMatchedInterviews: true,
+    unmatchedApplicants: [
+      {
+        applicantName: "Per Hansen",
+        phone: "+47 987 65 432",
+        email: "per@example.com",
+      },
+    ],
+  },
   BUG_REPORT: {
     userAgent:
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",

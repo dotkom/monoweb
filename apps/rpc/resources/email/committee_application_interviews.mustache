@@ -1,0 +1,79 @@
+<tr>
+  <td class="text-primary" style="color: #000000; font-size: 16px; line-height: 25px; overflow-wrap: anywhere; word-wrap: break-word;">
+    <p style="margin: 0 0 16px;">Hei!</p>
+    <p style="margin: 0;">Intervjuene for {{ groupName }} i {{ periodName }} er klare. Dere har {{ applicantCountLabel }}.</p>
+  </td>
+</tr>
+<tr>
+  <td style="padding: 24px 0 0;">
+    <table border="0" cellpadding="0" cellspacing="0" role="presentation">
+      <tbody>
+        <tr>
+          {{# buttons.interviews }}
+          {{> primary-button }}
+          {{/ buttons.interviews }}
+        </tr>
+      </tbody>
+    </table>
+  </td>
+</tr>
+{{# hasUnmatchedApplicants }}
+<tr>
+  <td style="padding: 24px 0 0;">
+    <p class="text-primary" style="margin: 0 0 4px; color: #000000; font-size: 20px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; word-wrap: break-word;">{{ unmatchedCountLabel }} har ikke fått tildelt tid</p>
+    <p class="text-secondary" style="margin: 0; color: #4b5563; font-size: 14px; line-height: 22px; overflow-wrap: anywhere; word-wrap: break-word;">Ta kontakt for å avtale tid og sted, og registrer intervjuet <a class="text-secondary" href="{{ interviewsUrl }}" style="color: #4b5563; text-decoration: underline;">her</a>.</p>
+  </td>
+</tr>
+{{/ hasUnmatchedApplicants }}
+{{# unmatchedApplicants }}
+<tr>
+  <td style="padding: 16px 0 0;">
+    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
+      <tbody>
+        <tr>
+          <td class="card-warning text-primary" bgcolor="#fee2e2" style="padding: 16px; border-radius: 8px; background-color: #fee2e2; color: #000000; font-size: 16px; line-height: 25px; overflow-wrap: anywhere; word-wrap: break-word;">
+            <p style="margin: 0 0 8px; font-weight: 600;">{{ applicantName }}</p>
+            {{# phone }}
+            <p class="text-secondary" style="margin: 0 0 4px; color: #4b5563; font-size: 14px; line-height: 22px; overflow-wrap: anywhere; word-wrap: break-word;">Telefon: {{ phone }}</p>
+            {{/ phone }}
+            {{# email }}
+            <p class="text-secondary" style="margin: 0 0 4px; color: #4b5563; font-size: 14px; line-height: 22px; overflow-wrap: anywhere; word-wrap: break-word;">E-post: <a class="text-secondary" href="mailto:{{ email }}" style="color: #4b5563; text-decoration: underline;">{{ email }}</a></p>
+            {{/ email }}
+            <p class="text-secondary" style="margin: 0; color: #4b5563; font-size: 14px; line-height: 22px;">Tid og sted er ikke satt.</p>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </td>
+</tr>
+{{/ unmatchedApplicants }}
+{{# hasMatchedInterviews }}
+<tr>
+  <td class="text-primary" style="padding: 24px 0 0; color: #000000; font-size: 20px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; word-wrap: break-word;">
+    Tildelte intervjuer
+  </td>
+</tr>
+{{/ hasMatchedInterviews }}
+{{# interviews }}
+<tr>
+  <td style="padding: 16px 0 0;">
+    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
+      <tbody>
+        <tr>
+          <td class="card-message text-primary" bgcolor="#f3f4f6" style="padding: 16px; border-radius: 8px; background-color: #f3f4f6; color: #000000; font-size: 16px; line-height: 25px; overflow-wrap: anywhere; word-wrap: break-word;">
+            <p style="margin: 0 0 8px; font-weight: 600;">{{ applicantName }}</p>
+            {{# phone }}
+            <p class="text-secondary" style="margin: 0 0 4px; color: #4b5563; font-size: 14px; line-height: 22px; overflow-wrap: anywhere; word-wrap: break-word;">Telefon: {{ phone }}</p>
+            {{/ phone }}
+            {{# email }}
+            <p class="text-secondary" style="margin: 0 0 4px; color: #4b5563; font-size: 14px; line-height: 22px; overflow-wrap: anywhere; word-wrap: break-word;">E-post: <a class="text-secondary" href="mailto:{{ email }}" style="color: #4b5563; text-decoration: underline;">{{ email }}</a></p>
+            {{/ email }}
+            <p class="text-secondary" style="margin: 0 0 4px; color: #4b5563; font-size: 14px; line-height: 22px;">Tid: {{ startsAt }}</p>
+            <p class="text-secondary" style="margin: 0; color: #4b5563; font-size: 14px; line-height: 22px;">Rom: {{# locationUrl }}<a class="text-secondary" href="{{ locationUrl }}" style="color: #4b5563; text-decoration: underline;">{{ locationName }}</a>{{/ locationUrl }}{{^ locationUrl }}{{ locationName }}{{/ locationUrl }}</p>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </td>
+</tr>
+{{/ interviews }}

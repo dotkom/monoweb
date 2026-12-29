@@ -1,5 +1,6 @@
 import { type DBHandle, Prisma } from "@dotkomonline/db"
-import { getCurrentUTC, type Pageable } from "@dotkomonline/utils"
+import { getLogger } from "@dotkomonline/logger"
+import { formatEmailSubject, getCurrentUTC, type Pageable } from "@dotkomonline/utils"
 import { addMinutes, compareAsc, differenceInMinutes, isAfter, isBefore, isEqual } from "date-fns"
 import { randomUUID } from "node:crypto"
 import {
@@ -12,6 +13,8 @@ import {
 } from "../../error"
 import { parseOrReport } from "../../invariant"
 import { canManageCommitteeApplicationPeriod } from "../../permissions/committee-application-permissions"
+import type { EmailService } from "../email/email-service"
+import { emails } from "../email/email-template"
 import { createGroupPageUrl, getGroupDisplayName, type GroupId } from "../group/group"
 import type { GroupRepository } from "../group/group-repository"
 import { hasValidMazemapRoom } from "../mazemap/mazemap"
@@ -215,6 +218,10 @@ export interface CommitteeApplicationService {
     handle: DBHandle,
     applicationPeriodId: CommitteeApplicationPeriodId
   ): Promise<CommitteeApplicationInterviewPublication | null>
+  notifyCommitteesOfPublishedInterviews(
+    handle: DBHandle,
+    applicationPeriodId: CommitteeApplicationPeriodId
+  ): Promise<void>
   revertInterviewPublicationAndMatching(
     handle: DBHandle,
     applicationPeriodId: CommitteeApplicationPeriodId
@@ -490,12 +497,31 @@ export function buildPublishedApplicationLists(
   })
 }
 
+function formatApplicantCountLabel(count: number) {
+  if (count === 1) {
+    return "1 søker"
+  }
+
+  return `${count} søkere`
+}
+
+function getApplicantContact(applicant: { name: string; phone: string | null; email: string | null }) {
+  return {
+    applicantName: applicant.name,
+    phone: applicant.phone !== null && applicant.phone !== "" ? applicant.phone : null,
+    email: applicant.email !== null && applicant.email !== "" ? applicant.email : null,
+  }
+}
+
 export function getCommitteeApplicationService(
   repository: CommitteeApplicationRepository,
   userRepository: UserRepository,
   groupRepository: GroupRepository,
-  interviewMatcher?: CommitteeApplicationInterviewMatcher
+  interviewMatcher: CommitteeApplicationInterviewMatcher | undefined,
+  emailService: EmailService,
+  webOrigin: string
 ): CommitteeApplicationService {
+  const logger = getLogger("committee-application-service")
   async function requireOrganizerIds(handle: DBHandle, organizerIds: readonly string[]) {
     const uniqueOrganizerIds = [...new Set(organizerIds)]
 
@@ -1378,6 +1404,72 @@ export function getCommitteeApplicationService(
       await repository.updatePublishedApplicationLists(handle, applicationPeriodId, lists)
 
       return repository.setInterviewsPublishedAt(handle, applicationPeriodId, proposal.publicationTime)
+    },
+
+    async notifyCommitteesOfPublishedInterviews(handle, applicationPeriodId) {
+      const applicationPeriod = await this.getPeriodById(handle, applicationPeriodId)
+      const schedule = await this.getInterviewSchedule(handle, applicationPeriodId)
+      const groups = await groupRepository.findManyBySlugs(
+        handle,
+        schedule.groups.map((matching) => matching.groupId)
+      )
+      const groupsBySlug = new Map(groups.map((group) => [group.slug, group]))
+
+      await Promise.all(
+        schedule.groups.map(async (matching) => {
+          if (matching.totalApplicants === 0) {
+            return
+          }
+
+          const group = groupsBySlug.get(matching.groupId)
+
+          if (group === undefined) {
+            logger.warn("Skipping published interview email because Group(ID=%s) was not found", matching.groupId)
+            return
+          }
+
+          if (group.email === null || group.email === "") {
+            logger.warn("Group(ID=%s) does not have an email, cannot send published interview email", group.slug)
+            return
+          }
+
+          const groupName = getGroupDisplayName(group)
+          const interviewsUrl = new URL(
+            `/admin/opptak/${applicationPeriod.id}/intervjuer/${matching.applicationGroupId}`,
+            webOrigin
+          ).toString()
+          const applicantCountLabel = formatApplicantCountLabel(matching.totalApplicants)
+          const unmatchedCountLabel = formatApplicantCountLabel(matching.unmatchedApplicants.length)
+
+          try {
+            await emailService.send({
+              to: [group.email],
+              subject: formatEmailSubject(`Intervjuene for ${groupName} er klare`),
+              definition: emails.COMMITTEE_APPLICATION_INTERVIEWS,
+              data: {
+                groupName,
+                periodName: applicationPeriod.name,
+                applicantCountLabel,
+                unmatchedCountLabel,
+                hasUnmatchedApplicants: matching.unmatchedApplicants.length > 0,
+                hasMatchedInterviews: matching.matchedInterviews.length > 0,
+                interviewsUrl,
+                interviews: matching.matchedInterviews
+                  .toSorted((first, second) => compareAsc(first.startsAt, second.startsAt))
+                  .map((interview) => ({
+                    ...getApplicantContact(interview),
+                    startsAt: interview.startsAt.toISOString(),
+                    locationName: interview.locationName,
+                    locationUrl: interview.locationUrl,
+                  })),
+                unmatchedApplicants: matching.unmatchedApplicants.map(getApplicantContact),
+              },
+            })
+          } catch (error) {
+            logger.error("Failed to send published interview email to Group(ID=%s)", group.slug, error)
+          }
+        })
+      )
     },
 
     async prepareInterviewPublication(handle, applicationPeriodId) {

@@ -15,6 +15,7 @@ import { committeeApplicationRouter } from "../committee-application-router"
 import { AlreadyExistsError, FailedPreconditionError, InvalidArgumentError, NotFoundError } from "../../../error"
 import type { CommitteeApplicationSubmit } from "../committee-application"
 import { getCommitteeApplicationRepository } from "../committee-application-repository"
+import { getEmptyEmailService } from "../../email/email-service"
 import { getCommitteeApplicationService } from "../committee-application-service"
 import {
   type CommitteeApplicationInterviewMatcher,
@@ -49,7 +50,14 @@ const interviewMatcher: CommitteeApplicationInterviewMatcher = async (input) => 
   }
 }
 
-const service = getCommitteeApplicationService(repository, getUserRepository(), getGroupRepository(), interviewMatcher)
+const service = getCommitteeApplicationService(
+  repository,
+  getUserRepository(),
+  getGroupRepository(),
+  interviewMatcher,
+  getEmptyEmailService(),
+  "https://online.ntnu.no"
+)
 
 async function createApplicationFixture() {
   const applicationPeriod = await dbClient.$transaction(async (handle) => {
@@ -852,7 +860,9 @@ describe("committee application interview lifecycle", () => {
       repository,
       getUserRepository(),
       getGroupRepository(),
-      matchCommitteeApplicationInterviews
+      matchCommitteeApplicationInterviews,
+      getEmptyEmailService(),
+      "https://online.ntnu.no"
     )
 
     await dbClient.$transaction(async (handle) => {
