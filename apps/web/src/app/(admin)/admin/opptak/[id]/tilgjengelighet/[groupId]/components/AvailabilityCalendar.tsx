@@ -32,8 +32,8 @@ import { hasValidMazemapRoom } from "@dotkomonline/rpc/mazemap"
 import { cn, Text, Tooltip, TooltipContent, TooltipTrigger } from "@dotkomonline/ui"
 import interactionPlugin from "@fullcalendar/interaction"
 import { IconAlertTriangle, IconLock } from "@tabler/icons-react"
-import { differenceInMinutes } from "date-fns"
-import { type CSSProperties, useMemo, useRef, useState } from "react"
+import { compareAsc, differenceInMinutes } from "date-fns"
+import { type CSSProperties, type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { MazemapRoom } from "../../../../components/mazemap/MazemapRoom"
 
 export type AvailabilitySlot = SlotInterval & {
@@ -85,6 +85,26 @@ function SlotSummary({ slot }: { slot: AvailabilitySlot }) {
   )
 }
 
+function isSlotMissingRoom(slot: AvailabilitySlot) {
+  return !hasValidMazemapRoom(slot.room, slot.link)
+}
+
+function findSlotsMissingRoom(slots: AvailabilitySlot[], laneBySlotId: Map<string, number>) {
+  return slots.filter(isSlotMissingRoom).toSorted((first, second) => {
+    const startOrder = compareAsc(new Date(first.start), new Date(second.start))
+    if (startOrder !== 0) {
+      return startOrder
+    }
+
+    const laneOrder = (laneBySlotId.get(first.id) ?? 0) - (laneBySlotId.get(second.id) ?? 0)
+    if (laneOrder !== 0) {
+      return laneOrder
+    }
+
+    return first.id.localeCompare(second.id)
+  })
+}
+
 type SlotSelectionProps = {
   slot: AvailabilitySlot
   interviewsEndTime: string
@@ -94,7 +114,7 @@ type SlotSelectionProps = {
   colorIndex: number
   shouldAutoFocusRoom: boolean
   onUpdate: (patch: Partial<AvailabilitySlot>) => void
-  onCollapse: () => void
+  onRoomSelect: () => void
   onRemove: () => void
 }
 
@@ -107,7 +127,7 @@ function SlotSelection({
   colorIndex,
   shouldAutoFocusRoom,
   onUpdate,
-  onCollapse,
+  onRoomSelect,
   onRemove,
 }: SlotSelectionProps) {
   const colors = getSlotColors(colorIndex)
@@ -146,7 +166,7 @@ function SlotSelection({
           shouldAutoFocus={shouldAutoFocusRoom}
           onSelect={(room, link) => {
             onUpdate({ room, link })
-            onCollapse()
+            onRoomSelect()
           }}
           onRoomChange={(room) => onUpdate({ room, link: "" })}
         />
@@ -160,6 +180,7 @@ type AvailabilityCalendarProps = {
   interviewDuration: CommitteeApplicationInterviewDuration
   selected: AvailabilitySlot[]
   readOnlyReason?: string
+  fillRoomsRef?: RefObject<(() => void) | null>
   onChange: (selected: AvailabilitySlot[]) => void
 }
 
@@ -168,12 +189,15 @@ export function AvailabilityCalendar({
   interviewDuration,
   selected,
   readOnlyReason,
+  fillRoomsRef,
   onChange,
 }: AvailabilityCalendarProps) {
   const isReadOnly = readOnlyReason !== undefined
   const sectionRef = useRef<HTMLElement>(null)
   const pendingSlotIdRef = useRef<string | null>(null)
   const [requestedExpandedId, setRequestedExpandedId] = useState<string | null>(null)
+  const [isFillingRooms, setIsFillingRooms] = useState(false)
+  const [focusDate, setFocusDate] = useState<Date>()
 
   const slotLanes = useMemo(() => findSlotLanes(selected), [selected])
   const slotColorIndexes = useMemo(() => findSlotColorIndexes(selected), [selected])
@@ -207,6 +231,48 @@ export function AvailabilityCalendar({
   const updateSlot = (id: string, patch: Partial<AvailabilitySlot>) =>
     onChange(selected.map((slot) => (slot.id === id ? { ...slot, ...patch } : slot)))
 
+  const focusSlotForRoom = (slot: AvailabilitySlot) => {
+    setRequestedExpandedId(slot.id)
+    setFocusDate(new Date(slot.start))
+  }
+
+  const startFillingRooms = () => {
+    const firstMissingRoomSlot = findSlotsMissingRoom(selected, slotLanes)[0]
+
+    if (firstMissingRoomSlot === undefined) {
+      return
+    }
+
+    setIsFillingRooms(true)
+    focusSlotForRoom(firstMissingRoomSlot)
+  }
+
+  const focusNextMissingRoom = (slots: AvailabilitySlot[], filledSlotId: string) => {
+    const nextMissingRoomSlot = findSlotsMissingRoom(slots, findSlotLanes(slots)).find(
+      (slot) => slot.id !== filledSlotId
+    )
+
+    if (nextMissingRoomSlot === undefined) {
+      setIsFillingRooms(false)
+      return false
+    }
+
+    focusSlotForRoom(nextMissingRoomSlot)
+    return true
+  }
+
+  useLayoutEffect(() => {
+    if (fillRoomsRef === undefined) {
+      return
+    }
+
+    fillRoomsRef.current = startFillingRooms
+
+    return () => {
+      fillRoomsRef.current = null
+    }
+  })
+
   const calendar = (
     <SlotCalendar
       heading="Intervjutider"
@@ -215,6 +281,7 @@ export function AvailabilityCalendar({
       className={SELECTION_CLASSES}
       style={{ ...mirrorVariables(DEFAULT_COLORS), "--fc-highlight-color": "transparent" } as CSSProperties}
       plugins={[interactionPlugin]}
+      focusDate={focusDate}
       snapDuration={{ minutes: GRID_ROW_MINUTES }}
       selectAllow={({ start, end }) => {
         if (!isInterviewAvailabilityValid({ startsAt: start, endsAt: end }, period)) {
@@ -251,6 +318,7 @@ export function AvailabilityCalendar({
 
         if (fitsLanes(interval)) {
           pendingSlotIdRef.current = null
+          setIsFillingRooms(false)
           setRequestedExpandedId(interval.id)
           onChange([...selected, { ...interval, room: "", link: "" }])
         }
@@ -286,6 +354,12 @@ export function AvailabilityCalendar({
       getSlotId={(slot) => slot.id}
       fieldSelector={SLOT_FIELD_SELECTOR}
       requestedExpandedId={requestedExpandedId}
+      onExpandedIdChange={(expandedId) => {
+        if (expandedId === null) {
+          setIsFillingRooms(false)
+          setRequestedExpandedId(null)
+        }
+      }}
       renderSlot={(slot, { timeText, isActive, collapse }) => (
         <SlotSelection
           slot={slot}
@@ -296,8 +370,20 @@ export function AvailabilityCalendar({
           laneIndex={slotLanes.get(slot.id) ?? 0}
           colorIndex={slotColorIndexes.get(slot.id) ?? 0}
           onUpdate={(patch) => updateSlot(slot.id, patch)}
-          onCollapse={collapse}
-          onRemove={() => onChange(selected.filter((item) => item.id !== slot.id))}
+          onRoomSelect={() => {
+            if (!isFillingRooms || !focusNextMissingRoom(selected, slot.id)) {
+              collapse()
+            }
+          }}
+          onRemove={() => {
+            const remainingSlots = selected.filter((item) => item.id !== slot.id)
+
+            onChange(remainingSlots)
+
+            if (isFillingRooms) {
+              focusNextMissingRoom(remainingSlots, slot.id)
+            }
+          }}
         />
       )}
     />

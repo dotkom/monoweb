@@ -12,9 +12,19 @@ import nbLocale from "@fullcalendar/core/locales/nb"
 import FullCalendar from "@fullcalendar/react"
 import timeGridPlugin from "@fullcalendar/timegrid"
 import { IconChevronLeft, IconChevronRight, IconX } from "@tabler/icons-react"
-import { differenceInCalendarDays, formatDate, isSameDay, subDays } from "date-fns"
+import { differenceInCalendarDays, formatDate, isBefore, isSameDay, subDays } from "date-fns"
 import { nb } from "date-fns/locale"
-import { type CSSProperties, type ReactNode, type Ref, useEffect, useId, useMemo, useRef, useState } from "react"
+import {
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import "./calendar-theme.css"
 import { dateFnsTimeZonePlugin } from "./date-fns-time-zone-plugin"
 import { tz } from "@date-fns/tz"
@@ -133,6 +143,7 @@ type SlotCalendarProps<TSlot> = Omit<
   getSlotId: (slot: TSlot) => string
   fieldSelector?: string
   requestedExpandedId?: string | null
+  onExpandedIdChange?: (expandedId: string | null) => void
   renderSlot: (slot: TSlot, context: { timeText: string; isActive: boolean; collapse: () => void }) => ReactNode
 }
 
@@ -148,6 +159,7 @@ export function SlotCalendar<TSlot>({
   getSlotId,
   fieldSelector,
   requestedExpandedId,
+  onExpandedIdChange,
   renderSlot,
   ...calendarOptions
 }: SlotCalendarProps<TSlot>) {
@@ -157,14 +169,21 @@ export function SlotCalendar<TSlot>({
   useCalendarDragClamp(containerRef)
   const [columnCapacity, setColumnCapacity] = useState(1)
   const [expandedId, setExpandedId] = useState<string | null>(null)
+  const onExpandedIdChangeRef = useRef(onExpandedIdChange)
+  onExpandedIdChangeRef.current = onExpandedIdChange
+
+  const setExpandedSlotId = useCallback((nextExpandedId: string | null) => {
+    setExpandedId(nextExpandedId)
+    onExpandedIdChangeRef.current?.(nextExpandedId)
+  }, [])
 
   useEffect(() => {
     if (requestedExpandedId == null) {
       return
     }
 
-    setExpandedId(requestedExpandedId)
-  }, [requestedExpandedId])
+    setExpandedSlotId(requestedExpandedId)
+  }, [requestedExpandedId, setExpandedSlotId])
   const startTime = period.interviewsStartDate.getTime()
   const endTime = period.interviewsEndDate.getTime()
   const validRange = useMemo(() => {
@@ -192,7 +211,20 @@ export function SlotCalendar<TSlot>({
       return
     }
 
-    const frame = requestAnimationFrame(() => calendarRef.current?.getApi().gotoDate(focusDate))
+    const frame = requestAnimationFrame(() => {
+      const calendar = calendarRef.current?.getApi()
+
+      if (calendar === undefined) {
+        return
+      }
+
+      const { currentStart, currentEnd } = calendar.view
+      const isFocusDateVisible = !isBefore(focusDate, currentStart) && isBefore(focusDate, currentEnd)
+
+      if (!isFocusDateVisible) {
+        calendar.gotoDate(focusDate)
+      }
+    })
 
     return () => cancelAnimationFrame(frame)
   }, [focusDate])
@@ -204,13 +236,13 @@ export function SlotCalendar<TSlot>({
 
     const collapseOnOutsideClick = (event: PointerEvent) => {
       if (!matches(event.target, fieldSelector) && !matches(event.target, ACTIVE_SLOT_SELECTOR)) {
-        setExpandedId(null)
+        setExpandedSlotId(null)
       }
     }
 
     document.addEventListener("pointerdown", collapseOnOutsideClick)
     return () => document.removeEventListener("pointerdown", collapseOnOutsideClick)
-  }, [expandedId, fieldSelector])
+  }, [expandedId, fieldSelector, setExpandedSlotId])
 
   useEffect(() => {
     const container = containerRef.current
@@ -302,7 +334,7 @@ export function SlotCalendar<TSlot>({
           )}
           eventClick={({ jsEvent, event }) => {
             if (fieldSelector !== undefined && !matches(jsEvent.target, fieldSelector)) {
-              setExpandedId((current) => (current === event.id ? null : event.id))
+              setExpandedSlotId(expandedId === event.id ? null : event.id)
             }
           }}
           {...calendarOptions}
@@ -319,7 +351,7 @@ export function SlotCalendar<TSlot>({
               : renderSlot(slot, {
                   timeText,
                   isActive: event.id === expandedId,
-                  collapse: () => setExpandedId(null),
+                  collapse: () => setExpandedSlotId(null),
                 })
           }}
         />

@@ -5,7 +5,7 @@ import {
   COMMITTEE_APPLICATION_INTERVIEW_DURATION_MINUTES,
   type CommitteeApplicationInterviewDuration,
 } from "@dotkomonline/rpc/committee-application"
-import { Text, Title, ToggleGroup, ToggleGroupItem } from "@dotkomonline/ui"
+import { Button, Text, Title, ToggleGroup, ToggleGroupItem } from "@dotkomonline/ui"
 import { IconLock } from "@tabler/icons-react"
 
 const INTERVIEW_DURATIONS: CommitteeApplicationInterviewDuration[] = ["MINUTES_20", "MINUTES_30"]
@@ -18,6 +18,7 @@ type AvailabilityCalendarHeaderProps = {
   hasIncompleteRoom: boolean
   readOnlyReason?: string
   onInterviewDurationChange: (interviewDuration: CommitteeApplicationInterviewDuration) => void
+  onFillRooms: () => void
 }
 
 export function AvailabilityCalendarHeader({
@@ -28,7 +29,10 @@ export function AvailabilityCalendarHeader({
   hasIncompleteRoom,
   readOnlyReason,
   onInterviewDurationChange,
+  onFillRooms,
 }: AvailabilityCalendarHeaderProps) {
+  const canFillRooms = readOnlyReason === undefined && hasIncompleteRoom
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -75,6 +79,11 @@ export function AvailabilityCalendarHeader({
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
+        {canFillRooms && (
+          <Button variant="outline" className="ml-auto" onClick={onFillRooms}>
+            Fyll inn rom
+          </Button>
+        )}
       </div>
     </div>
   )
