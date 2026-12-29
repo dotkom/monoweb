@@ -1,19 +1,26 @@
-import { COMMITTEE_APPLICATION_MAXIMUM_EXCLUSIVE_GROUPS as MAX_EXCLUSIVE_GROUPS } from "@dotkomonline/rpc/committee-application"
+import {
+  COMMITTEE_APPLICATION_MAXIMUM_EXCLUSIVE_GROUPS as MAX_EXCLUSIVE_GROUPS,
+  CommitteeApplicationGroupTypeSchema,
+} from "@dotkomonline/rpc/committee-application"
 import { FieldSet, Text, Title, cn } from "@dotkomonline/ui"
 import { useEffect, useRef, useState } from "react"
 import { IconCircles, IconDiamond } from "@tabler/icons-react"
 import type { ApplicationGroup } from "../../hooks/useApplicationGroups"
 import { GroupSelectionCard } from "./GroupSelectionCard"
 
+const GroupType = CommitteeApplicationGroupTypeSchema.enum
+
 interface CommitteeSelectionStepProps {
   groups: ApplicationGroup[]
   selectedGroupIds: string[]
+  groupType?: ApplicationGroup["type"]
   onSelectionChange: (groupId: string, checked: boolean) => void
 }
 
 export const CommitteeSelectionStep = ({
   groups,
   selectedGroupIds,
+  groupType,
   onSelectionChange,
 }: CommitteeSelectionStepProps) => {
   const exclusiveListEnd = useRef<HTMLDivElement>(null)
@@ -29,16 +36,18 @@ export const CommitteeSelectionStep = ({
 
     return shuffled
   })
-  const exclusiveGroups = shuffledGroups.filter((group) => group.type === "EXCLUSIVE")
-  const additiveGroups = shuffledGroups.filter((group) => group.type === "ADDITIVE")
+  const exclusiveGroups = shuffledGroups.filter((group) => group.type === GroupType.EXCLUSIVE)
+  const additiveGroups = shuffledGroups.filter((group) => group.type === GroupType.ADDITIVE)
   const selectedExclusiveGroupCount = exclusiveGroups.filter((group) => selectedGroupIds.includes(group.id)).length
   const isExclusiveLimitReached = selectedExclusiveGroupCount >= MAX_EXCLUSIVE_GROUPS
-  const hasAdditiveGroups = additiveGroups.length > 0
-  const hasExclusiveGroups = exclusiveGroups.length > 0
+  const shouldShowExclusiveGroups =
+    exclusiveGroups.length > 0 && (groupType === undefined || groupType === GroupType.EXCLUSIVE)
+  const shouldShowAdditiveGroups =
+    additiveGroups.length > 0 && (groupType === undefined || groupType === GroupType.ADDITIVE)
 
   const renderGroup = (group: ApplicationGroup) => {
     const isSelected = selectedGroupIds.includes(group.id)
-    const isDisabled = group.type === "EXCLUSIVE" && isExclusiveLimitReached && !isSelected
+    const isDisabled = group.type === GroupType.EXCLUSIVE && isExclusiveLimitReached && !isSelected
 
     return (
       <GroupSelectionCard
@@ -57,7 +66,7 @@ export const CommitteeSelectionStep = ({
         Velg komiteene du vil søke på. Du kan få tilbud i maksimalt én enten-eller-gruppe og flere både-og-grupper. Les
         mer for å bli bedre kjent med hver gruppe.
       </Text>
-      {hasExclusiveGroups && (
+      {shouldShowExclusiveGroups && (
         <FieldSet aria-describedby="exclusive-groups-description" className="min-w-0">
           <Title element="legend" size="md">
             <span className="inline-flex items-center gap-2">
@@ -75,7 +84,7 @@ export const CommitteeSelectionStep = ({
         </FieldSet>
       )}
 
-      {hasAdditiveGroups && (
+      {shouldShowAdditiveGroups && (
         <FieldSet aria-describedby="additive-groups-description" className="min-w-0">
           <Title element="legend" size="md">
             <span className="inline-flex items-center gap-2">
@@ -92,7 +101,9 @@ export const CommitteeSelectionStep = ({
         </FieldSet>
       )}
 
-      {isExclusiveLimitReached && <SelectionLimit listEnd={exclusiveListEnd} hasAdditiveGroups={hasAdditiveGroups} />}
+      {shouldShowExclusiveGroups && isExclusiveLimitReached && (
+        <SelectionLimit listEnd={exclusiveListEnd} hasAdditiveGroups={shouldShowAdditiveGroups} />
+      )}
     </div>
   )
 }
