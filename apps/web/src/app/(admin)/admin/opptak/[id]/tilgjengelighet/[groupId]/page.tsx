@@ -1,11 +1,15 @@
 "use client"
 
-import { canSetCommitteeApplicationInterviewBlocks } from "@dotkomonline/rpc/committee-application-permissions"
 import { useAuthorization } from "@admin/auth/authorization-context"
 import { useGroupAbbreviationMap } from "@admin/grupper/queries"
 import { breadcrumbPath, useBreadcrumbLabel } from "@admin/lib/breadcrumb-context"
-import type { CommitteeApplicationInterviewDuration } from "@dotkomonline/rpc/committee-application"
+import {
+  COMMITTEE_APPLICATION_INTERVIEW_DURATION_MINUTES,
+  type CommitteeApplicationInterviewDuration,
+} from "@dotkomonline/rpc/committee-application"
+import { canSetCommitteeApplicationInterviewBlocks } from "@dotkomonline/rpc/committee-application-permissions"
 import { hasValidMazemapRoom } from "@dotkomonline/rpc/mazemap"
+import { differenceInMinutes } from "date-fns"
 import { useParams } from "next/navigation"
 import { useMemo, useState } from "react"
 import { useDebouncedCallback } from "use-debounce"
@@ -16,8 +20,9 @@ import {
   useHasPassed,
 } from "../../../queries"
 import { useApplicationContext } from "../../provider"
-import { AvailabilityCalendarHeader } from "./components/AvailabilityCalendarHeader"
 import { AvailabilityCalendar, type AvailabilitySlot } from "./components/AvailabilityCalendar"
+import { AvailabilityCalendarHeader } from "./components/AvailabilityCalendarHeader"
+import { InterviewDurationChangeDialog } from "./components/InterviewDurationChangeDialog"
 
 const APPLICATION_PERIOD_CLOSED_MESSAGE = "Søknadsperioden er over. Tilgjengelighet kan ikke lenger endres."
 const NO_PERMISSION_MESSAGE = "Du har ikke tilgang til å endre tilgjengeligheten for denne komitéen"
@@ -28,6 +33,13 @@ type AvailabilityDraft = {
   slots: AvailabilitySlot[]
   interviewDuration: CommitteeApplicationInterviewDuration
 }
+
+const isSlotShorterThanInterviewDuration = (
+  slot: AvailabilitySlot,
+  interviewDuration: CommitteeApplicationInterviewDuration
+) =>
+  differenceInMinutes(new Date(slot.end), new Date(slot.start)) <
+  COMMITTEE_APPLICATION_INTERVIEW_DURATION_MINUTES[interviewDuration]
 
 export default function ApplicationGroupCalendarPage() {
   const { id, groupId } = useParams<{ id: string; groupId: string }>()
@@ -74,6 +86,8 @@ export default function ApplicationGroupCalendarPage() {
   )
 
   const [draft, setDraft] = useState<AvailabilityDraft | null>(null)
+  const [pendingInterviewDuration, setPendingInterviewDuration] =
+    useState<CommitteeApplicationInterviewDuration | null>(null)
   const save = useDebouncedCallback(
     (changes: AvailabilityDraft) => {
       const interviewBlocks = changes.slots.map((slot) => ({
@@ -126,6 +140,37 @@ export default function ApplicationGroupCalendarPage() {
     save(changes)
   }
 
+  const tooShortSlotsForPendingDuration =
+    pendingInterviewDuration === null
+      ? []
+      : slots.filter((slot) => isSlotShorterThanInterviewDuration(slot, pendingInterviewDuration))
+
+  const changeInterviewDuration = (duration: CommitteeApplicationInterviewDuration) => {
+    if (duration === interviewDuration) {
+      return
+    }
+
+    if (slots.some((slot) => isSlotShorterThanInterviewDuration(slot, duration))) {
+      setPendingInterviewDuration(duration)
+
+      return
+    }
+
+    update({ slots, interviewDuration: duration })
+  }
+
+  const confirmInterviewDurationChange = () => {
+    if (pendingInterviewDuration === null) {
+      return
+    }
+
+    update({
+      slots: slots.filter((slot) => !isSlotShorterThanInterviewDuration(slot, pendingInterviewDuration)),
+      interviewDuration: pendingInterviewDuration,
+    })
+    setPendingInterviewDuration(null)
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <AvailabilityCalendarHeader
@@ -135,7 +180,7 @@ export default function ApplicationGroupCalendarPage() {
         hasSaveError={hasSaveError}
         hasIncompleteRoom={hasIncompleteRoom}
         readOnlyReason={readOnlyReason}
-        onInterviewDurationChange={(duration) => update({ slots, interviewDuration: duration })}
+        onInterviewDurationChange={changeInterviewDuration}
       />
 
       <AvailabilityCalendar
@@ -144,6 +189,13 @@ export default function ApplicationGroupCalendarPage() {
         selected={slots}
         readOnlyReason={readOnlyReason}
         onChange={(selected) => update({ slots: selected, interviewDuration })}
+      />
+
+      <InterviewDurationChangeDialog
+        interviewDuration={pendingInterviewDuration}
+        tooShortSlots={tooShortSlotsForPendingDuration}
+        onConfirm={confirmInterviewDurationChange}
+        onCancel={() => setPendingInterviewDuration(null)}
       />
     </div>
   )

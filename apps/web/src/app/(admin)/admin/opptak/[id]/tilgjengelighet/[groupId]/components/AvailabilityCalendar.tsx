@@ -265,6 +265,15 @@ export function AvailabilityCalendar({
           return
         }
 
+        if (
+          differenceInMinutes(event.end, event.start) <
+          COMMITTEE_APPLICATION_INTERVIEW_DURATION_MINUTES[interviewDuration]
+        ) {
+          notifyInterviewBlockTooShort()
+          revert()
+          return
+        }
+
         const { id, start, end } = toInterval(event.id, event.start, event.end)
 
         if (fitsLanes({ id, start, end })) {
