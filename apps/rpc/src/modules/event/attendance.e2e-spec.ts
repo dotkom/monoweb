@@ -501,11 +501,15 @@ describe("attendance integration tests", async () => {
         yearCriteria: [1],
       })
     )
+
     const userWithoutMembership = await core.userService.register(dbClient, subject)
-    const user = await core.userService.createMembership(dbClient, userWithoutMembership.id, getMockMembership())
+    const membership = getMockMembership({
+      end: addDays(attendance.registerEnd, 1),
+    })
+    const user = await core.userService.createMembership(dbClient, userWithoutMembership.id, membership)
     expect(findActiveMembership(user)).not.toBeNull()
 
-    // Attempt to registrer before the registration window opens
+    // Attempt to register before the registration window opens
     const availability = await core.attendanceService.getRegistrationAvailability(
       dbClient,
       attendance.id,
