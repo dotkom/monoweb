@@ -1,0 +1,111 @@
+@reference "@dotkomonline/config/tailwind.css";
+
+.colors {
+  --event-banner-surface: var(--color-gray-100);
+  --event-title-foreground: currentColor;
+  --event-organizers-foreground: currentColor;
+  --event-action-surface: transparent;
+  --event-action-border: var(--field-border);
+  --event-action-foreground: var(--secondary-foreground);
+  --event-tabs-surface: var(--muted);
+  --event-tabs-foreground: var(--muted-foreground);
+
+  --event-parent-border: var(--color-gray-200);
+  --event-parent-surface: transparent;
+  --event-details-foreground: currentColor;
+  --event-details-muted: var(--muted-foreground);
+  --event-calendar-surface: var(--background);
+  --event-calendar-month-surface: var(--color-gray-200);
+  --event-location-surface: transparent;
+  --event-icon-border: var(--color-gray-200);
+  --event-footer-border: var(--field-border);
+  --event-footer-foreground: var(--muted-foreground);
+
+  --attendance-divider: var(--field-border);
+  --attendance-card-surface: transparent;
+  --attendance-card-border: var(--color-gray-100);
+  --attendance-card-foreground: currentColor;
+  --attendance-card-muted: var(--muted-foreground);
+  --attendance-calendar-surface: transparent;
+  --attendance-timeline-rail: var(--color-gray-300);
+  --attendance-pool-surface: var(--color-gray-100);
+  --attendance-pool-header: var(--color-gray-200);
+  --attendance-pool-row: var(--color-gray-50);
+  --attendance-button-surface: var(--color-gray-200);
+  --attendance-button-hover: var(--color-gray-100);
+  --attendance-disabled-surface: var(--color-gray-200);
+  --attendance-delay-surface: var(--color-gray-200);
+  --attendance-turnstile-surface: var(--color-gray-200);
+}
+
+[class~="dark"] .colors,
+[data-theme="dark"] .colors {
+  --event-banner-surface: color-mix(
+    in oklab,
+    var(--color-stone-800) 50%,
+    transparent
+  );
+  --event-action-surface: color-mix(in oklab, var(--field-bg) 80%, transparent);
+  --event-tabs-surface: color-mix(in oklab, var(--muted) 75%, transparent);
+  --event-parent-surface: var(--color-stone-800);
+  --event-calendar-month-surface: var(--color-stone-800);
+  --event-location-surface: var(--color-stone-800);
+  --event-icon-border: var(--color-stone-700);
+
+  --attendance-card-surface: var(--color-stone-800);
+  --attendance-card-border: var(--color-stone-800);
+  --attendance-timeline-rail: var(--color-stone-600);
+  --attendance-pool-surface: var(--color-stone-700);
+  --attendance-pool-header: var(--color-stone-700);
+  --attendance-pool-row: color-mix(in oklab, white 3%, transparent);
+  --attendance-button-surface: var(--color-stone-700);
+  --attendance-button-hover: var(--color-stone-600);
+  --attendance-disabled-surface: var(--color-stone-700);
+  --attendance-delay-surface: var(--color-stone-700);
+  --attendance-turnstile-surface: var(--color-stone-700);
+}
+
+.eventAction {
+  @apply rounded-full text-base pl-2.5;
+
+  border-color: var(--event-action-border);
+  color: var(--event-action-foreground);
+
+  &:not(:hover, [aria-expanded="true"]) {
+    background-color: var(--event-action-surface);
+  }
+}
+
+.attendanceCard {
+  color: var(--attendance-card-foreground);
+  --muted-foreground: var(--attendance-card-muted);
+
+  & [data-slot="timeline"] {
+    --timeline-color: var(--attendance-timeline-rail);
+  }
+}
+
+.attendanceButton {
+  background-color: var(--attendance-button-surface);
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--attendance-button-hover);
+    }
+  }
+}
+
+.tabs {
+  background-color: var(--event-tabs-surface);
+  --muted-foreground: var(--event-tabs-foreground);
+}
+
+.calendar {
+  background-color: var(--event-calendar-surface);
+  border-color: var(--event-icon-border);
+  --muted-foreground: var(--event-details-muted);
+}
+
+.month {
+  background-color: var(--event-calendar-month-surface);
+}

@@ -1,4 +1,4 @@
-import { Text } from "@dotkomonline/ui"
+import { Text, cn } from "@dotkomonline/ui"
 import { addDays } from "date-fns"
 import { useEffect, useState, type ReactNode } from "react"
 import { type Attendance, getAttendee } from "@dotkomonline/rpc/attendance"
@@ -24,6 +24,7 @@ import {
 import { MainPoolCard } from "./MainPoolCard"
 import { RegistrationDelayStatus } from "./RegistrationDelayStatus"
 import { hasRegistrationDelay } from "./hasRegistrationDelay"
+import eventStyles from "../EventColors.module.css"
 
 const AUTHORIZE_URL = "/api/auth/login"
 const SIMULATION_CAPACITY = 120
@@ -42,7 +43,7 @@ const MainPoolCardPreview = ({
   const isRegistrationDelayed = hasRegistrationDelay(attendee)
 
   return (
-    <div className="flex flex-col gap-1.5 w-full">
+    <div className={cn("flex flex-col gap-1.5 w-full", eventStyles.colors)}>
       <MainPoolCard
         attendance={attendance}
         user={user}

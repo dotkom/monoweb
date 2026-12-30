@@ -32,7 +32,7 @@ export function EventDetailsFooter({ event }: EventDetailsFooterProps) {
   }
 
   return (
-    <footer className="mt-4 flex min-w-0 flex-col gap-6 border-t border-field-border pt-8 text-muted-foreground">
+    <footer className="mt-4 flex min-w-0 flex-col gap-6 border-t border-(color:--event-footer-border) pt-8 text-(color:--event-footer-foreground)">
       <div className="flex flex-col gap-3">
         <Text className="text-sm">
           Ta kontakt med arrangørene hvis du har spørsmål eller oppdager feil i arrangementsinformasjonen.

@@ -12,9 +12,11 @@ import {
   Button,
   Text,
   Title,
+  cn,
 } from "@dotkomonline/ui"
 import { IconTicket, IconX } from "@tabler/icons-react"
 import { QRCodeSVG } from "qrcode.react"
+import eventStyles from "../EventColors.module.css"
 
 interface TicketButtonProps {
   attendee: Attendee
@@ -24,7 +26,7 @@ export const TicketButton = ({ attendee }: TicketButtonProps) => {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button className="w-full rounded-lg h-fit min-h-16 text-base font-medium bg-gray-200 hover:bg-gray-100 dark:bg-stone-700 dark:hover:bg-stone-600">
+        <Button className={cn("w-full rounded-lg h-fit min-h-16 text-base font-medium", eventStyles.attendanceButton)}>
           <div className="mx-auto grid w-fit max-w-full min-w-0 grid-cols-[--spacing(4.5)_minmax(0,1fr)_--spacing(4.5)] items-center gap-2 sm:flex">
             <span aria-hidden className="flex h-lh items-center justify-center">
               <IconTicket className="size-4.5" />

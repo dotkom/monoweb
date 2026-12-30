@@ -1,7 +1,7 @@
 "use client"
 
 import type { Event } from "@dotkomonline/rpc/event"
-import { Text } from "@dotkomonline/ui"
+import { Text, cn } from "@dotkomonline/ui"
 import { IconArrowNarrowRight } from "@tabler/icons-react"
 import { formatNorwegianDate } from "@/utils/format-date"
 import { getEventDates } from "../../utils/event-date"
@@ -9,6 +9,7 @@ import { useBrowserTimeZone } from "@/utils/use-browser-time-zone"
 import type { FC } from "react"
 import { CalendarBox } from "@/components/atoms/CalendarBox"
 import { capitalizeFirstLetter } from "@dotkomonline/utils"
+import eventStyles from "../EventColors.module.css"
 
 interface TimeBoxProps {
   event: Event
@@ -21,8 +22,13 @@ export const TimeBox: FC<TimeBoxProps> = ({ event }) => {
     capitalizeFirstLetter(formatNorwegianDate(date, showYear ? "dd.MM.yyyy" : "EEEE dd. MMMM"))
 
   return (
-    <section className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
-      <CalendarBox start={start} end={end} className="shrink-0 bg-background dark:border-stone-700" />
+    <section className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 text-(color:--event-details-foreground)">
+      <CalendarBox
+        start={start}
+        end={end}
+        className={cn("shrink-0", eventStyles.calendar)}
+        titleClassName={eventStyles.month}
+      />
 
       {isSingleDay ? (
         <div className="flex min-w-0 flex-col">
@@ -38,7 +44,7 @@ export const TimeBox: FC<TimeBoxProps> = ({ event }) => {
             <Text>kl. {formatNorwegianDate(start, "HH:mm")}</Text>
           </div>
 
-          <IconArrowNarrowRight className="size-5 shrink-0 text-muted-foreground" />
+          <IconArrowNarrowRight className="size-5 shrink-0 text-(color:--event-details-muted)" />
 
           <div className="flex min-w-0 flex-col">
             <Text className="wrap-break-word">{capitalizeFirstLetter(formatNorwegianDate(end, "EEEE"))}</Text>

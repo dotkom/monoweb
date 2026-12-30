@@ -4,6 +4,7 @@ import { env } from "@/env"
 import type { Event } from "@dotkomonline/rpc/event"
 import { createCalendarEvent, createIcsBody, slugify } from "@dotkomonline/utils"
 import { AddToCalendarButton } from "./AddToCalendarButton"
+import eventStyles from "./EventColors.module.css"
 import { createGoogleCalendarLink } from "./TimeLocationBox/utils"
 
 interface EventCalendarButtonProps {
@@ -33,7 +34,7 @@ export function EventCalendarButton({ event }: EventCalendarButtonProps) {
       size="default"
       label="Kalender"
       variant="secondary"
-      className="rounded-full bg-transparent text-base pl-2.5"
+      className={eventStyles.eventAction}
     />
   )
 }

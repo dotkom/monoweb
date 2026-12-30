@@ -18,6 +18,7 @@ import {
 } from "@dotkomonline/ui"
 import { IconUsers, IconX } from "@tabler/icons-react"
 import { compareAsc } from "date-fns"
+import eventStyles from "../EventColors.module.css"
 import { AttendeeList } from "./AttendeeList/AttendeeList"
 
 interface ViewAttendeesButtonProps {
@@ -45,7 +46,7 @@ export const ViewAttendeesButton = ({
 
   const button = (
     <Button
-      className="rounded-lg w-full h-fit min-h-16 text-base font-medium bg-gray-200 hover:bg-gray-100 dark:bg-stone-700 dark:hover:bg-stone-600"
+      className={cn("rounded-lg w-full h-fit min-h-16 text-base font-medium", eventStyles.attendanceButton)}
       disabled={!user}
     >
       <div

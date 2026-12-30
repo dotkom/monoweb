@@ -78,7 +78,7 @@ const AttendanceBoxPoolSmall = ({ pool, attendance }: AttendanceBoxPoolSmallProp
 
   return (
     <div
-      className="flex flex-row justify-between items-center py-2 sm:px-3 sm:bg-gray-50 sm:dark:bg-white/3 sm:rounded-lg"
+      className="flex flex-row justify-between items-center py-2 sm:px-3 sm:bg-(--attendance-pool-row) sm:rounded-lg"
       key={pool.id}
     >
       <div className="flex flex-row gap-2 items-center">

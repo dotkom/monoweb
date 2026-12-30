@@ -5,7 +5,7 @@ import { server } from "@/utils/trpc/server"
 import type { AttendanceView } from "@dotkomonline/rpc/attendance"
 import type { Event } from "@dotkomonline/rpc/event"
 import type { User } from "@dotkomonline/rpc/user"
-import { Tabs, TabsContent, TabsList, TabsTrigger, Title } from "@dotkomonline/ui"
+import { Tabs, TabsContent, TabsList, TabsTrigger, Title, cn } from "@dotkomonline/ui"
 import {
   createAbsoluteEventPageUrl,
   createEventPageUrl,
@@ -24,6 +24,7 @@ import { EventList } from "../../components/EventList"
 import { LocationBox } from "../../components/TimeLocationBox/LocationBox"
 import { TimeBox } from "../../components/TimeLocationBox/TimeBox"
 import { EventSubheader } from "../../components/EventSubheader"
+import eventStyles from "../../components/EventColors.module.css"
 
 type RegistrationAvailability = AttendanceRouter.GetRegistrationAvailabilityOutput
 
@@ -82,7 +83,7 @@ const EventWithAttendancePage = async ({ params }: { params: Promise<EventPagePa
   const pastChildEventsWithAttendances = publicChildEvents.filter(({ event }) => isPast(event.end))
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className={cn("flex flex-col gap-8", eventStyles.colors)}>
       <div className="flex min-w-0 flex-col gap-4">
         <EventHeader event={event} />
         <EventSubheader
@@ -94,7 +95,7 @@ const EventWithAttendancePage = async ({ params }: { params: Promise<EventPagePa
 
       {publicChildEvents.length > 0 ? (
         <Tabs defaultValue="description">
-          <TabsList className="w-full sm:w-fit sm:min-w-95">
+          <TabsList className={cn("w-full sm:w-fit sm:min-w-95", eventStyles.tabs)}>
             <TabsTrigger className="w-full sm:w-fit" value="description">
               Arrangement
             </TabsTrigger>
@@ -159,7 +160,7 @@ const EventContent = ({
     <div className="grid w-full grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_--spacing(112)] md:grid-rows-[auto_1fr] md:gap-y-6 text-base">
       <div className="min-w-0 flex flex-col gap-6 md:col-start-1 md:row-start-1">
         {parentEvent && (
-          <div className="flex flex-col gap-1 p-3 rounded-lg sm:rounded-xl border border-gray-200 dark:border-0 dark:bg-stone-800">
+          <div className="flex flex-col gap-1 p-3 rounded-lg sm:rounded-xl border border-(color:--event-parent-border) dark:border-0 bg-(--event-parent-surface)">
             <Title element="h4" size="sm" className="text-base">
               Arrangementet er en del av
             </Title>
@@ -187,7 +188,7 @@ const EventContent = ({
 
       {attendance !== null && (
         <div className="min-w-0 flex flex-col gap-8 sm:gap-4 md:col-start-2 md:row-span-2 md:row-start-1">
-          <div className="w-full border-t border-field-border md:hidden" />
+          <div className="w-full border-t border-(color:--attendance-divider) md:hidden" />
 
           <AttendanceCard
             initialAttendance={attendance}

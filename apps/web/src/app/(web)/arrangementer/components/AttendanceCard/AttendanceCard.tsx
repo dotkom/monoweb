@@ -38,6 +38,7 @@ import { ViewAttendeesButton } from "./ViewAttendeesButton"
 import { useAttendanceCardApi } from "./use-attendance-card-api"
 import { AttendanceSection } from "./AttendanceSection"
 import transitionStyles from "./AttendanceTransition.module.css"
+import eventStyles from "../EventColors.module.css"
 
 type RegistrationAvailability = AttendanceRouter.GetRegistrationAvailabilityOutput
 
@@ -201,7 +202,12 @@ export const AttendanceCard = ({
 
   return (
     <div className="flex flex-col gap-6 sm:gap-2">
-      <section className="flex flex-col gap-4 min-h-24 text-base sm:p-2 sm:rounded-2xl sm:border sm:border-gray-100 sm:dark:border-stone-800 sm:dark:bg-stone-800">
+      <section
+        className={cn(
+          "flex flex-col gap-4 min-h-24 text-base sm:p-2 sm:rounded-2xl sm:border sm:border-(color:--attendance-card-border) sm:bg-(--attendance-card-surface)",
+          eventStyles.attendanceCard
+        )}
+      >
         <div className="flex flex-row items-center justify-between gap-2 pt-2 sm:pl-3 sm:pr-2">
           <Title element="h2" size="md">
             Påmelding
@@ -254,7 +260,8 @@ export const AttendanceCard = ({
                   className={cn(
                     "flex flex-row items-center justify-center w-full gap-2 rounded-t-md rounded-b-xl p-2 min-h-16",
                     "text-base font-medium",
-                    "transition-colors bg-gray-200 hover:bg-gray-100 dark:bg-stone-700 dark:hover:bg-stone-600"
+                    "transition-colors",
+                    eventStyles.attendanceButton
                   )}
                 >
                   <IconCoins className="size-[1.25em]" />
@@ -314,7 +321,7 @@ export const AttendanceCard = ({
               <div
                 className={cn(
                   { hidden: hideTurnstile },
-                  "relative rounded-md bg-gray-200 dark:bg-stone-700",
+                  "relative rounded-md bg-(--attendance-turnstile-surface)",
                   transitionStyles.state
                 )}
               >

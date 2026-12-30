@@ -15,7 +15,7 @@ export const RegistrationDelayStatus = ({ attendee }: { attendee: Attendee }) =>
   const originalDelayDisplay = formatCompactTimeUntil(attendee.registrationEligibleAt, attendee.createdAt)
 
   return (
-    <div className="rounded-t-md rounded-b-xl w-full overflow-hidden bg-gray-200/40 dark:bg-stone-700/40">
+    <div className="rounded-t-md rounded-b-xl w-full overflow-hidden bg-(--attendance-delay-surface)/40">
       <div className="flex flex-col grow items-center p-3">
         <AttendanceStatusGroup className="max-w-xs">
           <AttendanceStatusRow
