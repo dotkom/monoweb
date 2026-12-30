@@ -336,3 +336,8 @@ export type CommitteeApplicationInterviewBlock = Prisma.CommitteeApplicationInte
  * 
  */
 export type CommitteeApplicationInterview = Prisma.CommitteeApplicationInterviewModel
+/**
+ * Model ImageColorPalette
+ * 
+ */
+export type ImageColorPalette = Prisma.ImageColorPaletteModel

@@ -5,28 +5,29 @@ import { useMentionSearch } from "@admin/lib/use-mention-search"
 import { CompanySelectField } from "@/components/forms/CompanySelectField"
 import { DateTimePickerField } from "@/components/forms/DateTimePickerField"
 import { Form } from "@/components/forms/Form"
-import { ImageUploadModalField } from "@/components/forms/ImageUploadModalField"
+import { ImageWithPaletteField } from "@/components/forms/ImageWithPaletteField"
 import { MultiSelectField } from "@/components/forms/MultiSelectField"
 import { RichTextField } from "@/components/forms/RichTextField"
 import { SelectField } from "@/components/forms/SelectField"
 import { TextField } from "@/components/forms/TextField"
 import {
-  EVENT_IMAGE_MAX_SIZE_KIB,
   EventSchema,
   type EventStatus,
   EventTypeSchema,
   EventVisibilitySchema,
+  EventWriteSchema,
   mapEventTypeToLabel,
   mapEventVisibilityToLabel,
 } from "@dotkomonline/rpc/event"
 import { getGroupDisplayName, type Group } from "@dotkomonline/rpc/group"
 import { Button } from "@dotkomonline/ui"
+import type { ImagePalette } from "@dotkomonline/utils"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, type UseFormReturn } from "react-hook-form"
 import { z } from "zod"
 import { useEventFileUploadMutation } from "../mutations"
 import { validateEventOrganizers, validateEventWrite } from "../validation"
-import { EVENT_DESCRIPTION_IMAGE_MAX_WIDTH } from "./EventWriteForm"
+import { EVENT_DESCRIPTION_IMAGE_MAX_WIDTH, EVENT_IMAGE_FIELD_PROPS } from "./EventWriteForm"
 
 const EVENT_FORM_DATA_TYPE = EventTypeSchema.options.map((type) => ({
   value: type,
@@ -43,7 +44,8 @@ const EVENT_FORM_DATA_STATUS = [
   { value: "PUBLIC", label: "Publisert" },
 ] as const satisfies { value: Omit<EventStatus, "DELETED">; label: string }[]
 
-const FormValidationSchema = EventSchema.extend({
+const FormValidationSchema = EventWriteSchema.extend({
+  id: EventSchema.shape.id,
   hostingGroupIds: z.array(z.string()),
   companyIds: z.array(z.string()),
 }).superRefine((data, ctx) => {
@@ -59,6 +61,7 @@ export type EventEditFormValues = z.output<typeof FormValidationSchema>
 interface EventEditFormProps {
   onSubmit(data: EventEditFormValues): void
   defaultValues?: Partial<EventEditFormValues>
+  colorPalette: ImagePalette | null
   submitLabel?: string
   hostingGroups: Group[]
   disabled?: boolean
@@ -69,6 +72,7 @@ export function EventEditForm({
   onSubmit,
   submitLabel = "Oppdater arrangement",
   defaultValues,
+  colorPalette,
   disabled,
 }: EventEditFormProps) {
   const uploadFile = useEventFileUploadMutation()
@@ -117,17 +121,12 @@ export function EventEditForm({
         placeholder="https://..."
         description="Lenke til Google Maps eller MazeMap. Må være en gyldig lenke."
       />
-      <ImageUploadModalField
+      <ImageWithPaletteField
         control={control}
-        name="imageUrl"
-        label="Bilde"
-        maxSizeKiB={EVENT_IMAGE_MAX_SIZE_KIB}
-        description="Bildet bør passe sideforholdene 24:9 (arrangementsiden) og 16:9 (alle andre sider)."
         onFileUpload={uploadFile}
-        aspectRatio={{ width: 24, height: 9 }}
-        overlayAspectRatio={{ width: 16, height: 9 }}
-        cropLegend="Hold hovedmotivet innenfor hvit ramme (16:9). Hele utsnittet vises på arrangementsiden (24:9)."
-        showGrid={false}
+        paletteImageUrl={defaultValues?.imageUrl}
+        colorPalette={colorPalette}
+        {...EVENT_IMAGE_FIELD_PROPS}
       />
       <DateTimePickerField control={control} name="start" label="Starttidspunkt" required syncOffsetTo="end" />
       <DateTimePickerField

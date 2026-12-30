@@ -257,6 +257,7 @@ export async function createServiceLayer(
     emailService,
     clients.s3Client,
     configuration.AWS_S3_BUCKET,
+    configuration.AWS_CLOUDFRONT_URL,
     configuration.WEB_PUBLIC_ORIGIN
   )
   const feedbackFormService = getFeedbackFormService(

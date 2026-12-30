@@ -51,6 +51,7 @@ export type EventMinAggregateOutputType = {
   markForMissedAttendance: boolean | null
   type: $Enums.EventType | null
   visibility: $Enums.EventVisibility | null
+  colorPaletteEnabled: boolean | null
   attendanceId: string | null
   parentId: string | null
   contestId: string | null
@@ -74,6 +75,7 @@ export type EventMaxAggregateOutputType = {
   markForMissedAttendance: boolean | null
   type: $Enums.EventType | null
   visibility: $Enums.EventVisibility | null
+  colorPaletteEnabled: boolean | null
   attendanceId: string | null
   parentId: string | null
   contestId: string | null
@@ -97,6 +99,7 @@ export type EventCountAggregateOutputType = {
   markForMissedAttendance: number
   type: number
   visibility: number
+  colorPaletteEnabled: number
   attendanceId: number
   parentId: number
   contestId: number
@@ -130,6 +133,7 @@ export type EventMinAggregateInputType = {
   markForMissedAttendance?: true
   type?: true
   visibility?: true
+  colorPaletteEnabled?: true
   attendanceId?: true
   parentId?: true
   contestId?: true
@@ -153,6 +157,7 @@ export type EventMaxAggregateInputType = {
   markForMissedAttendance?: true
   type?: true
   visibility?: true
+  colorPaletteEnabled?: true
   attendanceId?: true
   parentId?: true
   contestId?: true
@@ -176,6 +181,7 @@ export type EventCountAggregateInputType = {
   markForMissedAttendance?: true
   type?: true
   visibility?: true
+  colorPaletteEnabled?: true
   attendanceId?: true
   parentId?: true
   contestId?: true
@@ -286,6 +292,7 @@ export type EventGroupByOutputType = {
   markForMissedAttendance: boolean
   type: $Enums.EventType
   visibility: $Enums.EventVisibility
+  colorPaletteEnabled: boolean
   attendanceId: string | null
   parentId: string | null
   contestId: string | null
@@ -332,10 +339,12 @@ export type EventWhereInput = {
   markForMissedAttendance?: Prisma.BoolFilter<"Event"> | boolean
   type?: Prisma.EnumEventTypeFilter<"Event"> | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFilter<"Event"> | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFilter<"Event"> | boolean
   attendanceId?: Prisma.StringNullableFilter<"Event"> | string | null
   parentId?: Prisma.StringNullableFilter<"Event"> | string | null
   contestId?: Prisma.StringNullableFilter<"Event"> | string | null
   metadataImportId?: Prisma.IntNullableFilter<"Event"> | number | null
+  colorPalette?: Prisma.XOR<Prisma.ImageColorPaletteNullableScalarRelationFilter, Prisma.ImageColorPaletteWhereInput> | null
   feedbackForm?: Prisma.XOR<Prisma.FeedbackFormNullableScalarRelationFilter, Prisma.FeedbackFormWhereInput> | null
   fadderuke?: Prisma.XOR<Prisma.FadderukeNullableScalarRelationFilter, Prisma.FadderukeWhereInput> | null
   companies?: Prisma.EventCompanyListRelationFilter
@@ -366,10 +375,12 @@ export type EventOrderByWithRelationInput = {
   markForMissedAttendance?: Prisma.SortOrder
   type?: Prisma.SortOrder
   visibility?: Prisma.SortOrder
+  colorPaletteEnabled?: Prisma.SortOrder
   attendanceId?: Prisma.SortOrderInput | Prisma.SortOrder
   parentId?: Prisma.SortOrderInput | Prisma.SortOrder
   contestId?: Prisma.SortOrderInput | Prisma.SortOrder
   metadataImportId?: Prisma.SortOrderInput | Prisma.SortOrder
+  colorPalette?: Prisma.ImageColorPaletteOrderByWithRelationInput
   feedbackForm?: Prisma.FeedbackFormOrderByWithRelationInput
   fadderuke?: Prisma.FadderukeOrderByWithRelationInput
   companies?: Prisma.EventCompanyOrderByRelationAggregateInput
@@ -403,10 +414,12 @@ export type EventWhereUniqueInput = Prisma.AtLeast<{
   markForMissedAttendance?: Prisma.BoolFilter<"Event"> | boolean
   type?: Prisma.EnumEventTypeFilter<"Event"> | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFilter<"Event"> | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFilter<"Event"> | boolean
   attendanceId?: Prisma.StringNullableFilter<"Event"> | string | null
   parentId?: Prisma.StringNullableFilter<"Event"> | string | null
   contestId?: Prisma.StringNullableFilter<"Event"> | string | null
   metadataImportId?: Prisma.IntNullableFilter<"Event"> | number | null
+  colorPalette?: Prisma.XOR<Prisma.ImageColorPaletteNullableScalarRelationFilter, Prisma.ImageColorPaletteWhereInput> | null
   feedbackForm?: Prisma.XOR<Prisma.FeedbackFormNullableScalarRelationFilter, Prisma.FeedbackFormWhereInput> | null
   fadderuke?: Prisma.XOR<Prisma.FadderukeNullableScalarRelationFilter, Prisma.FadderukeWhereInput> | null
   companies?: Prisma.EventCompanyListRelationFilter
@@ -437,6 +450,7 @@ export type EventOrderByWithAggregationInput = {
   markForMissedAttendance?: Prisma.SortOrder
   type?: Prisma.SortOrder
   visibility?: Prisma.SortOrder
+  colorPaletteEnabled?: Prisma.SortOrder
   attendanceId?: Prisma.SortOrderInput | Prisma.SortOrder
   parentId?: Prisma.SortOrderInput | Prisma.SortOrder
   contestId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -468,6 +482,7 @@ export type EventScalarWhereWithAggregatesInput = {
   markForMissedAttendance?: Prisma.BoolWithAggregatesFilter<"Event"> | boolean
   type?: Prisma.EnumEventTypeWithAggregatesFilter<"Event"> | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityWithAggregatesFilter<"Event"> | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolWithAggregatesFilter<"Event"> | boolean
   attendanceId?: Prisma.StringNullableWithAggregatesFilter<"Event"> | string | null
   parentId?: Prisma.StringNullableWithAggregatesFilter<"Event"> | string | null
   contestId?: Prisma.StringNullableWithAggregatesFilter<"Event"> | string | null
@@ -491,7 +506,9 @@ export type EventCreateInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyCreateNestedManyWithoutEventInput
@@ -522,10 +539,12 @@ export type EventUncheckedCreateInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   attendanceId?: string | null
   parentId?: string | null
   contestId?: string | null
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormUncheckedCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeUncheckedCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyUncheckedCreateNestedManyWithoutEventInput
@@ -553,7 +572,9 @@ export type EventUpdateInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUpdateManyWithoutEventNestedInput
@@ -584,10 +605,12 @@ export type EventUncheckedUpdateInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   attendanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUncheckedUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUncheckedUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUncheckedUpdateManyWithoutEventNestedInput
@@ -615,6 +638,7 @@ export type EventCreateManyInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   attendanceId?: string | null
   parentId?: string | null
   contestId?: string | null
@@ -638,6 +662,7 @@ export type EventUpdateManyMutationInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
@@ -658,6 +683,7 @@ export type EventUncheckedUpdateManyInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   attendanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -696,6 +722,7 @@ export type EventCountOrderByAggregateInput = {
   markForMissedAttendance?: Prisma.SortOrder
   type?: Prisma.SortOrder
   visibility?: Prisma.SortOrder
+  colorPaletteEnabled?: Prisma.SortOrder
   attendanceId?: Prisma.SortOrder
   parentId?: Prisma.SortOrder
   contestId?: Prisma.SortOrder
@@ -723,6 +750,7 @@ export type EventMaxOrderByAggregateInput = {
   markForMissedAttendance?: Prisma.SortOrder
   type?: Prisma.SortOrder
   visibility?: Prisma.SortOrder
+  colorPaletteEnabled?: Prisma.SortOrder
   attendanceId?: Prisma.SortOrder
   parentId?: Prisma.SortOrder
   contestId?: Prisma.SortOrder
@@ -746,6 +774,7 @@ export type EventMinOrderByAggregateInput = {
   markForMissedAttendance?: Prisma.SortOrder
   type?: Prisma.SortOrder
   visibility?: Prisma.SortOrder
+  colorPaletteEnabled?: Prisma.SortOrder
   attendanceId?: Prisma.SortOrder
   parentId?: Prisma.SortOrder
   contestId?: Prisma.SortOrder
@@ -1017,6 +1046,22 @@ export type EventUpdateOneWithoutPaymentsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.EventUpdateToOneWithWhereWithoutPaymentsInput, Prisma.EventUpdateWithoutPaymentsInput>, Prisma.EventUncheckedUpdateWithoutPaymentsInput>
 }
 
+export type EventCreateNestedOneWithoutColorPaletteInput = {
+  create?: Prisma.XOR<Prisma.EventCreateWithoutColorPaletteInput, Prisma.EventUncheckedCreateWithoutColorPaletteInput>
+  connectOrCreate?: Prisma.EventCreateOrConnectWithoutColorPaletteInput
+  connect?: Prisma.EventWhereUniqueInput
+}
+
+export type EventUpdateOneWithoutColorPaletteNestedInput = {
+  create?: Prisma.XOR<Prisma.EventCreateWithoutColorPaletteInput, Prisma.EventUncheckedCreateWithoutColorPaletteInput>
+  connectOrCreate?: Prisma.EventCreateOrConnectWithoutColorPaletteInput
+  upsert?: Prisma.EventUpsertWithoutColorPaletteInput
+  disconnect?: Prisma.EventWhereInput | boolean
+  delete?: Prisma.EventWhereInput | boolean
+  connect?: Prisma.EventWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.EventUpdateToOneWithWhereWithoutColorPaletteInput, Prisma.EventUpdateWithoutColorPaletteInput>, Prisma.EventUncheckedUpdateWithoutColorPaletteInput>
+}
+
 export type EventCreateWithoutAttendanceInput = {
   id?: string
   createdAt?: Date | string
@@ -1034,7 +1079,9 @@ export type EventCreateWithoutAttendanceInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyCreateNestedManyWithoutEventInput
@@ -1064,9 +1111,11 @@ export type EventUncheckedCreateWithoutAttendanceInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   parentId?: string | null
   contestId?: string | null
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormUncheckedCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeUncheckedCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyUncheckedCreateNestedManyWithoutEventInput
@@ -1123,6 +1172,7 @@ export type EventScalarWhereInput = {
   markForMissedAttendance?: Prisma.BoolFilter<"Event"> | boolean
   type?: Prisma.EnumEventTypeFilter<"Event"> | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFilter<"Event"> | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFilter<"Event"> | boolean
   attendanceId?: Prisma.StringNullableFilter<"Event"> | string | null
   parentId?: Prisma.StringNullableFilter<"Event"> | string | null
   contestId?: Prisma.StringNullableFilter<"Event"> | string | null
@@ -1146,7 +1196,9 @@ export type EventCreateWithoutChildrenInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyCreateNestedManyWithoutEventInput
@@ -1176,10 +1228,12 @@ export type EventUncheckedCreateWithoutChildrenInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   attendanceId?: string | null
   parentId?: string | null
   contestId?: string | null
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormUncheckedCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeUncheckedCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyUncheckedCreateNestedManyWithoutEventInput
@@ -1211,7 +1265,9 @@ export type EventCreateWithoutParentInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyCreateNestedManyWithoutEventInput
@@ -1241,9 +1297,11 @@ export type EventUncheckedCreateWithoutParentInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   attendanceId?: string | null
   contestId?: string | null
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormUncheckedCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeUncheckedCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyUncheckedCreateNestedManyWithoutEventInput
@@ -1292,7 +1350,9 @@ export type EventUpdateWithoutChildrenInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUpdateManyWithoutEventNestedInput
@@ -1322,10 +1382,12 @@ export type EventUncheckedUpdateWithoutChildrenInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   attendanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUncheckedUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUncheckedUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUncheckedUpdateManyWithoutEventNestedInput
@@ -1368,7 +1430,9 @@ export type EventCreateWithoutFeaturedPrioritiesInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyCreateNestedManyWithoutEventInput
@@ -1398,10 +1462,12 @@ export type EventUncheckedCreateWithoutFeaturedPrioritiesInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   attendanceId?: string | null
   parentId?: string | null
   contestId?: string | null
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormUncheckedCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeUncheckedCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyUncheckedCreateNestedManyWithoutEventInput
@@ -1444,7 +1510,9 @@ export type EventUpdateWithoutFeaturedPrioritiesInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUpdateManyWithoutEventNestedInput
@@ -1474,10 +1542,12 @@ export type EventUncheckedUpdateWithoutFeaturedPrioritiesInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   attendanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUncheckedUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUncheckedUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUncheckedUpdateManyWithoutEventNestedInput
@@ -1504,7 +1574,9 @@ export type EventCreateWithoutCompaniesInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeCreateNestedOneWithoutEventInput
   hostingGroups?: Prisma.EventHostingGroupCreateNestedManyWithoutEventInput
@@ -1534,10 +1606,12 @@ export type EventUncheckedCreateWithoutCompaniesInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   attendanceId?: string | null
   parentId?: string | null
   contestId?: string | null
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormUncheckedCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeUncheckedCreateNestedOneWithoutEventInput
   hostingGroups?: Prisma.EventHostingGroupUncheckedCreateNestedManyWithoutEventInput
@@ -1580,7 +1654,9 @@ export type EventUpdateWithoutCompaniesInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUpdateOneWithoutEventNestedInput
   hostingGroups?: Prisma.EventHostingGroupUpdateManyWithoutEventNestedInput
@@ -1610,10 +1686,12 @@ export type EventUncheckedUpdateWithoutCompaniesInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   attendanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUncheckedUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUncheckedUpdateOneWithoutEventNestedInput
   hostingGroups?: Prisma.EventHostingGroupUncheckedUpdateManyWithoutEventNestedInput
@@ -1640,7 +1718,9 @@ export type EventCreateWithoutHostingGroupsInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyCreateNestedManyWithoutEventInput
@@ -1670,10 +1750,12 @@ export type EventUncheckedCreateWithoutHostingGroupsInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   attendanceId?: string | null
   parentId?: string | null
   contestId?: string | null
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormUncheckedCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeUncheckedCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyUncheckedCreateNestedManyWithoutEventInput
@@ -1716,7 +1798,9 @@ export type EventUpdateWithoutHostingGroupsInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUpdateManyWithoutEventNestedInput
@@ -1746,10 +1830,12 @@ export type EventUncheckedUpdateWithoutHostingGroupsInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   attendanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUncheckedUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUncheckedUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUncheckedUpdateManyWithoutEventNestedInput
@@ -1776,7 +1862,9 @@ export type EventCreateWithoutFeedbackFormInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyCreateNestedManyWithoutEventInput
   hostingGroups?: Prisma.EventHostingGroupCreateNestedManyWithoutEventInput
@@ -1806,10 +1894,12 @@ export type EventUncheckedCreateWithoutFeedbackFormInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   attendanceId?: string | null
   parentId?: string | null
   contestId?: string | null
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeUncheckedCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyUncheckedCreateNestedManyWithoutEventInput
   hostingGroups?: Prisma.EventHostingGroupUncheckedCreateNestedManyWithoutEventInput
@@ -1852,7 +1942,9 @@ export type EventUpdateWithoutFeedbackFormInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUpdateManyWithoutEventNestedInput
   hostingGroups?: Prisma.EventHostingGroupUpdateManyWithoutEventNestedInput
@@ -1882,10 +1974,12 @@ export type EventUncheckedUpdateWithoutFeedbackFormInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   attendanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUncheckedUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUncheckedUpdateManyWithoutEventNestedInput
   hostingGroups?: Prisma.EventHostingGroupUncheckedUpdateManyWithoutEventNestedInput
@@ -1912,7 +2006,9 @@ export type EventCreateWithoutDeregisterReasonsInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyCreateNestedManyWithoutEventInput
@@ -1942,10 +2038,12 @@ export type EventUncheckedCreateWithoutDeregisterReasonsInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   attendanceId?: string | null
   parentId?: string | null
   contestId?: string | null
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormUncheckedCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeUncheckedCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyUncheckedCreateNestedManyWithoutEventInput
@@ -1988,7 +2086,9 @@ export type EventUpdateWithoutDeregisterReasonsInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUpdateManyWithoutEventNestedInput
@@ -2018,10 +2118,12 @@ export type EventUncheckedUpdateWithoutDeregisterReasonsInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   attendanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUncheckedUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUncheckedUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUncheckedUpdateManyWithoutEventNestedInput
@@ -2048,7 +2150,9 @@ export type EventCreateWithoutContestInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyCreateNestedManyWithoutEventInput
@@ -2078,9 +2182,11 @@ export type EventUncheckedCreateWithoutContestInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   attendanceId?: string | null
   parentId?: string | null
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormUncheckedCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeUncheckedCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyUncheckedCreateNestedManyWithoutEventInput
@@ -2134,7 +2240,9 @@ export type EventCreateWithoutFadderukeInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyCreateNestedManyWithoutEventInput
   hostingGroups?: Prisma.EventHostingGroupCreateNestedManyWithoutEventInput
@@ -2164,10 +2272,12 @@ export type EventUncheckedCreateWithoutFadderukeInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   attendanceId?: string | null
   parentId?: string | null
   contestId?: string | null
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormUncheckedCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyUncheckedCreateNestedManyWithoutEventInput
   hostingGroups?: Prisma.EventHostingGroupUncheckedCreateNestedManyWithoutEventInput
@@ -2210,7 +2320,9 @@ export type EventUpdateWithoutFadderukeInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUpdateManyWithoutEventNestedInput
   hostingGroups?: Prisma.EventHostingGroupUpdateManyWithoutEventNestedInput
@@ -2240,10 +2352,12 @@ export type EventUncheckedUpdateWithoutFadderukeInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   attendanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUncheckedUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUncheckedUpdateManyWithoutEventNestedInput
   hostingGroups?: Prisma.EventHostingGroupUncheckedUpdateManyWithoutEventNestedInput
@@ -2270,7 +2384,9 @@ export type EventCreateWithoutPaymentsInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyCreateNestedManyWithoutEventInput
@@ -2300,10 +2416,12 @@ export type EventUncheckedCreateWithoutPaymentsInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   attendanceId?: string | null
   parentId?: string | null
   contestId?: string | null
   metadataImportId?: number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedCreateNestedOneWithoutEventInput
   feedbackForm?: Prisma.FeedbackFormUncheckedCreateNestedOneWithoutEventInput
   fadderuke?: Prisma.FadderukeUncheckedCreateNestedOneWithoutEventInput
   companies?: Prisma.EventCompanyUncheckedCreateNestedManyWithoutEventInput
@@ -2346,7 +2464,9 @@ export type EventUpdateWithoutPaymentsInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUpdateManyWithoutEventNestedInput
@@ -2376,6 +2496,151 @@ export type EventUncheckedUpdateWithoutPaymentsInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  attendanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedUpdateOneWithoutEventNestedInput
+  feedbackForm?: Prisma.FeedbackFormUncheckedUpdateOneWithoutEventNestedInput
+  fadderuke?: Prisma.FadderukeUncheckedUpdateOneWithoutEventNestedInput
+  companies?: Prisma.EventCompanyUncheckedUpdateManyWithoutEventNestedInput
+  hostingGroups?: Prisma.EventHostingGroupUncheckedUpdateManyWithoutEventNestedInput
+  deregisterReasons?: Prisma.DeregisterReasonUncheckedUpdateManyWithoutEventNestedInput
+  featuredPriorities?: Prisma.EventFeaturedPriorityUncheckedUpdateManyWithoutEventNestedInput
+  children?: Prisma.EventUncheckedUpdateManyWithoutParentNestedInput
+}
+
+export type EventCreateWithoutColorPaletteInput = {
+  id?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  title: string
+  start: Date | string
+  end: Date | string
+  status: $Enums.EventStatus
+  description: string
+  shortDescription?: string | null
+  imageUrl?: string | null
+  locationTitle?: string | null
+  locationAddress?: string | null
+  locationLink?: string | null
+  markForMissedAttendance?: boolean
+  type: $Enums.EventType
+  visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
+  metadataImportId?: number | null
+  feedbackForm?: Prisma.FeedbackFormCreateNestedOneWithoutEventInput
+  fadderuke?: Prisma.FadderukeCreateNestedOneWithoutEventInput
+  companies?: Prisma.EventCompanyCreateNestedManyWithoutEventInput
+  hostingGroups?: Prisma.EventHostingGroupCreateNestedManyWithoutEventInput
+  deregisterReasons?: Prisma.DeregisterReasonCreateNestedManyWithoutEventInput
+  featuredPriorities?: Prisma.EventFeaturedPriorityCreateNestedManyWithoutEventInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutEventInput
+  attendance?: Prisma.AttendanceCreateNestedOneWithoutEventsInput
+  parent?: Prisma.EventCreateNestedOneWithoutChildrenInput
+  children?: Prisma.EventCreateNestedManyWithoutParentInput
+  contest?: Prisma.ContestCreateNestedOneWithoutEventsInput
+}
+
+export type EventUncheckedCreateWithoutColorPaletteInput = {
+  id?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  title: string
+  start: Date | string
+  end: Date | string
+  status: $Enums.EventStatus
+  description: string
+  shortDescription?: string | null
+  imageUrl?: string | null
+  locationTitle?: string | null
+  locationAddress?: string | null
+  locationLink?: string | null
+  markForMissedAttendance?: boolean
+  type: $Enums.EventType
+  visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
+  attendanceId?: string | null
+  parentId?: string | null
+  contestId?: string | null
+  metadataImportId?: number | null
+  feedbackForm?: Prisma.FeedbackFormUncheckedCreateNestedOneWithoutEventInput
+  fadderuke?: Prisma.FadderukeUncheckedCreateNestedOneWithoutEventInput
+  companies?: Prisma.EventCompanyUncheckedCreateNestedManyWithoutEventInput
+  hostingGroups?: Prisma.EventHostingGroupUncheckedCreateNestedManyWithoutEventInput
+  deregisterReasons?: Prisma.DeregisterReasonUncheckedCreateNestedManyWithoutEventInput
+  featuredPriorities?: Prisma.EventFeaturedPriorityUncheckedCreateNestedManyWithoutEventInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutEventInput
+  children?: Prisma.EventUncheckedCreateNestedManyWithoutParentInput
+}
+
+export type EventCreateOrConnectWithoutColorPaletteInput = {
+  where: Prisma.EventWhereUniqueInput
+  create: Prisma.XOR<Prisma.EventCreateWithoutColorPaletteInput, Prisma.EventUncheckedCreateWithoutColorPaletteInput>
+}
+
+export type EventUpsertWithoutColorPaletteInput = {
+  update: Prisma.XOR<Prisma.EventUpdateWithoutColorPaletteInput, Prisma.EventUncheckedUpdateWithoutColorPaletteInput>
+  create: Prisma.XOR<Prisma.EventCreateWithoutColorPaletteInput, Prisma.EventUncheckedCreateWithoutColorPaletteInput>
+  where?: Prisma.EventWhereInput
+}
+
+export type EventUpdateToOneWithWhereWithoutColorPaletteInput = {
+  where?: Prisma.EventWhereInput
+  data: Prisma.XOR<Prisma.EventUpdateWithoutColorPaletteInput, Prisma.EventUncheckedUpdateWithoutColorPaletteInput>
+}
+
+export type EventUpdateWithoutColorPaletteInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  start?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  end?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumEventStatusFieldUpdateOperationsInput | $Enums.EventStatus
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  shortDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locationTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locationAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locationLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
+  visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  feedbackForm?: Prisma.FeedbackFormUpdateOneWithoutEventNestedInput
+  fadderuke?: Prisma.FadderukeUpdateOneWithoutEventNestedInput
+  companies?: Prisma.EventCompanyUpdateManyWithoutEventNestedInput
+  hostingGroups?: Prisma.EventHostingGroupUpdateManyWithoutEventNestedInput
+  deregisterReasons?: Prisma.DeregisterReasonUpdateManyWithoutEventNestedInput
+  featuredPriorities?: Prisma.EventFeaturedPriorityUpdateManyWithoutEventNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutEventNestedInput
+  attendance?: Prisma.AttendanceUpdateOneWithoutEventsNestedInput
+  parent?: Prisma.EventUpdateOneWithoutChildrenNestedInput
+  children?: Prisma.EventUpdateManyWithoutParentNestedInput
+  contest?: Prisma.ContestUpdateOneWithoutEventsNestedInput
+}
+
+export type EventUncheckedUpdateWithoutColorPaletteInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  start?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  end?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumEventStatusFieldUpdateOperationsInput | $Enums.EventStatus
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  shortDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locationTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locationAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locationLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
+  visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   attendanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2386,6 +2651,7 @@ export type EventUncheckedUpdateWithoutPaymentsInput = {
   hostingGroups?: Prisma.EventHostingGroupUncheckedUpdateManyWithoutEventNestedInput
   deregisterReasons?: Prisma.DeregisterReasonUncheckedUpdateManyWithoutEventNestedInput
   featuredPriorities?: Prisma.EventFeaturedPriorityUncheckedUpdateManyWithoutEventNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutEventNestedInput
   children?: Prisma.EventUncheckedUpdateManyWithoutParentNestedInput
 }
 
@@ -2406,6 +2672,7 @@ export type EventCreateManyAttendanceInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   parentId?: string | null
   contestId?: string | null
   metadataImportId?: number | null
@@ -2428,7 +2695,9 @@ export type EventUpdateWithoutAttendanceInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUpdateManyWithoutEventNestedInput
@@ -2458,9 +2727,11 @@ export type EventUncheckedUpdateWithoutAttendanceInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUncheckedUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUncheckedUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUncheckedUpdateManyWithoutEventNestedInput
@@ -2488,6 +2759,7 @@ export type EventUncheckedUpdateManyWithoutAttendanceInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -2510,6 +2782,7 @@ export type EventCreateManyParentInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   attendanceId?: string | null
   contestId?: string | null
   metadataImportId?: number | null
@@ -2532,7 +2805,9 @@ export type EventUpdateWithoutParentInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUpdateManyWithoutEventNestedInput
@@ -2562,9 +2837,11 @@ export type EventUncheckedUpdateWithoutParentInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   attendanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUncheckedUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUncheckedUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUncheckedUpdateManyWithoutEventNestedInput
@@ -2592,6 +2869,7 @@ export type EventUncheckedUpdateManyWithoutParentInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   attendanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -2614,6 +2892,7 @@ export type EventCreateManyContestInput = {
   markForMissedAttendance?: boolean
   type: $Enums.EventType
   visibility?: $Enums.EventVisibility
+  colorPaletteEnabled?: boolean
   attendanceId?: string | null
   parentId?: string | null
   metadataImportId?: number | null
@@ -2636,7 +2915,9 @@ export type EventUpdateWithoutContestInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUpdateManyWithoutEventNestedInput
@@ -2666,9 +2947,11 @@ export type EventUncheckedUpdateWithoutContestInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   attendanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  colorPalette?: Prisma.ImageColorPaletteUncheckedUpdateOneWithoutEventNestedInput
   feedbackForm?: Prisma.FeedbackFormUncheckedUpdateOneWithoutEventNestedInput
   fadderuke?: Prisma.FadderukeUncheckedUpdateOneWithoutEventNestedInput
   companies?: Prisma.EventCompanyUncheckedUpdateManyWithoutEventNestedInput
@@ -2696,6 +2979,7 @@ export type EventUncheckedUpdateManyWithoutContestInput = {
   markForMissedAttendance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumEventTypeFieldUpdateOperationsInput | $Enums.EventType
   visibility?: Prisma.EnumEventVisibilityFieldUpdateOperationsInput | $Enums.EventVisibility
+  colorPaletteEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   attendanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadataImportId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -2794,10 +3078,12 @@ export type EventSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   markForMissedAttendance?: boolean
   type?: boolean
   visibility?: boolean
+  colorPaletteEnabled?: boolean
   attendanceId?: boolean
   parentId?: boolean
   contestId?: boolean
   metadataImportId?: boolean
+  colorPalette?: boolean | Prisma.Event$colorPaletteArgs<ExtArgs>
   feedbackForm?: boolean | Prisma.Event$feedbackFormArgs<ExtArgs>
   fadderuke?: boolean | Prisma.Event$fadderukeArgs<ExtArgs>
   companies?: boolean | Prisma.Event$companiesArgs<ExtArgs>
@@ -2829,6 +3115,7 @@ export type EventSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   markForMissedAttendance?: boolean
   type?: boolean
   visibility?: boolean
+  colorPaletteEnabled?: boolean
   attendanceId?: boolean
   parentId?: boolean
   contestId?: boolean
@@ -2855,6 +3142,7 @@ export type EventSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   markForMissedAttendance?: boolean
   type?: boolean
   visibility?: boolean
+  colorPaletteEnabled?: boolean
   attendanceId?: boolean
   parentId?: boolean
   contestId?: boolean
@@ -2881,14 +3169,16 @@ export type EventSelectScalar = {
   markForMissedAttendance?: boolean
   type?: boolean
   visibility?: boolean
+  colorPaletteEnabled?: boolean
   attendanceId?: boolean
   parentId?: boolean
   contestId?: boolean
   metadataImportId?: boolean
 }
 
-export type EventOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "title" | "start" | "end" | "status" | "description" | "shortDescription" | "imageUrl" | "locationTitle" | "locationAddress" | "locationLink" | "markForMissedAttendance" | "type" | "visibility" | "attendanceId" | "parentId" | "contestId" | "metadataImportId", ExtArgs["result"]["event"]>
+export type EventOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "title" | "start" | "end" | "status" | "description" | "shortDescription" | "imageUrl" | "locationTitle" | "locationAddress" | "locationLink" | "markForMissedAttendance" | "type" | "visibility" | "colorPaletteEnabled" | "attendanceId" | "parentId" | "contestId" | "metadataImportId", ExtArgs["result"]["event"]>
 export type EventInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  colorPalette?: boolean | Prisma.Event$colorPaletteArgs<ExtArgs>
   feedbackForm?: boolean | Prisma.Event$feedbackFormArgs<ExtArgs>
   fadderuke?: boolean | Prisma.Event$fadderukeArgs<ExtArgs>
   companies?: boolean | Prisma.Event$companiesArgs<ExtArgs>
@@ -2916,6 +3206,7 @@ export type EventIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
 export type $EventPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Event"
   objects: {
+    colorPalette: Prisma.$ImageColorPalettePayload<ExtArgs> | null
     feedbackForm: Prisma.$FeedbackFormPayload<ExtArgs> | null
     fadderuke: Prisma.$FadderukePayload<ExtArgs> | null
     companies: Prisma.$EventCompanyPayload<ExtArgs>[]
@@ -2945,6 +3236,7 @@ export type $EventPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     markForMissedAttendance: boolean
     type: $Enums.EventType
     visibility: $Enums.EventVisibility
+    colorPaletteEnabled: boolean
     attendanceId: string | null
     parentId: string | null
     contestId: string | null
@@ -3347,6 +3639,7 @@ readonly fields: EventFieldRefs;
  */
 export interface Prisma__EventClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  colorPalette<T extends Prisma.Event$colorPaletteArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Event$colorPaletteArgs<ExtArgs>>): Prisma.Prisma__ImageColorPaletteClient<runtime.Types.Result.GetResult<Prisma.$ImageColorPalettePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   feedbackForm<T extends Prisma.Event$feedbackFormArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Event$feedbackFormArgs<ExtArgs>>): Prisma.Prisma__FeedbackFormClient<runtime.Types.Result.GetResult<Prisma.$FeedbackFormPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   fadderuke<T extends Prisma.Event$fadderukeArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Event$fadderukeArgs<ExtArgs>>): Prisma.Prisma__FadderukeClient<runtime.Types.Result.GetResult<Prisma.$FadderukePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   companies<T extends Prisma.Event$companiesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Event$companiesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EventCompanyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -3403,6 +3696,7 @@ export interface EventFieldRefs {
   readonly markForMissedAttendance: Prisma.FieldRef<"Event", 'Boolean'>
   readonly type: Prisma.FieldRef<"Event", 'EventType'>
   readonly visibility: Prisma.FieldRef<"Event", 'EventVisibility'>
+  readonly colorPaletteEnabled: Prisma.FieldRef<"Event", 'Boolean'>
   readonly attendanceId: Prisma.FieldRef<"Event", 'String'>
   readonly parentId: Prisma.FieldRef<"Event", 'String'>
   readonly contestId: Prisma.FieldRef<"Event", 'String'>
@@ -3814,6 +4108,25 @@ export type EventDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Interna
    * Limit how many Events to delete.
    */
   limit?: number
+}
+
+/**
+ * Event.colorPalette
+ */
+export type Event$colorPaletteArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ImageColorPalette
+   */
+  select?: Prisma.ImageColorPaletteSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ImageColorPalette
+   */
+  omit?: Prisma.ImageColorPaletteOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ImageColorPaletteInclude<ExtArgs> | null
+  where?: Prisma.ImageColorPaletteWhereInput
 }
 
 /**

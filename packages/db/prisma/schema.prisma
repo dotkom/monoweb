@@ -453,7 +453,9 @@ model Event {
   markForMissedAttendance Boolean         @default(true) @map("mark_for_missed_attendance")
   type                    EventType
   visibility              EventVisibility @default(PUBLIC)
+  colorPaletteEnabled     Boolean         @default(true) @map("color_palette_enabled")
 
+  colorPalette       ImageColorPalette?
   feedbackForm       FeedbackForm?
   fadderuke          Fadderuke?
   companies          EventCompany[]
@@ -1514,4 +1516,19 @@ model CommitteeApplicationInterview {
   groupSelection           CommitteeApplicationGroupSelection @relation(fields: [groupSelectionId], references: [id], onDelete: Cascade)
 
   @@map("committee_application_interview")
+}
+
+model ImageColorPalette {
+  id           String  @id @default(uuid())
+  vibrant      String?
+  darkVibrant  String? @map("dark_vibrant")
+  lightVibrant String? @map("light_vibrant")
+  muted        String?
+  darkMuted    String? @map("dark_muted")
+  lightMuted   String? @map("light_muted")
+
+  eventId String? @unique @map("event_id")
+  event   Event?  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@map("image_color_palette")
 }

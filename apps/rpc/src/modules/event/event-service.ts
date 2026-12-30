@@ -2,7 +2,7 @@ import { addHours, isBefore, min } from "date-fns"
 import type { S3Client } from "@aws-sdk/client-s3"
 import type { PresignedPost } from "@aws-sdk/s3-presigned-post"
 import type { DBHandle } from "@dotkomonline/db"
-import { getLogger } from "@dotkomonline/logger"
+import { createImagePaletteReader } from "../../lib/image-palette"
 import type { AttendanceId } from "./attendance"
 import {
   type BaseEvent,
@@ -42,10 +42,11 @@ import {
 import { FailedPreconditionError, InvalidArgumentError, NotFoundError } from "../../error"
 import { canViewEvent } from "../../permissions/event-permissions"
 import type { AffiliatedPrincipalWithSubject } from "../../permissions/principal"
-import type { Pageable } from "@dotkomonline/utils"
+import type { ImagePalette, Pageable } from "@dotkomonline/utils"
 import type { EventRepository } from "./event-repository"
 
 const COMMITTEE_AFFILIATION_SET = new Set<string>(COMMITTEE_AFFILIATIONS)
+const EVENT_UPLOAD_PREFIX = "event/"
 
 export interface EventService {
   createEvent(handle: DBHandle, data: EventWrite): Promise<Event>
@@ -128,13 +129,19 @@ export function getEventService(
   emailService: EmailService,
   s3Client: S3Client,
   s3BucketName: string,
+  cloudFrontUrl: string,
   webOrigin: string
 ): EventService {
-  const _logger = getLogger("EventService")
+  const readImagePalette = createImagePaletteReader(cloudFrontUrl, EVENT_UPLOAD_PREFIX)
 
   return {
     async createEvent(handle, data) {
-      return await eventRepository.create(handle, data)
+      const colorPalette = await readImagePalette(data.imageUrl)
+
+      return eventRepository.create(handle, {
+        ...data,
+        colorPalette,
+      })
     },
 
     async deleteEvent(handle, eventId) {
@@ -142,7 +149,22 @@ export function getEventService(
     },
 
     async updateEvent(handle, eventId, data) {
-      return await eventRepository.update(handle, eventId, data)
+      let colorPalette: ImagePalette | null | undefined
+
+      if (data.imageUrl === null) {
+        colorPalette = null
+      } else if (data.imageUrl !== undefined) {
+        const event = await this.getEventById(handle, eventId)
+
+        if (event.imageUrl !== data.imageUrl || event.colorPalette === null) {
+          colorPalette = await readImagePalette(data.imageUrl)
+        }
+      }
+
+      return eventRepository.update(handle, eventId, {
+        ...data,
+        colorPalette,
+      })
     },
 
     async findEvents(handle, query, page) {
@@ -377,7 +399,7 @@ export function getEventService(
 
     async createFileUpload(filename, contentType, createdByUserId) {
       const uuid = crypto.randomUUID()
-      const key = `event/${Date.now()}-${uuid}-${slugify(filename)}`
+      const key = `${EVENT_UPLOAD_PREFIX}${Date.now()}-${uuid}-${slugify(filename)}`
 
       return await createS3PresignedPost(s3Client, {
         bucket: s3BucketName,

@@ -219,6 +219,8 @@ export const createMockEvent = (overrides: Partial<Event> = {}): Event => ({
   parentId: null,
   contestId: null,
   metadataImportId: null,
+  colorPalette: null,
+  colorPaletteEnabled: true,
   shortDescription: null,
   markForMissedAttendance: true,
   ...overrides,

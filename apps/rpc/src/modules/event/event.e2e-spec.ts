@@ -39,6 +39,7 @@ export function getMockEvent(input: Partial<EventWrite> = {}): EventWrite {
     end: faker.date.future(),
     description: faker.lorem.paragraphs(3),
     imageUrl: faker.image.url(),
+    contestId: null,
     locationTitle: faker.location.city(),
     locationAddress: faker.location.streetAddress(),
     locationLink: null,

@@ -29,7 +29,8 @@ import z from "zod"
 import { parseOrReport } from "../../invariant"
 import { type Pageable, pageQuery } from "@dotkomonline/utils"
 
-const INCLUDE_COMPANY_AND_GROUPS = {
+const EVENT_INCLUDE = {
+  colorPalette: true,
   companies: {
     include: {
       company: true,
@@ -46,9 +47,11 @@ const INCLUDE_COMPANY_AND_GROUPS = {
   },
 } as const satisfies Prisma.EventInclude
 
+type EventData = EventWrite & Pick<Event, "colorPalette">
+
 export interface EventRepository {
-  create(handle: DBHandle, data: EventWrite): Promise<Event>
-  update(handle: DBHandle, eventId: EventId, data: Partial<EventWrite>): Promise<Event>
+  create(handle: DBHandle, data: EventData): Promise<Event>
+  update(handle: DBHandle, eventId: EventId, data: Partial<EventData>): Promise<Event>
   updateEventAttendance(handle: DBHandle, eventId: EventId, attendanceId: AttendanceId): Promise<Event>
   updateEventParent(handle: DBHandle, eventId: EventId, parentEventId: EventId | null): Promise<Event>
   /**
@@ -129,19 +132,57 @@ export interface EventRepository {
 export function getEventRepository(): EventRepository {
   return {
     async create(handle, data) {
-      const row = await handle.event.create({ data })
+      const { colorPalette, ...eventData } = data
+      const createData: Prisma.EventUncheckedCreateInput = eventData
+
+      if (colorPalette !== null) {
+        createData.colorPalette = {
+          create: colorPalette,
+        }
+      }
+
+      const row = await handle.event.create({
+        data: createData,
+      })
+
       const event = await this.findById(handle, row.id)
       invariant(event !== null, "Event should exist within same transaction after creation")
+
       return event
     },
 
     async update(handle, eventId, data) {
+      const { colorPalette, ...eventData } = data
+      const updateData: Prisma.EventUncheckedUpdateInput = eventData
+
+      if (colorPalette !== undefined && colorPalette !== null) {
+        updateData.colorPalette = {
+          upsert: {
+            create: colorPalette,
+            update: colorPalette,
+          },
+        }
+      }
+
       const row = await handle.event.update({
-        where: { id: eventId },
-        data,
+        where: {
+          id: eventId,
+        },
+        data: updateData,
       })
+
+      // The image may never have had a palette, so there may be no row to delete.
+      if (colorPalette === null) {
+        await handle.imageColorPalette.deleteMany({
+          where: {
+            eventId,
+          },
+        })
+      }
+
       const event = await this.findById(handle, row.id)
       invariant(event !== null, "Event should exist within same transaction after update")
+
       return event
     },
 
@@ -252,7 +293,7 @@ export function getEventRepository(): EventRepository {
             },
           ],
         },
-        include: INCLUDE_COMPANY_AND_GROUPS,
+        include: EVENT_INCLUDE,
       })
 
       return events.map((event) =>
@@ -382,22 +423,7 @@ export function getEventRepository(): EventRepository {
             not: "DELETED",
           },
         },
-        include: {
-          companies: {
-            include: {
-              company: true,
-            },
-          },
-          hostingGroups: {
-            include: {
-              group: {
-                include: {
-                  roles: true,
-                },
-              },
-            },
-          },
-        },
+        include: EVENT_INCLUDE,
         orderBy: {
           start: query.orderBy ?? "desc",
         },
@@ -417,7 +443,7 @@ export function getEventRepository(): EventRepository {
           id: eventId,
           status: includeDeleted ? undefined : { not: "DELETED" },
         },
-        include: INCLUDE_COMPANY_AND_GROUPS,
+        include: EVENT_INCLUDE,
       })
       if (event === null) {
         return null
@@ -432,7 +458,7 @@ export function getEventRepository(): EventRepository {
     async findByAttendanceId(handle, attendanceId) {
       const event = await handle.event.findFirst({
         where: { attendanceId, status: { not: "DELETED" } },
-        include: INCLUDE_COMPANY_AND_GROUPS,
+        include: EVENT_INCLUDE,
       })
       if (event === null) {
         return null
@@ -594,7 +620,7 @@ export function getEventRepository(): EventRepository {
           ],
         },
         include: {
-          ...INCLUDE_COMPANY_AND_GROUPS,
+          ...EVENT_INCLUDE,
           feedbackForm: {
             include: {
               questions: {
@@ -639,7 +665,7 @@ export function getEventRepository(): EventRepository {
         },
         include: {
           event: {
-            include: INCLUDE_COMPANY_AND_GROUPS,
+            include: EVENT_INCLUDE,
           },
         },
       })

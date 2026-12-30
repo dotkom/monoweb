@@ -95,6 +95,16 @@ export const getEventFixtures = () =>
         <p>Etter kurset blir det en uformell samling for de som ønsker, med mulighet for å diskutere videre, dele erfaringer og bygge nettverk. Dette er en fin anledning til å bli kjent med andre som er interessert i programvareutvikling og testing.</p>
       `),
       imageUrl: "https://e0.365dm.com/23/06/1600x900/skysports-arsenal-fixtures_6186945.jpg",
+      colorPalette: {
+        create: {
+          vibrant: "#ef1130",
+          darkVibrant: "#6c1e1e",
+          lightVibrant: "#e2c1c1",
+          muted: "#ac736c",
+          darkMuted: "#4a3127",
+          lightMuted: "#b38998",
+        },
+      },
       locationAddress: "Høgskoleringen 1, 7034 Trondheim",
       locationTitle: "Hovedbygget",
       locationLink: "https://maps.app.goo.gl/hSEicfQFamY7r9oX8",
@@ -122,6 +132,16 @@ export const getEventFixtures = () =>
         <p>Any selections regarding the event should be sent to: arrkom@online.ntnu.no</p>
       `),
       imageUrl: "https://aresweden.com/app/uploads/2019/12/NiclasVestefjell_4000px_.jpg",
+      colorPalette: {
+        create: {
+          vibrant: "#3e79ac",
+          darkVibrant: "#1f436f",
+          lightVibrant: "#83afc8",
+          muted: "#588fb7",
+          darkMuted: "#303f58",
+          lightMuted: "#9fb4bc",
+        },
+      },
       locationTitle: "Åre",
       locationAddress: "Åre, Sverige",
       locationLink: "https://maps.app.goo.gl/8dA2NN9YWDp7XyuV6",
@@ -179,6 +199,16 @@ export const getEventFixtures = () =>
         <p>Spørsmål? Ta kontakt med arrangørene. Vi sees på taket.</p>
       `),
       imageUrl: "https://c8.alamy.com/comp/2JMRWDA/sommerfest-balloons-confetti-2JMRWDA.jpg",
+      colorPalette: {
+        create: {
+          vibrant: "#f9e91c",
+          darkVibrant: "#7a304d",
+          lightVibrant: "#90dcec",
+          muted: "#79b4be",
+          darkMuted: "#432f5d",
+          lightMuted: "#acc7d1",
+        },
+      },
       locationTitle: "Takterrassen",
       locationAddress: "A4, Realfagbygget",
     },
@@ -228,6 +258,16 @@ export const getEventFixtures = () =>
         <p>Dette er en kveld for både nybegynnere og de som allerede har interesse for vin. Ingen forkunnskaper kreves - bare nysgjerrighet og åpent sinn.</p>
       `),
       imageUrl: "https://wine-fun.contents.ne.jp/wp-content/uploads/sites/2/2022/06/eye_1009-1024x538.jpg",
+      colorPalette: {
+        create: {
+          vibrant: "#99762e",
+          darkVibrant: "#372b0a",
+          lightVibrant: "#dac28f",
+          muted: "#aa9e70",
+          darkMuted: "#6b4434",
+          lightMuted: "#cfd0ad",
+        },
+      },
       locationTitle: "Smakslab",
       locationAddress: "Studentersamfundet, Erling Skakkes gate 7, Trondheim",
       locationLink: "https://maps.app.goo.gl/2fhoN4riGaY7s4yA7",
@@ -266,6 +306,16 @@ export const getEventFixtures = () =>
         <p>Dette møtet sikrer at alle er best mulig forberedt før ekskursjonen. Ta med notatbok hvis du vil ha en oversiktlig sjekkliste i etterkant.</p>
       `),
       imageUrl: "https://www.987thepeak.com/wp-content/uploads/2021/08/pexels-photo-1710482.jpeg",
+      colorPalette: {
+        create: {
+          vibrant: "#2aa4d0",
+          darkVibrant: "#095680",
+          lightVibrant: "#f7bab4",
+          muted: "#568db1",
+          darkMuted: "#293c52",
+          lightMuted: "#baaeba",
+        },
+      },
       locationTitle: "Tihlde-rommet",
       locationAddress: "A4-112, Realfagbygget",
       locationLink: "https://link.mazemap.com/PIAEEJsD",
@@ -314,7 +364,17 @@ export const getEventFixtures = () =>
         Send oss en mail på <a href="mailto:bedkom@online.ntnu.no">bedkom@online.ntnu.no</a> om noe skulle være uklart.</p>
         <p>Påmelding er bindende etter avmeldingsfristen og det plikt til å møte på alt.</p>
       `),
-      imageUrl: "https://www.oslomet.no/var/oslomet/storage/images/6/4/2/7/127246-8-eng-GB/oslo-by-2400x1200px.jpg",
+      imageUrl: "https://www.oslomet.no/contentassets/94376a4493574f2b8f5b5a7a7002ea59/oslo-by-2400x1200px/",
+      colorPalette: {
+        create: {
+          vibrant: "#0a73ba",
+          darkVibrant: "#0464ad",
+          lightVibrant: "#efc199",
+          muted: "#697d8d",
+          darkMuted: "#385365",
+          lightMuted: "#d8c2a8",
+        },
+      },
       locationTitle: "Oslo",
       locationAddress: null,
       locationLink: null,
@@ -365,6 +425,16 @@ export const getEventFixtures = () =>
         </p>
       `),
       imageUrl: "https://www.twoday.lt/hubfs/LT%20-%20twoday%20Lithuania/LT%20-%20Meta/Meta-min.png",
+      colorPalette: {
+        create: {
+          vibrant: "#0494cd",
+          darkVibrant: "#0c8c4c",
+          lightVibrant: "#7cd8fc",
+          muted: "#8c8c8c",
+          darkMuted: "#142620",
+          lightMuted: "#cecece",
+        },
+      },
       locationTitle: "Twodays kontorer",
       locationAddress: "Karenslyst allé 57, Oslo",
       locationLink: null,
@@ -554,4 +624,4 @@ export const getEventFixtures = () =>
       locationAddress: "Festningsparken, Rosenborg, Trondheim",
       parentId: eventId("fadderuke"),
     },
-  ] as const satisfies Prisma.EventCreateManyInput[]
+  ] as const satisfies Prisma.EventUncheckedCreateInput[]
