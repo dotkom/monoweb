@@ -23,7 +23,7 @@ import { NotificationItem } from "./NotificationItem"
 import { NotificationPayload } from "./NotificationPayload"
 
 const triggerClassName =
-  "relative flex size-10 items-center justify-center rounded-full transition-colors hover:bg-gray-200 dark:hover:bg-stone-700/50"
+  "relative flex size-10 items-center justify-center rounded-full transition-colors hover:bg-current/10 aria-expanded:bg-current/10"
 
 const contentClassName =
   "flex w-[calc(100vw-2rem)] xs:w-96 max-h-[min(34rem,calc(100dvh-var(--navbar-height)-5rem))] flex-col overflow-hidden rounded-3xl border border-gray-300/70 bg-white p-0 shadow-md dark:border-stone-700 dark:bg-stone-900"

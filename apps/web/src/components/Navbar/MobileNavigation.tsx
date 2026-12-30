@@ -63,7 +63,7 @@ export const MobileNavigation: FC<{ links: MenuLink[] }> = ({ links }) => {
     <div className="lg:hidden">
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger
-          className="flex flex-row items-center"
+          className="flex items-center rounded-full transition-colors hover:bg-current/10 aria-expanded:bg-current/10"
           aria-label={open ? "Lukk meny" : "Åpne meny"}
           aria-expanded={open}
         >

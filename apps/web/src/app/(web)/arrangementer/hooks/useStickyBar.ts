@@ -3,13 +3,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 // Scroll position where the bar starts sticking
-const getStickScrollTop = (sentinel: HTMLElement | null, bar: HTMLElement | null) => {
+const getStickScrollTop = (page: HTMLElement, sentinel: HTMLElement | null, bar: HTMLElement | null) => {
   if (sentinel === null || bar === null) {
     return null
   }
 
   const style = window.getComputedStyle(bar)
-  const restingTop = sentinel.getBoundingClientRect().top + window.scrollY + Number.parseFloat(style.marginTop)
+  const restingTop = sentinel.getBoundingClientRect().top + page.scrollTop + Number.parseFloat(style.marginTop)
 
   return Math.max(0, restingTop - Number.parseFloat(style.top))
 }
@@ -28,17 +28,23 @@ export const useStickyBar = (resetKey: string) => {
   const [isSettled, setIsSettled] = useState(false)
 
   useEffect(() => {
+    const page = document.getElementById("page-scroll")
+
+    if (page === null) {
+      return
+    }
+
     let frame: number | undefined
 
     const update = () => {
       frame = undefined
-      const stickScrollTop = getStickScrollTop(sentinelRef.current, barRef.current)
+      const stickScrollTop = getStickScrollTop(page, sentinelRef.current, barRef.current)
 
       if (stickScrollTop === null) {
         return
       }
 
-      const stuck = window.scrollY > stickScrollTop
+      const stuck = page.scrollTop > stickScrollTop
       isStuckRef.current = stuck
       setIsStuck(stuck)
       setIsSettled(true)
@@ -49,11 +55,11 @@ export const useStickyBar = (resetKey: string) => {
     }
 
     scheduleUpdate()
-    window.addEventListener("scroll", scheduleUpdate, { passive: true })
+    page.addEventListener("scroll", scheduleUpdate, { passive: true })
     window.addEventListener("resize", scheduleUpdate)
 
     return () => {
-      window.removeEventListener("scroll", scheduleUpdate)
+      page.removeEventListener("scroll", scheduleUpdate)
       window.removeEventListener("resize", scheduleUpdate)
 
       if (frame !== undefined) {
@@ -71,10 +77,16 @@ export const useStickyBar = (resetKey: string) => {
     }
 
     previousResetKeyRef.current = resetKey
-    const stickScrollTop = getStickScrollTop(sentinelRef.current, barRef.current)
+    const page = document.getElementById("page-scroll")
 
-    if (stickScrollTop !== null && (isStuckRef.current || window.scrollY > stickScrollTop)) {
-      window.scrollTo({ top: stickScrollTop + 1, behavior: "instant" })
+    if (page === null) {
+      return
+    }
+
+    const stickScrollTop = getStickScrollTop(page, sentinelRef.current, barRef.current)
+
+    if (stickScrollTop !== null && (isStuckRef.current || page.scrollTop > stickScrollTop)) {
+      page.scrollTo({ top: stickScrollTop + 1, behavior: "instant" })
     }
   }, [resetKey])
 

@@ -5,7 +5,7 @@ import styles from "./ScrollHint.module.css"
 const scrollDown = () => {
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-  window.scrollBy({
+  document.getElementById("page-scroll")?.scrollBy({
     top: window.innerHeight / 3,
     behavior: prefersReducedMotion ? "instant" : "smooth",
   })

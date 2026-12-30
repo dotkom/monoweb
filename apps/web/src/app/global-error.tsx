@@ -33,22 +33,24 @@ export default function GlobalError({ error }: GlobalErrorProps) {
           <Auth0Provider>
             <QueryProvider>
               <ThemeProvider defaultTheme="system" enableSystem attribute="data-theme">
-                <div className="page-shell">
-                  <NavbarContent />
-                  <main className="grow flex flex-col gap-8">
-                    <Title>En feil oppsto under innlasting av innhold.</Title>
+                <NavbarContent />
+                <div id="page-scroll" className="h-dvh overflow-x-hidden overflow-y-auto">
+                  <div className="mx-auto flex min-h-dvh max-w-(--content-max-width) flex-col gap-8 px-(--page-padding-x) pt-(--page-padding-top)">
+                    <main className="grow flex flex-col gap-8">
+                      <Title>En feil oppsto under innlasting av innhold.</Title>
 
-                    <div className="rounded-lg p-4 bg-red-300 dark:bg-red-800">
-                      <Text>
-                        <strong>Detaljer:</strong> {error.message} {error.digest && `(digest=${error.digest})`}
+                      <div className="rounded-lg p-4 bg-red-300 dark:bg-red-800">
+                        <Text>
+                          <strong>Detaljer:</strong> {error.message} {error.digest && `(digest=${error.digest})`}
+                        </Text>
+                      </div>
+
+                      <Text className="text-gray-800 dark:text-stone-400" size="lg">
+                        Om feilen vedvarer, vennligst prøv å slette cookies eller refreshe siden.
                       </Text>
-                    </div>
-
-                    <Text className="text-gray-800 dark:text-stone-400" size="lg">
-                      Om feilen vedvarer, vennligst prøv å slette cookies eller refreshe siden.
-                    </Text>
-                  </main>
-                  <Footer />
+                    </main>
+                    <Footer />
+                  </div>
                 </div>
               </ThemeProvider>
             </QueryProvider>

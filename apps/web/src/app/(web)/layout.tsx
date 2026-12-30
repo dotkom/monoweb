@@ -82,13 +82,15 @@ export default async function RootLayout({ children }: PropsWithChildren) {
                   availablePalettes={getAvailablePalettes()}
                 >
                   <Toaster>
-                    <PaletteBackdrop>
-                      <div className="page-shell">
-                        <Navbar />
-                        <main className="grow">{children}</main>
-                        <Footer />
-                      </div>
-                    </PaletteBackdrop>
+                    <Navbar />
+                    <div id="page-scroll" className="h-dvh overflow-x-hidden overflow-y-auto">
+                      <PaletteBackdrop>
+                        <div className="mx-auto flex min-h-dvh max-w-(--content-max-width) flex-col gap-8 px-(--page-padding-x) pt-(--page-padding-top)">
+                          <main className="grow">{children}</main>
+                          <Footer />
+                        </div>
+                      </PaletteBackdrop>
+                    </div>
                   </Toaster>
                 </PaletteProvider>
               </ThemeProvider>
