@@ -6,6 +6,7 @@ import type { Event } from "@dotkomonline/rpc/event"
 import { createAbsoluteEventPageUrl, createIcsBody, slugify } from "@dotkomonline/utils"
 import { addMinutes, isPast } from "date-fns"
 import { AddToCalendarButton } from "../AddToCalendarButton"
+import eventStyles from "../EventColors.module.css"
 import { createGoogleCalendarLink } from "../TimeLocationBox/utils"
 
 interface AttendanceCalendarButtonProps {
@@ -47,7 +48,7 @@ export function AttendanceCalendarButton({ event, attendance }: AttendanceCalend
       googleCalendarUrl={googleCalendarUrl}
       ariaLabel="Legg påmelding i kalender"
       size="icon"
-      className="bg-(--attendance-calendar-surface)"
+      className={eventStyles.attendanceCalendar}
       icsBody={icsBody}
       icsFilename={icsFilename}
     />

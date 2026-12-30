@@ -17,6 +17,7 @@ import type { Metadata } from "next"
 import { RedirectType, notFound, permanentRedirect } from "next/navigation"
 import { AttendanceCard } from "../../components/AttendanceCard/AttendanceCard"
 import type { AttendanceRouter } from "@dotkomonline/rpc"
+import { EventPalette } from "../../components/EventPalette"
 import { EventDescription } from "../../components/EventDescription"
 import { EventDetailsFooter } from "../../components/EventDetailsFooter"
 import { EventHeader } from "../../components/EventHeader"
@@ -83,7 +84,7 @@ const EventWithAttendancePage = async ({ params }: { params: Promise<EventPagePa
   const pastChildEventsWithAttendances = publicChildEvents.filter(({ event }) => isPast(event.end))
 
   return (
-    <div className={cn("flex flex-col gap-8", eventStyles.colors)}>
+    <EventPalette event={event} variant="page">
       <div className="flex min-w-0 flex-col gap-4">
         <EventHeader event={event} />
         <EventSubheader
@@ -135,7 +136,7 @@ const EventWithAttendancePage = async ({ params }: { params: Promise<EventPagePa
           user={user}
         />
       )}
-    </div>
+    </EventPalette>
   )
 }
 
