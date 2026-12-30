@@ -26,6 +26,7 @@ async function createServiceLayerForTesting() {
   stripe = mockDeep<Stripe>()
   configuration = mockDeep<Configuration>({
     AWS_S3_BUCKET: "no.online.ntnu.mock-bucket",
+    AWS_CLOUDFRONT_URL: "https://fake-mock-cdn.online.ntnu.no",
     AWS_REGION: "eu-north-1",
     encryption: {
       kmsKeyArn: null,
