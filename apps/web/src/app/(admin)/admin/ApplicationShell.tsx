@@ -292,7 +292,7 @@ export const ApplicationShell: FC<ApplicationShellProps> = ({ children, isMac, c
             </div>
           </aside>
 
-          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 md:p-5.5 md:rounded-2xl bg-background">
+          <main className="relative min-h-0 min-w-0 flex-1 overflow-y-auto p-4 md:p-5.5 md:rounded-2xl bg-background">
             {showSessionRecovery && sessionRecoveryMessages !== null ? (
               <Alert status="danger" title={sessionRecoveryMessages.title} className="mb-4">
                 <Text size="sm">{sessionRecoveryMessages.description}</Text>
