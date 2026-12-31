@@ -1,8 +1,10 @@
 import { type DBHandle, Prisma } from "@dotkomonline/db"
 import { getCurrentUTC, type Pageable, pageQuery } from "@dotkomonline/utils"
 import { parseOrReport } from "../../invariant"
+import type { NotificationVisibility } from "../../permissions/notification-permissions"
 import type { UserId } from "../user/user"
 import {
+  COMMITTEE_NOTIFICATION_TYPES,
   type Notification,
   type NotificationFilterQuery,
   type NotificationId,
@@ -47,7 +49,12 @@ export interface NotificationRepository {
   ): Promise<NotificationManagement | null>
   delete(handle: DBHandle, notificationId: NotificationId): Promise<void>
   findById(handle: DBHandle, notificationId: NotificationId): Promise<NotificationManagement | null>
-  findMany(handle: DBHandle, query: NotificationFilterQuery, page: Pageable): Promise<NotificationManagement[]>
+  findMany(
+    handle: DBHandle,
+    query: NotificationFilterQuery,
+    page: Pageable,
+    visibility: NotificationVisibility
+  ): Promise<NotificationManagement[]>
 
   addRecipients(handle: DBHandle, notificationId: NotificationId, userIds: UserId[]): Promise<NotificationRecipient[]>
   removeRecipients(handle: DBHandle, notificationId: NotificationId, userIds: UserId[]): Promise<number>
@@ -241,10 +248,37 @@ export function getNotificationRepository(): NotificationRepository {
       return mapManagedNotification(row)
     },
 
-    async findMany(handle, query, page) {
+    async findMany(handle, query, page, visibility) {
+      const where = buildWhereFromQuery(query)
+
+      if (visibility !== null) {
+        const senders: Prisma.NotificationWhereInput[] = [
+          {
+            actorGroupId: {
+              in: visibility.committeeIds,
+            },
+          },
+        ]
+
+        if (visibility.canViewInterestGroups) {
+          senders.push({
+            actorGroup: {
+              type: "INTEREST_GROUP",
+            },
+          })
+        }
+
+        where.AND = {
+          type: {
+            in: COMMITTEE_NOTIFICATION_TYPES,
+          },
+          OR: senders,
+        }
+      }
+
       const rows = await handle.notification.findMany({
         ...pageQuery(page),
-        where: buildWhereFromQuery(query),
+        where,
         orderBy: [
           {
             createdAt: "desc",

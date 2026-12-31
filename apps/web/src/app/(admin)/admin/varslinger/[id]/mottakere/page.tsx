@@ -1,7 +1,7 @@
 "use client"
 
 import { useAuthorization } from "@admin/auth/authorization-context"
-import { canManageNotification } from "@dotkomonline/rpc/notification-permissions"
+import { canEditNotification, canViewNotification } from "@dotkomonline/rpc/notification-permissions"
 import type { NotificationRecipientFilterQuery } from "@dotkomonline/rpc/notification"
 import { Text } from "@dotkomonline/ui"
 import { IconMail, IconMailOpened, IconUsers } from "@tabler/icons-react"
@@ -16,9 +16,10 @@ import { formatPercent } from "../utils"
 export default function NotificationRecipientsPage() {
   const { notification } = useNotificationDetailsContext()
   const authorization = useAuthorization()
-  const canManage = canManageNotification(authorization, notification.actorGroup)
+  const canManage = canEditNotification(authorization, notification)
+  const canView = canViewNotification(authorization, notification)
   const isSent = notification.status === "SENT"
-  const statsQuery = useNotificationRecipientStatsQuery(notification.id, canManage && isSent)
+  const statsQuery = useNotificationRecipientStatsQuery(notification.id, canView && isSent)
   const [isAddRecipientsOpen, setIsAddRecipientsOpen] = useState(false)
   const [recipientFilters, setRecipientFilters] = useState<NotificationRecipientFilterQuery>({})
 
@@ -30,7 +31,7 @@ export default function NotificationRecipientsPage() {
     hasNextPage: isRecipientsHasNextPage,
     fetchNextPage: fetchNextRecipientsPage,
     isError: isRecipientsError,
-  } = useNotificationRecipientsInfiniteQuery(notification.id, recipientFilters, canManage && isSent)
+  } = useNotificationRecipientsInfiniteQuery(notification.id, recipientFilters, canView && isSent)
 
   if (!isSent) {
     return <NotificationDraftRecipients />
@@ -38,13 +39,13 @@ export default function NotificationRecipientsPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      {canManage && statsQuery.isPending && <div className="h-4 w-60 animate-pulse rounded-sm bg-muted" />}
+      {canView && statsQuery.isPending && <div className="h-4 w-60 animate-pulse rounded-sm bg-muted" />}
 
-      {canManage && statsQuery.isError && (
+      {canView && statsQuery.isError && (
         <Text className="text-sm text-muted-foreground">Kunne ikke laste mottakerstatistikk.</Text>
       )}
 
-      {canManage && statsQuery.data !== undefined && (
+      {canView && statsQuery.data !== undefined && (
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-1.5">
             <IconUsers className="size-4.5 text-muted-foreground" />
@@ -71,13 +72,13 @@ export default function NotificationRecipientsPage() {
         </div>
       )}
 
-      {!canManage && <Text className="text-sm text-muted-foreground">Du har ikke tilgang til mottakerlisten.</Text>}
+      {!canView && <Text className="text-sm text-muted-foreground">Du har ikke tilgang til mottakerlisten.</Text>}
 
-      {canManage && isRecipientsError && (
+      {canView && isRecipientsError && (
         <Text className="text-sm text-muted-foreground">Kunne ikke laste mottakere.</Text>
       )}
 
-      {canManage && !isRecipientsError && (
+      {canView && !isRecipientsError && (
         <NotificationRecipientsTable
           notificationId={notification.id}
           recipients={recipients}

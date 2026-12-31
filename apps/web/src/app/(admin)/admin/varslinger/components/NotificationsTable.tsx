@@ -5,7 +5,7 @@ import { DateTooltip } from "@admin/components/DateTooltip"
 import { EditableRowIndicator } from "@admin/components/EditableRowIndicator"
 import { useTRPC } from "@/utils/trpc/client"
 import { getGroupDisplayName } from "@dotkomonline/rpc/group"
-import { canManageNotification } from "@dotkomonline/rpc/notification-permissions"
+import { canEditNotification } from "@dotkomonline/rpc/notification-permissions"
 import {
   getNotificationLinkTypeLabel,
   getNotificationTypeLabel,
@@ -92,7 +92,7 @@ export function NotificationsTable({
     (): NotificationTableRow[] =>
       notifications.map((notification) => ({
         ...notification,
-        canManage: canManageNotification(authorization, notification.actorGroup),
+        canManage: canEditNotification(authorization, notification),
       })),
     [authorization, notifications]
   )

@@ -7,7 +7,7 @@ import {
   type NotificationManagement,
   type NotificationMessage,
 } from "@dotkomonline/rpc/notification"
-import { canManageNotification } from "@dotkomonline/rpc/notification-permissions"
+import { canEditNotification } from "@dotkomonline/rpc/notification-permissions"
 import { Button, cn, Text } from "@dotkomonline/ui"
 import { formatEmailSubject } from "@dotkomonline/utils"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -41,7 +41,7 @@ export function EditNotificationForm({
   className?: string
 }) {
   const authorization = useAuthorization()
-  const canManage = canManageNotification(authorization, notification.actorGroup)
+  const canManage = canEditNotification(authorization, notification)
   const editNotification = useEditNotificationMutation()
   const isDraft = notification.status === "DRAFT"
   const formSchema = isDraft ? DraftFormSchema : SentFormSchema
