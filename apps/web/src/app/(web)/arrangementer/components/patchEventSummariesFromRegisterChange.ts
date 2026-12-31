@@ -8,7 +8,7 @@ export function patchEventSummariesFromRegisterChange<EventDetails extends Event
   return events.map((eventDetails) => {
     const { attendance } = eventDetails
 
-    if (attendance === null || attendance.id !== registerChangeEvent.attendee.attendanceId) {
+    if (attendance === null || attendance.id !== registerChangeEvent.attendanceId) {
       return eventDetails
     }
 

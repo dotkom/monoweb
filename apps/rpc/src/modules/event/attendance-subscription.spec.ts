@@ -47,8 +47,8 @@ const registerChange: RegisterChangeEvent = {
   attendee,
   status: "registered",
   poolOccupancies: [
-    { poolId: "pool-one", registeredCount: 3, capacity: 10, isPoolFull: false },
-    { poolId: "pool-two", registeredCount: 2, capacity: 10, isPoolFull: false },
+    { poolId: "pool-one", registeredCount: 3, queuedCount: 0, capacity: 10, isPoolFull: false },
+    { poolId: "pool-two", registeredCount: 2, queuedCount: 0, capacity: 10, isPoolFull: false },
   ],
 }
 
@@ -91,8 +91,10 @@ describe("single attendance registration subscription", () => {
 
     const isCurrentUser = currentUserId === attendee.userId
     expect((await nextUpdate).value).toEqual({
-      ...registerChange,
-      attendee: isCurrentUser ? attendee : AttendeeSummarySchema.parse(attendee),
+      attendanceId: attendee.attendanceId,
+      status: registerChange.status,
+      poolOccupancies: registerChange.poolOccupancies,
+      attendee: currentUserId === null ? null : isCurrentUser ? attendee : AttendeeSummarySchema.parse(attendee),
       isCurrentUser,
       registeredAttendeeCount: 5,
     })
@@ -113,25 +115,29 @@ describe("bulk registration subscription", () => {
 
     expect((await nextUpdate).value).toEqual({
       isCurrentUser: false,
-      attendee: {
-        id: attendee.id,
-        userId: attendee.userId,
-        attendanceId: attendee.attendanceId,
-        attendancePoolId: attendee.attendancePoolId,
-        registeredAt: attendee.registeredAt,
-        userGrade: attendee.userGrade,
-        registrationPoolDelayHours: attendee.registrationPoolDelayHours,
-        registrationMarkDelayHours: attendee.registrationMarkDelayHours,
-        registrationEligibleAt: attendee.registrationEligibleAt,
-        user: {
-          id: attendee.user.id,
-          name: attendee.user.name,
-          username: attendee.user.username,
-          imageUrl: attendee.user.imageUrl,
-          flags: attendee.user.flags,
-          memberships: attendee.user.memberships,
-        },
-      },
+      attendanceId: attendee.attendanceId,
+      attendee:
+        currentUserId === null
+          ? null
+          : {
+              id: attendee.id,
+              userId: attendee.userId,
+              attendanceId: attendee.attendanceId,
+              attendancePoolId: attendee.attendancePoolId,
+              registeredAt: attendee.registeredAt,
+              userGrade: attendee.userGrade,
+              registrationPoolDelayHours: attendee.registrationPoolDelayHours,
+              registrationMarkDelayHours: attendee.registrationMarkDelayHours,
+              registrationEligibleAt: attendee.registrationEligibleAt,
+              user: {
+                id: attendee.user.id,
+                name: attendee.user.name,
+                username: attendee.user.username,
+                imageUrl: attendee.user.imageUrl,
+                flags: attendee.user.flags,
+                memberships: attendee.user.memberships,
+              },
+            },
       status: "registered",
       poolOccupancies: registerChange.poolOccupancies,
       registeredAttendeeCount: 5,
@@ -147,7 +153,12 @@ describe("bulk registration subscription", () => {
     const nextUpdate = subscription.next()
     eventEmitter.emit("attendance:register-change", registerChange)
 
-    expect((await nextUpdate).value).toEqual({ ...registerChange, isCurrentUser: true, registeredAttendeeCount: 5 })
+    expect((await nextUpdate).value).toEqual({
+      ...registerChange,
+      attendanceId: attendee.attendanceId,
+      isCurrentUser: true,
+      registeredAttendeeCount: 5,
+    })
 
     await subscription.return()
   })
@@ -219,7 +230,7 @@ describe("bulk registration subscription", () => {
       attendee: { ...attendee, attendanceId: "attendance-two" },
     })
 
-    expect((await nextUpdate).value?.attendee.attendanceId).toBe("attendance-two")
+    expect((await nextUpdate).value?.attendanceId).toBe("attendance-two")
     expect(findEventSummaries).toHaveBeenCalledExactlyOnceWith(
       context.prisma,
       { byId: ["event-one", "event-two"], excludingVisibility: excludedVisibilities },

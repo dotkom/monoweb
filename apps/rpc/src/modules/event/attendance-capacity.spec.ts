@@ -19,7 +19,7 @@ import { ATTENDANCE_TASKS } from "./attendance-tasks"
 import type { TaskSchedulingService } from "../task/task-scheduling-service"
 import type { User } from "../user/user"
 import type { UserService } from "../user/user-service"
-import { type Attendance, type AttendancePool, type Attendee, buildPoolOccupancies } from "./attendance"
+import type { Attendance, AttendancePool, Attendee } from "./attendance"
 import type { AttendancePaymentService } from "./attendance-payment-service"
 import type { AttendanceRepository } from "./attendance-repository"
 import { getAttendanceService } from "./attendance-service"
@@ -89,8 +89,8 @@ function createService(overrides: Partial<Attendance> = {}) {
     ...attendance,
     pools: [{ ...pool }],
   }))
+  attendanceRepository.findAttendanceById.mockImplementation(async () => attendance)
   attendanceRepository.findAttendancePoolById.mockResolvedValue(pool)
-  attendanceRepository.getPoolOccupancies.mockImplementation(async () => buildPoolOccupancies(attendance))
   attendanceRepository.findAttendeeById.mockImplementation(
     async (_handle, id) => attendance.attendees.find((attendee) => attendee.id === id) ?? null
   )

@@ -1,5 +1,5 @@
 import { getStudyGrade } from "@dotkomonline/utils"
-import { addHours, compareAsc, hoursToMilliseconds, secondsToMilliseconds, subHours } from "date-fns"
+import { addHours, compareAsc, hoursToMilliseconds, isAfter, secondsToMilliseconds, subHours } from "date-fns"
 import { z } from "zod"
 import { PunishmentSchema } from "../mark/mark"
 import { PaymentViewSchema } from "../payment/payment"
@@ -207,18 +207,41 @@ export function getRegistrationDeadline(
   return subHours(attendance.registerEnd, totalDelayHours)
 }
 
+export const PoolOccupancySchema = z.object({
+  poolId: AttendancePoolSchema.shape.id,
+  registeredCount: z.number(),
+  queuedCount: z.number(),
+  capacity: z.number(),
+  isPoolFull: z.boolean(),
+})
+export type PoolOccupancy = z.infer<typeof PoolOccupancySchema>
+
 export const AttendanceViewSchema = AttendanceSchema.extend({
   attendees: z.array(z.union([AttendeeSchema, AttendeeSummarySchema])),
   attendedAttendeeCount: z.number().int().nonnegative().optional(),
+  registeredAttendeeCount: z.number().int().nonnegative().optional(),
+  queuedAttendeeCount: z.number().int().nonnegative().optional(),
+  poolOccupancies: z.array(PoolOccupancySchema).optional(),
 })
 export type AttendanceView = z.infer<typeof AttendanceViewSchema>
 
 export function buildAttendanceView(attendance: Attendance, currentUserId: UserId | null): AttendanceView {
+  if (currentUserId === null) {
+    return {
+      ...attendance,
+      attendedAttendeeCount: attendance.attendees.filter((attendee) => attendee.attendedAt !== null).length,
+      registeredAttendeeCount: getRegisteredAttendeeCount(attendance),
+      queuedAttendeeCount: getQueuedAttendeeCount(attendance),
+      poolOccupancies: buildPoolOccupancies(attendance),
+      attendees: [],
+    }
+  }
+
   return {
     ...attendance,
     attendedAttendeeCount: attendance.attendees.filter((attendee) => attendee.attendedAt !== null).length,
     attendees: attendance.attendees.map((attendee) => {
-      if (currentUserId !== null && attendee.userId === currentUserId) {
+      if (attendee.userId === currentUserId) {
         return attendee
       }
 
@@ -325,14 +348,6 @@ export const RegistrationAvailabilityViewSchema = z.object({
 })
 export type RegistrationAvailabilityView = z.infer<typeof RegistrationAvailabilityViewSchema>
 
-export const PoolOccupancySchema = z.object({
-  poolId: AttendancePoolSchema.shape.id,
-  registeredCount: z.number(),
-  capacity: z.number(),
-  isPoolFull: z.boolean(),
-})
-export type PoolOccupancy = z.infer<typeof PoolOccupancySchema>
-
 export const RegisterChangeEventSchema = z.object({
   attendee: AttendeeSchema,
   /**
@@ -345,15 +360,21 @@ export const RegisterChangeEventSchema = z.object({
 })
 export type RegisterChangeEvent = z.infer<typeof RegisterChangeEventSchema>
 
+const BulkRegisterChangeBaseSchema = z.object({
+  attendanceId: AttendanceSchema.shape.id,
+  status: RegisterChangeEventSchema.shape.status,
+  poolOccupancies: z.array(PoolOccupancySchema),
+  registeredAttendeeCount: z.number().int().nonnegative(),
+})
+
 export const BulkRegisterChangeEventSchema = z.discriminatedUnion("isCurrentUser", [
-  RegisterChangeEventSchema.extend({
+  BulkRegisterChangeBaseSchema.extend({
     isCurrentUser: z.literal(true),
-    registeredAttendeeCount: z.number().int().nonnegative(),
+    attendee: AttendeeSchema,
   }),
-  RegisterChangeEventSchema.extend({
+  BulkRegisterChangeBaseSchema.extend({
     isCurrentUser: z.literal(false),
-    attendee: AttendeeSummarySchema,
-    registeredAttendeeCount: z.number().int().nonnegative(),
+    attendee: AttendeeSummarySchema.nullable(),
   }),
 ])
 
@@ -365,14 +386,27 @@ export function buildBulkRegisterChangeEvent(
 ): BulkRegisterChangeEvent {
   const { attendee, status, poolOccupancies } = registerChangeEvent
   const registeredAttendeeCount = poolOccupancies.reduce((total, occupancy) => total + occupancy.registeredCount, 0)
+  const attendanceId = attendee.attendanceId
 
-  if (currentUserId !== null && attendee.userId === currentUserId) {
-    return { isCurrentUser: true, attendee, status, poolOccupancies, registeredAttendeeCount }
+  if (currentUserId === null) {
+    return {
+      isCurrentUser: false,
+      attendee: null,
+      attendanceId,
+      status,
+      poolOccupancies,
+      registeredAttendeeCount,
+    }
+  }
+
+  if (attendee.userId === currentUserId) {
+    return { isCurrentUser: true, attendee, attendanceId, status, poolOccupancies, registeredAttendeeCount }
   }
 
   return {
     isCurrentUser: false,
     attendee: AttendeeSummarySchema.parse(attendee),
+    attendanceId,
     status,
     poolOccupancies,
     registeredAttendeeCount,
@@ -380,13 +414,22 @@ export function buildBulkRegisterChangeEvent(
 }
 
 export function buildPoolOccupancies(attendance: Attendance): PoolOccupancy[] {
+  const now = new Date()
+
   return attendance.pools.map((pool) => {
     const registeredCount = getRegisteredAttendeeCount(attendance, pool.id)
+    const queuedCount = attendance.attendees.filter(
+      (attendee) =>
+        attendee.attendancePoolId === pool.id &&
+        attendee.registeredAt === null &&
+        !isAfter(attendee.registrationEligibleAt, now)
+    ).length
     const isPoolFull = pool.capacity !== 0 && registeredCount >= pool.capacity
 
     return {
       poolId: pool.id,
       registeredCount,
+      queuedCount,
       capacity: pool.capacity,
       isPoolFull,
     }
@@ -394,6 +437,14 @@ export function buildPoolOccupancies(attendance: Attendance): PoolOccupancy[] {
 }
 
 export function getRegisteredAttendeeCount(attendance: AttendanceView, poolId?: AttendancePoolId): number {
+  if (attendance.attendees.length === 0) {
+    if (poolId) {
+      return attendance.poolOccupancies?.find((occupancy) => occupancy.poolId === poolId)?.registeredCount ?? 0
+    }
+
+    return attendance.registeredAttendeeCount ?? 0
+  }
+
   if (poolId) {
     return attendance.attendees.filter(
       (attendee) => attendee.attendancePoolId === poolId && attendee.registeredAt !== null
@@ -404,6 +455,14 @@ export function getRegisteredAttendeeCount(attendance: AttendanceView, poolId?: 
 }
 
 export function getQueuedAttendeeCount(attendance: AttendanceView, poolId?: AttendancePoolId): number {
+  if (attendance.attendees.length === 0) {
+    if (poolId) {
+      return attendance.poolOccupancies?.find((occupancy) => occupancy.poolId === poolId)?.queuedCount ?? 0
+    }
+
+    return attendance.queuedAttendeeCount ?? 0
+  }
+
   if (poolId) {
     return attendance.attendees.filter(
       (attendee) => attendee.attendancePoolId === poolId && attendee.registeredAt === null
@@ -415,6 +474,26 @@ export function getQueuedAttendeeCount(attendance: AttendanceView, poolId?: Atte
 
 export function getAttendanceCapacity(attendance: Pick<Attendance, "pools">): number {
   return attendance.pools.reduce((total, pool) => total + pool.capacity, 0)
+}
+
+export type AttendeeGradeCount = z.infer<typeof AttendeeGradeCountSchema>
+export const AttendeeGradeCountSchema = z.object({
+  grade: z.int(),
+  count: z.int().nonnegative(),
+})
+
+export function countAttendeesByGrade(attendees: ReadonlyArray<Pick<Attendee, "userGrade">>): AttendeeGradeCount[] {
+  const countsByGrade = new Map<number, number>()
+
+  for (const attendee of attendees) {
+    if (attendee.userGrade === null) {
+      continue
+    }
+
+    countsByGrade.set(attendee.userGrade, (countsByGrade.get(attendee.userGrade) ?? 0) + 1)
+  }
+
+  return [...countsByGrade.entries()].map(([grade, count]) => ({ grade, count }))
 }
 
 export function isAttendable(user: User, pool: AttendancePool) {

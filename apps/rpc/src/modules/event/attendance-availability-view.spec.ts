@@ -368,6 +368,7 @@ describe("buildPoolOccupancies", () => {
       {
         poolId: attendance.pools[0].id,
         registeredCount: 2,
+        queuedCount: 0,
         capacity: 2,
         isPoolFull: true,
       },
@@ -386,5 +387,28 @@ describe("buildPoolOccupancies", () => {
 
     expect(poolOccupancies[0]?.isPoolFull).toBe(false)
     expect(poolOccupancies[0]?.registeredCount).toBe(1)
+    expect(poolOccupancies[0]?.queuedCount).toBe(1)
+  })
+
+  it("omits attendees whose registration delay has not elapsed from the queue count", () => {
+    const now = getCurrentUTC()
+    const attendance = createAttendance({
+      attendees: [
+        createAttendee({
+          id: "00000000-0000-4000-8000-000000000031",
+          registeredAt: null,
+          registrationEligibleAt: subHours(now, 1),
+        }),
+        createAttendee({
+          id: "00000000-0000-4000-8000-000000000032",
+          registeredAt: null,
+          registrationEligibleAt: addHours(now, 1),
+        }),
+      ],
+    })
+
+    const poolOccupancies = buildPoolOccupancies(attendance)
+
+    expect(poolOccupancies[0]?.queuedCount).toBe(1)
   })
 })

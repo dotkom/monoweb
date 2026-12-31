@@ -37,9 +37,9 @@ export function useEventListSubscription({ events, enabled }: UseEventListSubscr
     : []
 
   const updateEventLists = (registerChangeEvent: BulkRegisterChangeEvent) => {
-    const attendanceQuery = attendanceCardQueryOptions(trpcClient, registerChangeEvent.attendee.attendanceId)
+    const attendanceQuery = attendanceCardQueryOptions(trpcClient, registerChangeEvent.attendanceId)
     const availabilityQuery = trpcClient.event.attendance.getRegistrationAvailability.queryOptions({
-      attendanceId: registerChangeEvent.attendee.attendanceId,
+      attendanceId: registerChangeEvent.attendanceId,
     })
 
     queryClient.setQueryData(attendanceQuery.queryKey, (previousData) =>

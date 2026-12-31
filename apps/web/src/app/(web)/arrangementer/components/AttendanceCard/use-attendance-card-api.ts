@@ -81,12 +81,13 @@ export const useAttendanceCardApi = ({
         onConnectionStateChange: (state) => {
           setTRPCSSERegisterChangeConnectionState(state.state)
         },
-        onData: ({ status, attendee: updatedAttendee, poolOccupancies }) => {
+        onData: (registerChangeEvent) => {
+          const { attendee: updatedAttendee, poolOccupancies } = registerChangeEvent
           queryClient.setQueryData(attendanceCardQueryOptions(trpcClient, initialAttendance.id).queryKey, (oldData) =>
-            patchAttendanceFromRegisterChange(oldData, { status, attendee: updatedAttendee })
+            patchAttendanceFromRegisterChange(oldData, registerChangeEvent)
           )
 
-          if (user && updatedAttendee.userId === user.id) {
+          if (user !== null && updatedAttendee !== null && updatedAttendee.userId === user.id) {
             void queryClient.invalidateQueries(
               trpcClient.event.attendance.getRegistrationAvailability.queryOptions({
                 attendanceId: initialAttendance.id,

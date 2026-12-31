@@ -175,7 +175,7 @@ function createUpdate(currentUserId: string | null = null): BulkRegisterChangeEv
     {
       attendee: createMockAttendee({ userId: "user-one" }),
       status: "updated",
-      poolOccupancies: [{ poolId: "pool-one", registeredCount: 4, capacity: 10, isPoolFull: false }],
+      poolOccupancies: [{ poolId: "pool-one", registeredCount: 4, queuedCount: 0, capacity: 10, isPoolFull: false }],
     },
     currentUserId
   )
@@ -220,7 +220,8 @@ describe("event list subscription", () => {
     const attendance = queryClient.getQueryData(queryKey)
     expect(attendance?.attendees).toEqual([ownAttendee, update.attendee])
     expect(getAttendee(attendance ?? null, user)).toEqual(ownAttendee)
-    expect(getAttendee(attendance ?? null, update.attendee.userId)).toBeNull()
+    expect(update.attendee).not.toBeNull()
+    expect(getAttendee(attendance ?? null, update.attendee?.userId ?? null)).toBeNull()
     expect(attendance && getAttendeeQueuePosition(attendance, user)).toBe(2)
     expect(attendance && getQueuedAttendeeCount(attendance, ownAttendee.attendancePoolId)).toBe(2)
     expect(queryClient.getQueryData(fullQueryKey)).toEqual(initialAttendance)
@@ -253,14 +254,17 @@ describe("event list subscription", () => {
       sendUpdate(update)
     })
     expect(fetchAttendance).not.toHaveBeenCalled()
-    expect(previewAttendanceData?.attendees).toEqual([update.attendee])
+    expect(update.attendee).toBeNull()
+    expect(previewAttendanceData?.attendees).toEqual([])
+    expect(previewAttendanceData?.registeredAttendeeCount).toBe(4)
     expect(requestPaths).toEqual(["event.attendance.onBulkRegisterChange"])
 
     await act(async () => {
-      sendUpdate({ ...update, status: "deregistered" })
+      sendUpdate({ ...update, status: "deregistered", registeredAttendeeCount: 3 })
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
     expect(previewAttendanceData?.attendees).toEqual([])
+    expect(previewAttendanceData?.registeredAttendeeCount).toBe(3)
   })
 
   it("shares the bulk stream with a covered preview and uses its connection state for mutations", async () => {
@@ -327,9 +331,9 @@ describe("event list subscription", () => {
     const availability = createMockRegistrationAvailability()
     queryClient.setQueryData(attendanceKey, attendance)
     queryClient.setQueryData(availabilityKey, availability)
-    const update = createUpdate()
+    const update = createUpdate("viewer")
     const poolId = availability.pool?.id ?? ""
-    update.poolOccupancies = [{ poolId, registeredCount: 10, capacity: 10, isPoolFull: true }]
+    update.poolOccupancies = [{ poolId, registeredCount: 10, queuedCount: 0, capacity: 10, isPoolFull: true }]
 
     await act(async () => sendUpdate(update))
     expect(queryClient.getQueryState(attendanceKey)?.isInvalidated).toBe(false)
