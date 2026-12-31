@@ -54,7 +54,7 @@ const NavigationGroup = ({ group, isMobile, onClose }: NavigationGroupProps) => 
               className={cn(
                 "shrink-0",
                 pathname === href
-                  ? "text-blue-500"
+                  ? "text-blue-500 lg:text-foreground"
                   : "text-muted-foreground/75 group-hover/link:text-foreground group-focus-visible/link:text-foreground"
               )}
             >
