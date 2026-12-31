@@ -5,21 +5,36 @@ import type {
   RegisterChangeEvent,
 } from "@dotkomonline/rpc/attendance"
 
+interface RegisterChangePatch {
+  status: BulkRegisterChangeEvent["status"]
+  attendee: BulkRegisterChangeEvent["attendee"] | RegisterChangeEvent["attendee"]
+  poolOccupancies?: BulkRegisterChangeEvent["poolOccupancies"]
+  registeredAttendeeCount?: number
+}
+
 export function patchAttendanceFromRegisterChange(
   attendance: Attendance | undefined,
   update: Pick<RegisterChangeEvent, "status" | "attendee">
 ): Attendance | undefined
 export function patchAttendanceFromRegisterChange(
   attendance: AttendanceView | undefined,
-  update: Pick<BulkRegisterChangeEvent, "status" | "attendee">
+  update: Pick<BulkRegisterChangeEvent, "status" | "attendee" | "poolOccupancies" | "registeredAttendeeCount">
 ): AttendanceView | undefined
 
 export function patchAttendanceFromRegisterChange(
-  attendance: AttendanceView | undefined,
-  { status, attendee }: Pick<BulkRegisterChangeEvent, "status" | "attendee">
-): AttendanceView | undefined {
+  attendance: AttendanceView | Attendance | undefined,
+  { status, attendee, poolOccupancies, registeredAttendeeCount }: RegisterChangePatch
+): AttendanceView | Attendance | undefined {
   if (attendance === undefined) {
     return attendance
+  }
+
+  if (attendee === null) {
+    return {
+      ...attendance,
+      ...(poolOccupancies !== undefined ? { poolOccupancies } : {}),
+      ...(registeredAttendeeCount !== undefined ? { registeredAttendeeCount } : {}),
+    }
   }
 
   if (status === "deregistered") {

@@ -839,7 +839,8 @@ export function getAttendanceService(
         registeredAt
       )
 
-      const poolOccupancies = await attendanceRepository.getPoolOccupancies(handle, attendance.id)
+      const occupancyAttendance = await this.getAttendanceById(handle, attendance.id)
+      const poolOccupancies = buildPoolOccupancies(occupancyAttendance)
 
       return registeredAttendees.map((attendee) => ({
         attendee: { ...attendee, registeredAt },
@@ -1475,11 +1476,11 @@ export function getAttendanceService(
       const payment = await attendancePaymentService.syncPayment(handle, attendee.payment.id)
       const now = getCurrentUTC()
 
-      const poolOccupancies = await attendanceRepository.getPoolOccupancies(handle, attendee.attendanceId)
+      const occupancyAttendance = await this.getAttendanceById(handle, attendee.attendanceId)
       eventEmitter.emit("attendance:register-change", {
         attendee: { ...attendee, payment },
         status: "updated",
-        poolOccupancies,
+        poolOccupancies: buildPoolOccupancies(occupancyAttendance),
       } satisfies RegisterChangeEvent)
 
       if (!payment.isRequirementSatisfied) {
@@ -1708,12 +1709,12 @@ export function getAttendanceService(
           attendee.payment = await preparePayment(handle, attendee, event, deadline)
           attendee.completionDeadline = attendee.payment.isRequirementSatisfied ? null : deadline
 
-          const { attendance, ...updatedAttendee } = attendee
-          const poolOccupancies = await attendanceRepository.getPoolOccupancies(handle, attendee.attendanceId)
+          const { attendance: _attendance, ...updatedAttendee } = attendee
+          const occupancyAttendance = await this.getAttendanceById(handle, attendee.attendanceId)
           const change: RegisterChangeEvent = {
             attendee: updatedAttendee,
             status: "updated",
-            poolOccupancies,
+            poolOccupancies: buildPoolOccupancies(occupancyAttendance),
           }
 
           return { attendee, event, change }

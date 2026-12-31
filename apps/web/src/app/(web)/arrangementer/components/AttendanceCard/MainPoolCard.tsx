@@ -10,6 +10,7 @@ import {
   getAttendablePool,
   getAttendee,
   getAttendeeQueuePosition,
+  getQueuedAttendeeCount,
   getRegisteredAttendeeCount,
 } from "@dotkomonline/rpc/attendance"
 import { type User, findActiveMembership } from "@dotkomonline/rpc/user"
@@ -156,10 +157,7 @@ export const MainPoolCard: FC<MainPoolCardProps> = ({
     )
   }
 
-  // We omit attendees serving a delay from the queue count
-  const queuedAttendeeCount = queuedAttendees.filter(
-    (attendee) => attendee.attendancePoolId === pool.id && !isAfter(attendee.registrationEligibleAt, now)
-  ).length
+  const queuedAttendeeCount = getQueuedAttendeeCount(attendance, pool.id)
 
   const registeredAttendeeCount = getRegisteredAttendeeCount(attendance, pool.id)
   const availableSeatCount = Math.max(0, pool.capacity - registeredAttendeeCount)

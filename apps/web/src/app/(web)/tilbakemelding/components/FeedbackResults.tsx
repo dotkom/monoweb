@@ -1,6 +1,6 @@
 "use client"
 
-import type { AttendancePool, AttendeeSummary } from "@dotkomonline/rpc/attendance"
+import type { AttendancePool, AttendeeGradeCount, AttendeeSummary } from "@dotkomonline/rpc/attendance"
 import type { Event } from "@dotkomonline/rpc/event"
 import type { FeedbackFormAnswer, FeedbackPublicResultsToken, FeedbackQuestion } from "@dotkomonline/rpc/feedback-form"
 import { Table, TableBody, TableCell, TableRow, Text, Title } from "@dotkomonline/ui"
@@ -17,7 +17,10 @@ interface Props {
   questions: FeedbackQuestion[]
   answers: FeedbackFormAnswer[]
   attendees: AttendeeSummary[]
+  attendeeGradeCounts: AttendeeGradeCount[]
   attendedAttendeeCount: number
+  registeredAttendeeCount?: number
+  queuedAttendeeCount?: number
   event: Event
   pools: AttendancePool[]
   publicResultsToken?: FeedbackPublicResultsToken
@@ -27,7 +30,10 @@ export const FeedbackResults = ({
   questions,
   answers,
   attendees,
+  attendeeGradeCounts,
   attendedAttendeeCount,
+  registeredAttendeeCount,
+  queuedAttendeeCount,
   event,
   pools,
   publicResultsToken,
@@ -63,7 +69,14 @@ export const FeedbackResults = ({
         </div>
       </div>
       <div className="mt-8">
-        <Statistics answers={answers} attendees={attendees} attendedAttendeeCount={attendedAttendeeCount} />
+        <Statistics
+          answers={answers}
+          attendees={attendees}
+          attendeeGradeCounts={attendeeGradeCounts}
+          attendedAttendeeCount={attendedAttendeeCount}
+          registeredAttendeeCount={registeredAttendeeCount}
+          queuedAttendeeCount={queuedAttendeeCount}
+        />
       </div>
       <div className="flex flex-col gap-16">
         {ratingQuestions.length > 0 && (
@@ -120,20 +133,30 @@ const QuestionCardList = ({ questions, answers, title, canDelete }: QuestionCard
 const Statistics = ({
   answers,
   attendees,
+  attendeeGradeCounts,
   attendedAttendeeCount,
+  registeredAttendeeCount,
+  queuedAttendeeCount,
 }: {
   answers: FeedbackFormAnswer[]
   attendees: AttendeeSummary[]
+  attendeeGradeCounts: AttendeeGradeCount[]
   attendedAttendeeCount: number
+  registeredAttendeeCount?: number
+  queuedAttendeeCount?: number
 }) => {
-  const gradeLevels = attendees.map((attendee) => attendee.userGrade).filter((gradelevel) => gradelevel !== null)
-  const uniqueGradeLevels = Array.from(new Set(gradeLevels))
-
-  const data: ChartDataPointInput[] = uniqueGradeLevels.map((gradeLevel) => ({
-    name: `${gradeLevel}. klasse`,
-    value: gradeLevels.filter((gl) => gl === gradeLevel).length,
-    id: `${gradeLevel}`,
+  const data: ChartDataPointInput[] = attendeeGradeCounts.map(({ grade, count }) => ({
+    name: `${grade}. klasse`,
+    value: count,
+    id: `${grade}`,
   }))
+
+  const attendeeCount =
+    attendees.length > 0 ? attendees.length : (registeredAttendeeCount ?? 0) + (queuedAttendeeCount ?? 0)
+  const queuedCount =
+    attendees.length > 0
+      ? attendees.filter((attendee) => attendee.registeredAt === null).length
+      : (queuedAttendeeCount ?? 0)
 
   return (
     <div className="flex flex-col md:flex-row gap-12">
@@ -142,12 +165,9 @@ const Statistics = ({
         <div className="rounded overflow-hidden border border-gray-700 divide-y divide-gray-700">
           <Table>
             <TableBody>
-              <StatisticsTableRow name="Påmeldte" value={attendees.length} />
+              <StatisticsTableRow name="Påmeldte" value={attendeeCount} />
               <StatisticsTableRow name="Oppmøtte" value={attendedAttendeeCount} />
-              <StatisticsTableRow
-                name="Kø"
-                value={attendees.filter((attendee) => attendee.registeredAt === null).length}
-              />
+              <StatisticsTableRow name="Kø" value={queuedCount} />
               <StatisticsTableRow name="Svar" value={answers.length} />
             </TableBody>
           </Table>

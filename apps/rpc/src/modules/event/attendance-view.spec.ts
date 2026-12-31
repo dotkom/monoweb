@@ -163,6 +163,15 @@ describe("public attendance responses", () => {
     }
 
     for (const response of responses) {
+      expect(response?.attendedAttendeeCount).toBe(1)
+
+      if (currentUserId === null) {
+        expect(response?.attendees).toEqual([])
+        expect(response?.registeredAttendeeCount).toBe(2)
+        expect(response?.queuedAttendeeCount).toBe(0)
+        continue
+      }
+
       expect(response?.attendees).toEqual(
         attendance.attendees.map((candidate) => {
           if (candidate.userId === currentUserId) {
@@ -193,7 +202,6 @@ describe("public attendance responses", () => {
           ["id", "name", "username", "imageUrl", "flags", "memberships"].toSorted()
         )
       }
-      expect(response?.attendedAttendeeCount).toBe(1)
     }
   })
 
@@ -209,6 +217,9 @@ describe("public attendance responses", () => {
   ])("counts attendance for $description", ({ attendees, expectedCount }) => {
     const response = buildAttendanceView({ ...attendance, attendees }, null)
     expect(response.attendedAttendeeCount).toBe(expectedCount)
+    expect(response.registeredAttendeeCount).toBe(attendees.filter((item) => item.registeredAt !== null).length)
+    expect(response.queuedAttendeeCount).toBe(attendees.filter((item) => item.registeredAt === null).length)
+    expect(response.attendees).toEqual([])
   })
 
   it("returns only summaries on public routes even for committee members", async () => {

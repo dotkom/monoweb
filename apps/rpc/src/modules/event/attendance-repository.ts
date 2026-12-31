@@ -18,9 +18,7 @@ import {
   type AttendeeWrite,
   type AttendeeWithAttendance,
   AttendeeWithAttendanceSchema,
-  type PoolOccupancy,
   getAttendeeRegistrationEligibleAt,
-  PoolOccupancySchema,
 } from "./attendance"
 import type { EventId } from "./event"
 import { buildPaymentView } from "../payment/payment"
@@ -144,7 +142,6 @@ export interface AttendanceRepository {
     attendeeIds: AttendeeId[],
     registeredAt: Date
   ): Promise<AttendeeId[]>
-  getPoolOccupancies(handle: DBHandle, attendanceId: AttendanceId): Promise<PoolOccupancy[]>
 }
 
 export function getAttendanceRepository(): AttendanceRepository {
@@ -624,38 +621,6 @@ export function getAttendanceRepository(): AttendanceRepository {
       const result = parseOrReport(AttendeeSchema.pick({ id: true }).array(), registeredAttendees)
 
       return result.map((attendee) => attendee.id)
-    },
-
-    async getPoolOccupancies(handle, attendanceId) {
-      const pools = await handle.attendancePool.findMany({
-        where: {
-          attendanceId,
-        },
-        select: {
-          id: true,
-          capacity: true,
-          _count: {
-            select: {
-              attendees: {
-                where: {
-                  registeredAt: {
-                    not: null,
-                  },
-                },
-              },
-            },
-          },
-        },
-      })
-
-      const poolOccupancies = pools.map(({ id, capacity, _count }) => ({
-        poolId: id,
-        capacity,
-        registeredCount: _count.attendees,
-        isPoolFull: capacity !== 0 && _count.attendees >= capacity,
-      }))
-
-      return parseOrReport(PoolOccupancySchema.array(), poolOccupancies)
     },
   }
 }

@@ -8,7 +8,7 @@ import {
   canViewOwnFeedbackAnswer,
 } from "../../permissions/feedback-form-permissions"
 import { procedure, t } from "../../trpc"
-import { AttendeeSchema } from "../event/attendance"
+import { AttendeeGradeCountSchema, AttendeeSchema, countAttendeesByGrade } from "../event/attendance"
 import { EventSchema } from "../event/event"
 import {
   FeedbackFormAnswerWriteSchema,
@@ -298,6 +298,22 @@ const getPublicAnswersProcedure = procedure
   .input(FeedbackPublicResultsTokenSchema)
   .query(async ({ input, ctx }) => ctx.feedbackFormAnswerService.findManyByPublicResultsToken(ctx.prisma, input))
 
+const getPublicAttendeeGradeCountsProcedure = procedure
+  .input(FeedbackPublicResultsTokenSchema)
+  .output(AttendeeGradeCountSchema.array())
+  .query(async ({ input, ctx }) => {
+    const feedbackForm = await ctx.feedbackFormService.getPublicForm(ctx.prisma, input)
+    const event = await ctx.eventService.getEventById(ctx.prisma, feedbackForm.eventId)
+
+    if (event.attendanceId === null) {
+      return []
+    }
+
+    const attendance = await ctx.attendanceService.getAttendanceById(ctx.prisma, event.attendanceId)
+
+    return countAttendeesByGrade(attendance.attendees)
+  })
+
 const deleteQuestionAnswerProcedure = procedure
   .input(FeedbackQuestionAnswerSchema.shape.id)
   .use(withAuthentication())
@@ -339,5 +355,6 @@ export const feedbackRouter = t.router({
   findOwnAnswerByAttendee: findOwnAnswerByAttendeeProcedure,
   getAllAnswers: getAllAnswersProcedure,
   getPublicAnswers: getPublicAnswersProcedure,
+  getPublicAttendeeGradeCounts: getPublicAttendeeGradeCountsProcedure,
   deleteQuestionAnswer: deleteQuestionAnswerProcedure,
 })
