@@ -1,7 +1,7 @@
 "use client"
 
 import { useAuthorization } from "@admin/auth/authorization-context"
-import { hasCompleteNotificationMessage } from "@dotkomonline/rpc/notification"
+import { getDraftNotificationType, hasCompleteNotificationMessage } from "@dotkomonline/rpc/notification"
 import { canSendNotification } from "@dotkomonline/rpc/notification-permissions"
 import {
   AlertDialog,
@@ -27,7 +27,8 @@ export function NotificationDraftSend() {
   const sendDisabledReasonId = useId()
   const sendDraft = useSendNotificationDraftMutation()
 
-  const recipientPreview = useRecipientSelectionPreview(notification.draftRecipientSelection, notification.type)
+  const deliveryType = getDraftNotificationType(notification, notification.draftRecipientSelection)
+  const recipientPreview = useRecipientSelectionPreview(notification.draftRecipientSelection, deliveryType)
   const recipientCount = recipientPreview.preview?.recipientCount ?? 0
   const hasCompleteContent = hasCompleteNotificationMessage(notification)
   const isSending = sendDraft.isPending

@@ -42,6 +42,7 @@ export interface NotificationRepository {
     handle: DBHandle,
     notificationId: NotificationId,
     data: {
+      type: Notification["type"]
       expectedUpdatedAt: Date
       recipientSelection: NotificationRecipientSelection
       content: string
@@ -224,6 +225,7 @@ export function getNotificationRepository(): NotificationRepository {
         },
         data: {
           status: "SENT",
+          type: data.type,
           sentAt: data.sentAt,
           content: data.content,
           initialRecipientSelection: data.recipientSelection,

@@ -445,6 +445,19 @@ export const DEFAULT_NOTIFICATION_DELIVERY = {
   NEW_FEEDBACK_FORM: ALL_CHANNELS,
 } as const satisfies Record<NotificationType, NotificationDelivery>
 
+export function getDraftNotificationType(
+  draft: Pick<NotificationManagement, "type" | "link">,
+  selection: NotificationRecipientSelection | null
+): NotificationType {
+  if (draft.type !== "BROADCAST" || draft.link.type !== "EVENT" || selection === null) {
+    return draft.type
+  }
+
+  const targetsOnlyAttendees = selection.rules.every((rule) => rule.type === "EVENT_ATTENDEES")
+
+  return targetsOnlyAttendees ? "EVENT_UPDATE" : draft.type
+}
+
 export function getNotificationTypeLabel(notificationType: NotificationType): string {
   return NOTIFICATION_TYPE_LABELS[notificationType]
 }

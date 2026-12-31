@@ -754,8 +754,9 @@ const notifyAttendeesProcedure = procedure
     })
   )
   .use(withAuthentication())
+  .use(withDatabaseTransaction())
   .mutation(async ({ input, ctx }) => {
-    const event = await ctx.eventService.getEventById(ctx.prisma, input.eventId)
+    const event = await ctx.eventService.getEventById(ctx.handle, input.eventId)
     const hostingGroupIds = event.hostingGroups.map((group) => group.slug)
 
     await ctx.addAuthorizationGuard(
@@ -767,7 +768,7 @@ const notifyAttendeesProcedure = procedure
       throw new FailedPreconditionError("Event does not have attendance")
     }
 
-    await ctx.attendanceService.notifyAttendees(ctx.prisma, event.attendanceId, input.message, input.title)
+    await ctx.attendanceService.notifyAttendees(ctx.handle, event, input.message, input.title, ctx.principal.subject)
   })
 
 const syncAttendeePaymentProcedure = procedure

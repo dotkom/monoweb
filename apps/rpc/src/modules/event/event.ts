@@ -10,7 +10,7 @@ import { addWeeks, set } from "date-fns"
 import { z } from "zod"
 import { CompanySchema } from "../company/company"
 import { FeedbackFormSchema } from "../feedback-form/feedback-form"
-import { canContactGroup, GroupSchema, type GroupType } from "../group/group"
+import { canContactGroup, GroupSchema } from "../group/group"
 import { AttendanceSchema, AttendanceSummarySchema, AttendanceViewSchema, buildAttendanceView } from "./attendance"
 import type { UserId } from "../user/user"
 
@@ -277,11 +277,6 @@ export const getDefaultFeedbackAnswerDeadline = (eventEnd: Date, timezone: strin
 }
 
 export const EVENT_IMAGE_MAX_SIZE_KIB = 5 * 1024
-
-export function findFirstHostingGroupEmail(event: Event): string | null {
-  const validGroupTypes: GroupType[] = ["COMMITTEE", "NODE_COMMITTEE"]
-  return event.hostingGroups.filter((group) => group.email && validGroupTypes.includes(group.type)).at(0)?.email ?? null
-}
 
 export function getOrganizerEmails(event: Event): string[] {
   const organizerEmails = event.hostingGroups
