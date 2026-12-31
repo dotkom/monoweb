@@ -16,6 +16,7 @@ import { CommitteeGroupSlug } from "../../permissions/principal"
 import { procedure, t } from "../../trpc"
 import { ContactMessageSchema } from "../email/email"
 import {
+  type GroupMember,
   GroupByMemberFilterSchema,
   GroupMembershipSchema,
   GroupMembershipWriteSchema,
@@ -28,6 +29,7 @@ import {
   InterestGroupCommentWriteSchema,
   findActiveGroupMembershipIn,
 } from "./group"
+import type { UserId } from "../user/user"
 
 const createGroupProcedure = procedure
   .input(GroupWriteSchema)
@@ -110,12 +112,22 @@ const deleteGroupProcedure = procedure
     return deletedGroup
   })
 
+const withoutMemberImages = (members: Map<UserId, GroupMember>) =>
+  new Map([...members].map(([userId, member]) => [userId, { ...member, imageUrl: null }]))
+
 const getMembersProcedure = procedure.input(GroupSchema.shape.slug).query(async ({ input, ctx }) => {
   // We only show leaders of groups to unathenticated users, except for Hovedstyret who is public
-  if (!ctx.principal && input !== CommitteeGroupSlug.HOVEDSTYRET) {
-    return ctx.groupService.findLeadersBySlug(ctx.prisma, input)
+  const members =
+    ctx.principal === null && input !== CommitteeGroupSlug.HOVEDSTYRET
+      ? await ctx.groupService.findLeadersBySlug(ctx.prisma, input)
+      : await ctx.groupService.findMembersBySlug(ctx.prisma, input)
+
+  // We exclude member images from the response for unauthenticated users
+  if (ctx.principal === null) {
+    return withoutMemberImages(members)
   }
-  return ctx.groupService.findMembersBySlug(ctx.prisma, input)
+
+  return members
 })
 
 const getMemberProcedure = procedure
