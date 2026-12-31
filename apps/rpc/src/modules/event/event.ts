@@ -283,6 +283,18 @@ export function findFirstHostingGroupEmail(event: Event): string | null {
   return event.hostingGroups.filter((group) => group.email && validGroupTypes.includes(group.type)).at(0)?.email ?? null
 }
 
+export function getOrganizerEmails(event: Event): string[] {
+  const organizerEmails = event.hostingGroups
+    .map((group) => group.email)
+    .filter((email): email is string => email !== null && z.email().safeParse(email).success)
+
+  if (organizerEmails.length === 0) {
+    organizerEmails.push("dotkom+no-organizers@online.ntnu.no")
+  }
+
+  return organizerEmails
+}
+
 // Keep this below the three reserved top positions in prisma/sql/findFeaturedEvents.sql.
 // Update that query's GREATEST(3 - priority_count, 0) expression when changing this limit.
 export const MAX_ACTIVE_FEATURED_PRIORITIES = 2 as const

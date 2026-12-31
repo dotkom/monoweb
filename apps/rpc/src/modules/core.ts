@@ -277,26 +277,6 @@ export async function createServiceLayer(
   )
   const feedbackFormAnswerService = getFeedbackFormAnswerService(feedbackFormAnswerRepository, feedbackFormService)
   const taskDiscoveryService = getLocalTaskDiscoveryService(clients.prisma, taskService, recurringTaskService)
-  const attendanceService = getAttendanceService(
-    eventEmitter,
-    attendanceRepository,
-    taskSchedulingService,
-    userService,
-    markService,
-    personalMarkService,
-    attendancePaymentService,
-    eventService,
-    feedbackFormService,
-    feedbackFormAnswerService,
-    configuration,
-    emailService
-  )
-  const paymentWorkflowService = getPaymentWorkflowService(paymentLedgerService, async (handle, payment) => {
-    if (payment.attendeeId !== null) {
-      await attendanceService.syncAttendeePayment(handle, payment.attendeeId)
-    }
-  })
-  const companyService = getCompanyService(companyRepository, clients.s3Client, configuration.AWS_S3_BUCKET)
   const offlineService = getOfflineService(offlineRepository, clients.s3Client, configuration.AWS_S3_BUCKET)
   const articleService = getArticleService(
     articleRepository,
@@ -325,6 +305,27 @@ export async function createServiceLayer(
     taskSchedulingService,
     configuration.WEB_PUBLIC_ORIGIN
   )
+  const attendanceService = getAttendanceService(
+    eventEmitter,
+    attendanceRepository,
+    taskSchedulingService,
+    userService,
+    markService,
+    personalMarkService,
+    attendancePaymentService,
+    eventService,
+    feedbackFormService,
+    feedbackFormAnswerService,
+    configuration,
+    emailService,
+    notificationService
+  )
+  const paymentWorkflowService = getPaymentWorkflowService(paymentLedgerService, async (handle, payment) => {
+    if (payment.attendeeId !== null) {
+      await attendanceService.syncAttendeePayment(handle, payment.attendeeId)
+    }
+  })
+  const companyService = getCompanyService(companyRepository, clients.s3Client, configuration.AWS_S3_BUCKET)
   const contestService = getContestService(contestRepository)
   const fadderukeService = getFadderukeService(fadderukeRepository)
   const committeeApplicationService = getCommitteeApplicationService(

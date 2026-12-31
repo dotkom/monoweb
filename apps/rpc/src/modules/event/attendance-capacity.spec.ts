@@ -7,7 +7,8 @@ import { RetryableTaskError, TaskSkippedError } from "../../error"
 import type { TRPCContext } from "../../trpc"
 import { attendanceRouter } from "./attendance-router"
 import type { Configuration } from "../../configuration"
-import type { EmailService } from "../email/email-service"
+import type { NotificationService } from "../notification/notification-service"
+import { ATTENDANCE_NOTIFICATIONS } from "../notification/definitions/attendance"
 import { emails } from "../email/email-template"
 import type { FeedbackFormAnswerService } from "../feedback-form/feedback-form-answer-service"
 import type { FeedbackFormService } from "../feedback-form/feedback-form-service"
@@ -57,8 +58,7 @@ function createService(overrides: Partial<Attendance> = {}) {
   const taskSchedulingService = mockDeep<TaskSchedulingService>()
   const eventService = mockDeep<EventService>()
   const attendancePaymentService = mockDeep<AttendancePaymentService>()
-  const emailService = mockDeep<EmailService>()
-  emailService.send.mockResolvedValue(undefined)
+  const notificationService = mockDeep<NotificationService>()
   const eventEmitter = new EventEmitter()
   const pendingFinalizations: InferTaskData<typeof ATTENDANCE_TASKS.FINALIZE_ATTENDEE_REGISTRATION>[] = []
   const pool = mock<AttendancePool>({
@@ -166,7 +166,8 @@ function createService(overrides: Partial<Attendance> = {}) {
     mockDeep<FeedbackFormService>(),
     mockDeep<FeedbackFormAnswerService>(),
     mock<Configuration>({ WEB_PUBLIC_ORIGIN: "https://example.com" }),
-    emailService
+    mock(),
+    notificationService
   )
 
   async function runScheduledFinalizations() {
@@ -183,7 +184,7 @@ function createService(overrides: Partial<Attendance> = {}) {
     attendanceRepository,
     taskSchedulingService,
     attendancePaymentService,
-    emailService,
+    notificationService,
     eventEmitter,
     runScheduledFinalizations,
     pendingFinalizations,
@@ -210,7 +211,7 @@ describe("filling added event capacity from the queue", () => {
       attendanceRepository,
       taskSchedulingService,
       attendancePaymentService,
-      emailService,
+      notificationService,
     } = createService({ attendancePrice: 100 })
 
     const result = await attendanceService.updateAttendancePool(handle, pool.id, { capacity: 3 }, true)
@@ -235,7 +236,7 @@ describe("filling added event capacity from the queue", () => {
     )
     expect(taskSchedulingService.scheduleAt).not.toHaveBeenCalled()
     expect(attendancePaymentService.prepareCheckout).not.toHaveBeenCalled()
-    expect(emailService.send).not.toHaveBeenCalled()
+    expect(notificationService.send).not.toHaveBeenCalled()
     expect(result.registerChanges.map((change) => change.attendee.id)).toEqual(["first", "second"])
     expect(result.registerChanges.every((change) => change.poolOccupancies[0].registeredCount === 3)).toBe(true)
     expect(result.registerChanges[0].poolOccupancies[0]).toMatchObject({ capacity: 3, isPoolFull: true })
@@ -335,7 +336,7 @@ describe("filling added event capacity from the queue", () => {
       attendanceRepository,
       taskSchedulingService,
       attendancePaymentService,
-      emailService,
+      notificationService,
       eventEmitter,
       runScheduledFinalizations,
     } = createService({ attendancePrice: 100 })
@@ -366,13 +367,21 @@ describe("filling added event capacity from the queue", () => {
       { attendeeId: "first" },
       addHours(workerTime, 24)
     )
-    expect(emailService.send).toHaveBeenCalledExactlyOnceWith(
+    expect(notificationService.send).toHaveBeenCalledExactlyOnceWith(
+      handle,
       expect.objectContaining({
-        to: ["first@example.com"],
-        definition: emails.EVENT_ATTENDANCE,
-        attachments: [expect.objectContaining({ filename: "event.ics" })],
+        recipientUserIds: ["first"],
+        definition: ATTENDANCE_NOTIFICATIONS.ATTENDANCE_REGISTRATION_FROM_QUEUE,
       })
     )
+    const registration = notificationService.send.mock.calls[0][1]
+    const email = registration.definition.getEmail?.(registration.data, "https://example.com")
+
+    expect(email?.definition).toBe(emails.EVENT_ATTENDANCE)
+    expect(email?.attachments?.[0]).toMatchObject({
+      filename: "event.ics",
+      contentType: "text/calendar; charset=utf-8",
+    })
     expect(registerChange.mock.lastCall?.[0].attendee.payment).toMatchObject({ id: "payment", isCheckoutPending: true })
   })
 
@@ -416,7 +425,7 @@ describe("filling added event capacity from the queue", () => {
       attendance,
       attendanceService,
       attendancePaymentService,
-      emailService,
+      notificationService,
       runScheduledFinalizations,
     } = createService({ attendancePrice: 100 })
     await attendanceService.updateAttendancePool(handle, pool.id, { capacity: 2 }, true)
@@ -434,7 +443,7 @@ describe("filling added event capacity from the queue", () => {
 
     await expect(runScheduledFinalizations()).rejects.toThrow(TaskSkippedError)
     expect(attendancePaymentService.prepareCheckout).not.toHaveBeenCalled()
-    expect(emailService.send).not.toHaveBeenCalled()
+    expect(notificationService.send).not.toHaveBeenCalled()
   })
 
   it("does not release bulk claims if payment setup fails", async () => {
@@ -444,7 +453,7 @@ describe("filling added event capacity from the queue", () => {
       attendance,
       attendanceService,
       attendancePaymentService,
-      emailService,
+      notificationService,
       runScheduledFinalizations,
     } = createService({ attendancePrice: 100 })
     await attendanceService.updateAttendancePool(handle, pool.id, { capacity: 3 }, true)
@@ -452,7 +461,7 @@ describe("filling added event capacity from the queue", () => {
 
     await expect(runScheduledFinalizations()).rejects.toThrow("Payment unavailable")
     expect(attendance.attendees.filter((attendee) => attendee.registeredAt !== null)).toHaveLength(3)
-    expect(emailService.send).not.toHaveBeenCalled()
+    expect(notificationService.send).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -552,22 +561,22 @@ describe("filling added event capacity from the queue", () => {
   })
 
   it("ignores old reservation jobs for attendees whose seats were already claimed", async () => {
-    const { handle, pool, attendanceService, emailService } = createService()
+    const { handle, pool, attendanceService, notificationService } = createService()
     await attendanceService.updateAttendancePool(handle, pool.id, { capacity: 2 }, true)
 
     await attendanceService.executeReserveAttendeeTask(handle, { attendanceId: "attendance", attendeeId: "first" })
 
-    expect(emailService.send).not.toHaveBeenCalled()
+    expect(notificationService.send).not.toHaveBeenCalled()
   })
 
   it("retries a failed confirmation without restarting payment or extending its deadline", async () => {
     const fixture = createService({ attendancePrice: 100 })
-    const { attendanceService, pool, handle, emailService, attendancePaymentService } = fixture
+    const { attendanceService, pool, handle, notificationService, attendancePaymentService } = fixture
     await attendanceService.updateAttendancePool(handle, pool.id, { capacity: 2 }, true)
 
     const [task] = fixture.pendingFinalizations
     const error = new Error("Queue unavailable")
-    emailService.send.mockRejectedValueOnce(error)
+    notificationService.send.mockRejectedValueOnce(error)
 
     const finalization = attendanceService.executeFinalizeAttendeeRegistrationTask(handle, task)
     await expect(finalization).rejects.toBeInstanceOf(RetryableTaskError)
@@ -575,7 +584,7 @@ describe("filling added event capacity from the queue", () => {
 
     await attendanceService.executeFinalizeAttendeeRegistrationTask(handle, task)
 
-    expect(emailService.send).toHaveBeenCalledTimes(2)
+    expect(notificationService.send).toHaveBeenCalledTimes(2)
     expect(attendancePaymentService.prepareCheckout).toHaveBeenCalledOnce()
     expect(fixture.attendanceRepository.updateAttendeeCompletionDeadline).toHaveBeenCalledOnce()
   })

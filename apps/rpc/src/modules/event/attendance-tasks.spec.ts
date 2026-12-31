@@ -39,6 +39,7 @@ function createFixture(type: Task["type"] = PAYMENT_TASKS.CHARGE_ATTENDEE.type) 
     mock(),
     mock(),
     mock(),
+    mock(),
     mock()
   )
   const paymentLedgerService = mock<PaymentLedgerService>()

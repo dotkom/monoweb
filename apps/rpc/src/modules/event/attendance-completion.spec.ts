@@ -297,7 +297,8 @@ function createPaymentContext(deregisterDeadline: Date, paymentStatus: PaymentVi
     mock(),
     mock(),
     mock({ WEB_PUBLIC_ORIGIN: "https://online.ntnu.no" }),
-    emailService
+    emailService,
+    mock()
   )
 
   return {
@@ -899,6 +900,7 @@ describe("missing payment penalties", () => {
     expect(deregisterAttendee).toHaveBeenCalledWith(handle, attendee.id, {
       ignoreDeregistrationWindow: true,
       automaticDeregistrationReason: {
+        type: "ATTENDANCE_COMPLETION_FAILED",
         title: "Påmeldingen ble ikke fullført",
         details: "Betalingen ble ikke gjennomført innen fristen.",
       },
