@@ -12,11 +12,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@dotkomonline/ui"
-import { IconArrowUpRight, IconMessageReport } from "@tabler/icons-react"
+import { IconArrowUpRight, IconMessageReportFilled } from "@tabler/icons-react"
 import type { FC } from "react"
 import { GroupLogo } from "../atoms/GroupLogo"
-import { NavbarDropdownContent } from "./NavbarDropdownContent"
-import styles from "./Navigation.module.css"
+import { NAVBAR_ICON_TRIGGER_CLASS_NAME, NavbarDropdownContent } from "./NavbarDropdownContent"
 
 const DEBUG_CONTACT_URL =
   "https://docs.google.com/forms/d/e/1FAIpQLScvjEqVsiRIYnVqCNqbH_-nmYk3Ux6la8a7KZzsY3sJDbW-iA/viewform"
@@ -30,14 +29,14 @@ export const ContactDebugDropdown: FC = () => (
             <Button
               variant="unstyled"
               aria-label="Kontakt debug, les mer om debug"
-              className={cn(styles.item, "flex size-10 items-center justify-center rounded-full")}
+              className={NAVBAR_ICON_TRIGGER_CLASS_NAME}
             >
-              <IconMessageReport className="size-6" strokeWidth={1.6} />
+              <IconMessageReportFilled aria-hidden className="size-6" />
             </Button>
           }
         />
       </TooltipTrigger>
-      <TooltipContent>Opplevd noe ugreit?</TooltipContent>
+      <TooltipContent className="text-sm">Opplevd noe ugreit?</TooltipContent>
     </Tooltip>
 
     <NavbarDropdownContent className="w-[calc(100vw-2rem)] xs:w-90 p-3 bg-background border border-gray-300/70 dark:border-stone-700 rounded-3xl shadow-md">

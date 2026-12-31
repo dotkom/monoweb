@@ -28,7 +28,7 @@ import { countActiveEventFilters, toEventFilterQuery } from "./utils/event-filte
 // Toolbar sticky offset and desktop height, shared with the sidebar below it.
 // The sidebar is the measured date filter, plus mt-3 and the 32px option buttons below it
 const layoutVariables = cn(
-  "[--events-toolbar-top:calc(var(--navbar-height)+(--spacing(8)))] [--events-toolbar-height:--spacing(16)]",
+  "[--events-toolbar-top:var(--page-padding-top)] [--events-toolbar-height:--spacing(16)]",
   "[--sidebar-height:calc(var(--date-filter-height,0px)+(--spacing(3))+32px)]"
 )
 

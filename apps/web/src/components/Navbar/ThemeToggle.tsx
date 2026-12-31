@@ -1,14 +1,20 @@
 import { cn, DropdownMenu, DropdownMenuTrigger, ToggleGroup, ToggleGroupItem } from "@dotkomonline/ui"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@dotkomonline/ui"
-import { IconDeviceDesktop, IconDeviceMobile, IconMoon, IconSun } from "@tabler/icons-react"
+import {
+  IconDeviceDesktop,
+  IconDeviceMobile,
+  IconMoon,
+  IconMoonFilled,
+  IconSun,
+  IconSunFilled,
+} from "@tabler/icons-react"
 import type { Icon } from "@tabler/icons-react"
 import { usePalette } from "@/components/PaletteProvider"
 import { DEFAULT_PALETTE_PREFERENCE, type PalettePreference } from "@/lib/palette"
 import { PALETTE_CONFIG } from "@/lib/palette-config"
 import { useTheme } from "next-themes"
 import type { FC } from "react"
-import { NavbarDropdownContent } from "./NavbarDropdownContent"
-import styles from "./Navigation.module.css"
+import { NAVBAR_ICON_TRIGGER_CLASS_NAME, NavbarDropdownContent } from "./NavbarDropdownContent"
 
 type Theme = "light" | "dark" | "system"
 
@@ -143,17 +149,14 @@ export const ThemeDropdown: FC = () => {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label="Velg fargetema og utseende"
-        className={cn(styles.item, "flex size-10 items-center justify-center rounded-full")}
-      >
-        {PaletteIcon ? (
-          <PaletteIcon width={22} height={22} className="text-brand" />
-        ) : (
+      <DropdownMenuTrigger aria-label="Velg fargetema og utseende" className={NAVBAR_ICON_TRIGGER_CLASS_NAME}>
+        {PaletteIcon === undefined ? (
           <>
-            <IconSun width={22} height={22} className="dark:hidden" />
-            <IconMoon width={22} height={22} className="hidden dark:block" />
+            <IconSunFilled aria-hidden className="size-6 dark:hidden" />
+            <IconMoonFilled aria-hidden className="hidden size-6 dark:block" />
           </>
+        ) : (
+          <PaletteIcon aria-hidden className="size-6" />
         )}
       </DropdownMenuTrigger>
       <NavbarDropdownContent className="w-fit rounded-xl border border-gray-300/70 bg-gray-50 p-2 shadow-md dark:border-stone-700 dark:bg-stone-800 sm:p-1.5">

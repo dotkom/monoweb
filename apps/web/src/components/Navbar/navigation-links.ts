@@ -1,20 +1,20 @@
 import { MonochromeOnlineIcon } from "@/components/atoms/OnlineIcon"
 import { MonochromeVinstraffIcon } from "@/components/atoms/VinstraffIcon"
 import {
-  IconArticle,
-  IconBolt,
-  IconBook2,
-  IconBriefcase,
-  IconBuildingBank,
-  IconCalendarEvent,
-  IconFileInvoice,
-  IconFriends,
-  IconHeartHandshake,
-  IconMessage,
-  IconNews,
-  IconReceipt,
-  IconSchool,
-  IconUsers,
+  IconAffiliateFilled,
+  IconArticleFilled,
+  IconBoltFilled,
+  IconBookFilled,
+  IconBriefcaseFilled,
+  IconCalendarEventFilled,
+  IconCashBanknoteFilled,
+  IconFileInvoiceFilled,
+  IconLibraryFilled,
+  IconMessageFilled,
+  IconPuzzleFilled,
+  IconReceiptFilled,
+  IconSchoolFilled,
+  IconSitemapFilled,
 } from "@tabler/icons-react"
 import type { ComponentType } from "react"
 
@@ -22,13 +22,13 @@ export const PRIMARY_LINKS = [
   {
     title: "Arrangementer",
     href: "/arrangementer",
-    icon: IconCalendarEvent,
+    icon: IconCalendarEventFilled,
     accent: "[--accent:var(--color-blue-500)]",
   },
   {
     title: "Karriere",
     href: "/karriere",
-    icon: IconBriefcase,
+    icon: IconBriefcaseFilled,
     accent: "[--accent:var(--color-green-500)]",
   },
 ]
@@ -36,7 +36,7 @@ export const PRIMARY_LINKS = [
 const NEW_STUDENT_LINK = {
   title: "Ny på studiet?",
   href: "/fadderukene",
-  icon: IconSchool,
+  icon: IconSchoolFilled,
 }
 
 export const MOBILE_CARDS = [
@@ -64,17 +64,17 @@ export const NAVIGATION_GROUPS: NavigationGroupData[] = [
       {
         title: "Om oss",
         href: "/om-linjeforeningen",
-        icon: IconBolt,
+        icon: IconBoltFilled,
       },
       {
         title: "Komiteer og grupper",
         href: "/grupper",
-        icon: IconUsers,
+        icon: IconSitemapFilled,
       },
       {
         title: "Interessegrupper",
         href: "/interessegrupper",
-        icon: IconFriends,
+        icon: IconPuzzleFilled,
       },
       {
         title: "Hovedstyret",
@@ -84,7 +84,7 @@ export const NAVIGATION_GROUPS: NavigationGroupData[] = [
       {
         title: "Wiki",
         href: "https://wiki.online.ntnu.no/",
-        icon: IconBook2,
+        icon: IconBookFilled,
       },
     ],
   },
@@ -94,32 +94,12 @@ export const NAVIGATION_GROUPS: NavigationGroupData[] = [
       {
         title: "Artikler",
         href: "/artikler",
-        icon: IconArticle,
+        icon: IconArticleFilled,
       },
       {
         title: "Offline",
         href: "/offline",
-        icon: IconNews,
-      },
-    ],
-  },
-  {
-    title: "For bedrifter",
-    links: [
-      {
-        title: "Samarbeid med Online",
-        href: "/for-bedrifter",
-        icon: IconHeartHandshake,
-      },
-      {
-        title: "Interesseskjema",
-        href: "/bedrift/interesse",
-        icon: IconMessage,
-      },
-      {
-        title: "Fakturaskjema",
-        href: "/bedrift/faktura",
-        icon: IconFileInvoice,
+        icon: IconLibraryFilled,
       },
     ],
   },
@@ -131,14 +111,9 @@ export const NAVIGATION_GROUPS: NavigationGroupData[] = [
         isDesktopOnly: true,
       },
       {
-        title: "Onlinefondet",
-        href: "https://onlinefondet.no",
-        icon: IconBuildingBank,
-      },
-      {
-        title: "Grades",
+        title: "Grades.no",
         href: "https://grades.no/",
-        icon: IconSchool,
+        icon: IconSchoolFilled,
       },
       {
         title: "Vinstraff",
@@ -148,7 +123,32 @@ export const NAVIGATION_GROUPS: NavigationGroupData[] = [
       {
         title: "Refusjon av utlegg",
         href: "https://autobank.online.ntnu.no/",
-        icon: IconReceipt,
+        icon: IconReceiptFilled,
+      },
+      {
+        title: "Onlines Fond",
+        href: "https://onlinefondet.no",
+        icon: IconCashBanknoteFilled,
+      },
+    ],
+  },
+  {
+    title: "For bedrifter",
+    links: [
+      {
+        title: "Samarbeid med Online",
+        href: "/for-bedrifter",
+        icon: IconAffiliateFilled,
+      },
+      {
+        title: "Interesseskjema",
+        href: "/bedrift/interesse",
+        icon: IconMessageFilled,
+      },
+      {
+        title: "Fakturaskjema",
+        href: "/bedrift/faktura",
+        icon: IconFileInvoiceFilled,
       },
     ],
   },

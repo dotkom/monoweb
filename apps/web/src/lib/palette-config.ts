@@ -1,4 +1,4 @@
-import { type Icon, IconPumpkinScary } from "@tabler/icons-react"
+import { type Icon, IconGhostFilled } from "@tabler/icons-react"
 import type { Palette } from "./palette"
 
 interface PaletteConfig {
@@ -16,7 +16,7 @@ export const PALETTE_CONFIG: Record<Palette, PaletteConfig> = {
   halloween: {
     label: "Halloween",
     swatchClassName: "bg-[#f7931e]",
-    icon: IconPumpkinScary,
+    icon: IconGhostFilled,
     showHeroScene: false,
   },
 }

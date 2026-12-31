@@ -20,21 +20,10 @@
   outline-offset: 2px;
 }
 
-.item[aria-current="page"] .primaryIcon {
-  color: var(--accent);
-}
-
-.externalArrow {
-  color: var(--muted-foreground);
-  transition: translate 150ms ease-out;
-}
-
 .item:is(:hover, :focus-visible) .externalArrow {
   color: var(--foreground);
-}
 
-@media (prefers-reduced-motion: no-preference) {
-  .item:is(:hover, :focus-visible) .externalArrow {
+  @media (prefers-reduced-motion: no-preference) {
     translate: 2px -2px;
   }
 }

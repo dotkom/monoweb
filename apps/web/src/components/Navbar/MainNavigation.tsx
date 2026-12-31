@@ -1,7 +1,7 @@
 "use client"
 
 import { PopoverInlineContent, PopoverTrigger, Text, cn } from "@dotkomonline/ui"
-import { IconChevronDown, IconLayoutGrid } from "@tabler/icons-react"
+import { IconChevronDown, IconLayoutGridFilled } from "@tabler/icons-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import type { RefObject } from "react"
@@ -9,7 +9,9 @@ import { Hamburger } from "./Hamburger"
 import styles from "./Navigation.module.css"
 import { NavigationCards } from "./NavigationCards"
 import { NavigationGroups } from "./NavigationGroups"
-import { PRIMARY_LINKS } from "./navigation"
+import { PRIMARY_LINKS } from "./navigation-links"
+
+const INACTIVE_ICON_STYLE = "text-foreground/40 group-hover/nav:text-inherit group-focus-visible/nav:text-inherit"
 
 interface MainNavigationProps {
   isOpen: boolean
@@ -21,7 +23,7 @@ export const MainNavigation = ({ isOpen, onClose, panelContainer }: MainNavigati
   const pathname = usePathname()
   const buttonStyle = cn(
     styles.item,
-    "flex h-11 items-center gap-2 rounded-lg px-3",
+    "group/nav flex h-11 items-center gap-2 rounded-lg px-3",
     !isOpen &&
       "lg:text-foreground/55 lg:hover:text-foreground/80 lg:focus-visible:text-foreground/80 lg:aria-[current=page]:text-foreground"
   )
@@ -40,9 +42,9 @@ export const MainNavigation = ({ isOpen, onClose, panelContainer }: MainNavigati
             aria-hidden
             className={cn(
               "size-5",
-              styles.primaryIcon,
               accent,
-              isOpen && "text-(--accent) motion-safe:transition-colors motion-safe:duration-(--menu-duration)"
+              isOpen || pathname === href ? "text-accent" : INACTIVE_ICON_STYLE,
+              isOpen && "motion-safe:transition-colors motion-safe:duration-(--menu-duration)"
             )}
           />
           <Text element="span" className="font-title text-lg font-medium">
@@ -51,9 +53,9 @@ export const MainNavigation = ({ isOpen, onClose, panelContainer }: MainNavigati
         </Link>
       ))}
 
-      <PopoverTrigger className={cn(buttonStyle, "justify-center max-lg:w-11 max-lg:px-0")}>
-        <IconLayoutGrid aria-hidden className="size-5 max-lg:hidden" />
-        <Text element="span" className="max-lg:hidden">
+      <PopoverTrigger className={cn(buttonStyle, "justify-center max-lg:w-11 max-lg:rounded-full max-lg:px-0")}>
+        <IconLayoutGridFilled aria-hidden className={cn("size-5 max-lg:hidden", !isOpen && INACTIVE_ICON_STYLE)} />
+        <Text element="span" size="lg" className="max-lg:hidden">
           Mer
         </Text>
         <IconChevronDown
@@ -78,7 +80,7 @@ export const MainNavigation = ({ isOpen, onClose, panelContainer }: MainNavigati
           "data-starting-style:grid-rows-[0fr] data-starting-style:opacity-0 data-closed:grid-rows-[0fr] data-closed:opacity-0"
         )}
       >
-        <div className="min-h-0 overflow-clip px-6 lg:px-3">
+        <div className="min-h-0 overflow-clip px-5 lg:px-3">
           <NavigationCards onClose={onClose} />
           <NavigationGroups onClose={onClose} />
         </div>

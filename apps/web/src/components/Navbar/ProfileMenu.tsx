@@ -43,6 +43,8 @@ import { PaletteToggle, ThemeDropdown, ThemeToggle, useHasPaletteChoice } from "
 import { OnlineIcon } from "../atoms/OnlineIcon"
 import { BugReportModal } from "../molecules/BugReport/BugReportModal"
 
+const MENU_ICON_CLASS_NAME = "size-5 shrink-0 text-gray-600 dark:text-stone-300"
+
 const UnauthenticatedActions: FC = () => {
   return (
     <div className="flex items-center">
@@ -257,7 +259,7 @@ export const AvatarDropdown: FC<AvatarDropdownProps> = ({ dbUser }) => {
                           target={link.openInNewTab ? "_blank" : undefined}
                           rel="noreferrer"
                         >
-                          <IconComponent className="size-5 shrink-0 text-gray-600 dark:text-stone-300" />
+                          <IconComponent className={MENU_ICON_CLASS_NAME} />
 
                           <div className="flex items-center justify-between w-full">
                             <div className="flex flex-row gap-2 items-center">
@@ -301,7 +303,7 @@ export const AvatarDropdown: FC<AvatarDropdownProps> = ({ dbUser }) => {
             )}
           >
             <div className="flex items-center w-full ml-px gap-3 text-sm py-2">
-              <IconBug className="size-5 shrink-0" />
+              <IconBug className={MENU_ICON_CLASS_NAME} />
               <Text className="text-sm font-medium">Rapporter en feil</Text>
             </div>
           </DropdownMenuItem>
@@ -310,7 +312,7 @@ export const AvatarDropdown: FC<AvatarDropdownProps> = ({ dbUser }) => {
 
           <div className="flex items-center justify-between px-3">
             <div className="flex gap-3 items-center">
-              <IconSunMoon className="size-5 shrink-0 text-gray-600 dark:text-stone-300" />
+              <IconSunMoon className={MENU_ICON_CLASS_NAME} />
               <Text className="text-sm font-medium text-gray-900 dark:text-stone-100">Fargetema</Text>
             </div>
             <div>
@@ -321,7 +323,7 @@ export const AvatarDropdown: FC<AvatarDropdownProps> = ({ dbUser }) => {
           {hasPaletteChoice && (
             <div className="flex items-center justify-between px-3 mt-1.5">
               <div className="flex gap-3 items-center">
-                <IconPalette className="size-5 shrink-0 text-gray-600 dark:text-stone-300" />
+                <IconPalette className={MENU_ICON_CLASS_NAME} />
                 <Text className="text-sm font-medium text-gray-900 dark:text-stone-100">Utseende</Text>
               </div>
               <div>
