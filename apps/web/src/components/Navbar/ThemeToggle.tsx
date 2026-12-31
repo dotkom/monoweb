@@ -8,6 +8,7 @@ import { PALETTE_CONFIG } from "@/lib/palette-config"
 import { useTheme } from "next-themes"
 import type { FC } from "react"
 import { NavbarDropdownContent } from "./NavbarDropdownContent"
+import styles from "./Navigation.module.css"
 
 type Theme = "light" | "dark" | "system"
 
@@ -144,7 +145,7 @@ export const ThemeDropdown: FC = () => {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Velg fargetema og utseende"
-        className="flex items-center justify-center size-10 rounded-full transition-colors hover:bg-current/10 aria-expanded:bg-current/10"
+        className={cn(styles.item, "flex size-10 items-center justify-center rounded-full")}
       >
         {PaletteIcon ? (
           <PaletteIcon width={22} height={22} className="text-brand" />

@@ -1,0 +1,43 @@
+.card {
+  height: 6rem;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--accent) 11%, transparent);
+  background-image: radial-gradient(
+    ellipse at top right,
+    color-mix(in srgb, var(--accent) 10%, transparent),
+    transparent 85%
+  );
+}
+
+@media (width < 40rem) {
+  .card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.backgroundIcon {
+  position: absolute;
+  bottom: 0.25rem;
+  left: 0.375rem;
+  z-index: -1;
+  width: 3.25rem;
+  height: 3.25rem;
+  color: var(--accent);
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background:
+    radial-gradient(var(--accent) 1.3px, transparent 1.7px) 0 0 / 7px 7px;
+  mask-image: linear-gradient(35deg, transparent 30%, black 100%);
+  opacity: 0.1;
+  pointer-events: none;
+}
