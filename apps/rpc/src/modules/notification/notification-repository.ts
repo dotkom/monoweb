@@ -11,6 +11,8 @@ import {
   type NotificationManagement,
   NotificationManagementSchema,
   type NotificationRecipient,
+  type NotificationRecipientEmail,
+  NotificationRecipientEmailSchema,
   type NotificationRecipientFilterQuery,
   type NotificationRecipientListItem,
   NotificationRecipientListItemSchema,
@@ -58,13 +60,17 @@ export interface NotificationRepository {
 
   addRecipients(handle: DBHandle, notificationId: NotificationId, userIds: UserId[]): Promise<NotificationRecipient[]>
   removeRecipients(handle: DBHandle, notificationId: NotificationId, userIds: UserId[]): Promise<number>
-  findRecipientEmails(handle: DBHandle, notificationId: NotificationId): Promise<string[]>
   findRecipients(
     handle: DBHandle,
     notificationId: NotificationId,
     filters: NotificationRecipientFilterQuery,
     page: Pageable
   ): Promise<NotificationRecipientListItem[]>
+  findRecipientEmails(
+    handle: DBHandle,
+    notificationId: NotificationId,
+    userIds?: UserId[]
+  ): Promise<NotificationRecipientEmail[]>
   getRecipientStats(handle: DBHandle, notificationId: NotificationId): Promise<NotificationRecipientStats>
 
   findManyForUser(handle: DBHandle, userId: UserId, page: Pageable): Promise<UserNotification[]>
@@ -327,23 +333,6 @@ export function getNotificationRepository(): NotificationRepository {
       return result.count
     },
 
-    async findRecipientEmails(handle, notificationId) {
-      const recipients = await handle.notificationRecipient.findMany({
-        where: {
-          notificationId,
-        },
-        select: {
-          user: {
-            select: {
-              email: true,
-            },
-          },
-        },
-      })
-
-      return recipients.map((recipient) => recipient.user.email).filter((email): email is string => email !== null)
-    },
-
     async findRecipients(handle, notificationId, filters, page) {
       const rows = await handle.notificationRecipient.findMany({
         ...pageQuery(page),
@@ -385,6 +374,39 @@ export function getNotificationRepository(): NotificationRepository {
       })
 
       return parseOrReport(NotificationRecipientListItemSchema.array(), rows)
+    },
+
+    async findRecipientEmails(handle, notificationId, userIds) {
+      const recipients = await handle.notificationRecipient.findMany({
+        where: {
+          notificationId,
+          userId:
+            userIds === undefined
+              ? undefined
+              : {
+                  in: userIds,
+                },
+        },
+        select: {
+          userId: true,
+          user: {
+            select: {
+              email: true,
+            },
+          },
+        },
+      })
+      const recipientEmails = recipients.flatMap((recipient) => {
+        const email = recipient.user.email
+
+        if (email === null) {
+          return []
+        }
+
+        return [{ userId: recipient.userId, email }]
+      })
+
+      return parseOrReport(NotificationRecipientEmailSchema.array(), recipientEmails)
     },
 
     async getRecipientStats(handle, notificationId) {

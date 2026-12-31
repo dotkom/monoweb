@@ -107,24 +107,6 @@ export function useSendNotificationDraftMutation() {
   )
 }
 
-export function useSendNotificationEmailMutation() {
-  const trpc = useTRPC()
-  const notification = useQueryNotification()
-
-  return useMutation(
-    trpc.notification.sendEmail.mutationOptions({
-      onMutate: () => notification.loading({ title: "Sender e-post…", message: "" }),
-      onSuccess: () => notification.complete({ title: "E-postutsending startet", message: "" }),
-      onError: (error) =>
-        notification.fail({
-          title: "Varslingen ble sendt, men e-post feilet",
-          message: "Kunne ikke starte e-postutsending til alle mottakere. Kontakt Dotkom.",
-          error,
-        }),
-    })
-  )
-}
-
 export function useDeleteNotificationMutation() {
   const trpc = useTRPC()
   const queryClient = useQueryClient()

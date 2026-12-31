@@ -1,8 +1,8 @@
 import { EventEmitter } from "node:events"
 import type { DBHandle } from "@dotkomonline/db"
-import type { EmailService } from "../email/email-service"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { mockDeep, mockReset } from "vitest-mock-extended"
+import type { TaskSchedulingService } from "../task/task-scheduling-service"
 import type { NotificationManagement } from "./notification"
 import type { NotificationRecipientResolver } from "./notification-recipient-resolver"
 import type { NotificationRepository } from "./notification-repository"
@@ -14,14 +14,14 @@ const repository = mockDeep<NotificationRepository>()
 const recipientResolver = mockDeep<NotificationRecipientResolver>()
 const eventEmitter = new EventEmitter()
 const sourceServices = mockDeep<NotificationSourceServices>()
-const emailService = mockDeep<EmailService>()
+const taskSchedulingService = mockDeep<TaskSchedulingService>()
 const service = getNotificationService(
   repository,
   recipientResolver,
   sourceServices,
   eventEmitter,
-  emailService,
-  "https://example.com"
+  taskSchedulingService,
+  "https://online.ntnu.no"
 )
 const timestamp = new Date("2026-10-30T12:00:00Z")
 const notification: NotificationManagement = {
@@ -48,6 +48,7 @@ beforeEach(() => {
   mockReset(databaseHandle)
   mockReset(repository)
   mockReset(recipientResolver)
+  repository.findRecipientEmails.mockResolvedValue([])
   eventEmitter.removeAllListeners()
 })
 
