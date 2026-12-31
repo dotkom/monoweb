@@ -1,3 +1,4 @@
+import { z } from "zod"
 import { EventEmitter } from "node:events"
 import type { DBHandle } from "@dotkomonline/db"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -86,12 +87,23 @@ describe("default feedback notification behavior", () => {
     eventEmitter.on(NEW_NOTIFICATION_EVENT, receiveNotification)
 
     await service.send(databaseHandle, {
-      source: { type: "GLOBAL" },
-      type: "NEW_FEEDBACK_FORM",
-      title: notification.title,
-      shortDescription: notification.shortDescription,
-      link: { type: "URL", url: "https://online.ntnu.no/tilbakemelding/event-one" },
-      recipientSelection: { rules: [{ type: "USERS", userIds: ["user-one"] }], excludedUserIds: [] },
+      definition: {
+        type: "NEW_FEEDBACK_FORM",
+        getSchema: () => z.object({}),
+        getNotification: () => ({
+          source: {
+            type: "GLOBAL",
+          },
+          title: notification.title,
+          shortDescription: notification.shortDescription,
+          link: {
+            type: "URL",
+            url: "https://online.ntnu.no/tilbakemelding/event-one",
+          },
+        }),
+      },
+      data: {},
+      recipientUserIds: ["user-one"],
     })
 
     expect(repository.create).toHaveBeenCalledWith(databaseHandle, expect.objectContaining({ link: notification.link }))

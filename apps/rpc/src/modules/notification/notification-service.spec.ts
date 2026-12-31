@@ -1,15 +1,23 @@
+import { z } from "zod"
 import { EventEmitter } from "node:events"
 import type { DBHandle } from "@dotkomonline/db"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { mock, mockDeep, mockReset } from "vitest-mock-extended"
 import { FailedPreconditionError, InvalidArgumentError, NotFoundError } from "../../error"
 import type { TaskSchedulingService } from "../task/task-scheduling-service"
-import { NotificationDraftCreateSchema } from "./notification"
-import type { NotificationLink, NotificationManagement, NotificationSource, NotificationType } from "./notification"
+import type {
+  NotificationLink,
+  NotificationManagement,
+  NotificationRecipientSelection,
+  NotificationSource,
+  NotificationType,
+} from "./notification"
+import { NotificationDraftCreateSchema, NotificationRecipientSelectionSchema } from "./notification"
+import type { NotificationContent } from "./notification-definition"
 import type { NotificationRecipientResolver } from "./notification-recipient-resolver"
 import type { NotificationRepository } from "./notification-repository"
+import { getNotificationService, NEW_NOTIFICATION_EVENT } from "./notification-service"
 import type { NotificationSourceServices } from "./notification-source-resolver"
-import { NEW_NOTIFICATION_EVENT, getNotificationService, type NotificationSendInput } from "./notification-service"
 
 describe("notification payload behavior", () => {
   const databaseHandle = mockDeep<DBHandle>()
@@ -46,7 +54,24 @@ describe("notification payload behavior", () => {
     initialRecipientSelection: null,
     draftRecipientSelection: null,
   }
-  const message: Omit<NotificationSendInput, "source"> = {
+  type CustomNotificationInput = NotificationContent & {
+    type: NotificationType
+    recipientSelection: NotificationRecipientSelection
+  }
+
+  function sendMessage(input: CustomNotificationInput) {
+    return service.send(databaseHandle, {
+      definition: {
+        type: input.type,
+        getSchema: () => z.object({}),
+        getNotification: () => input,
+      },
+      data: {},
+      recipientSelection: input.recipientSelection,
+    })
+  }
+
+  const message: Omit<CustomNotificationInput, "source"> = {
     type: "BROADCAST",
     title: "Message",
     shortDescription: "Description",
@@ -301,7 +326,7 @@ describe("notification payload behavior", () => {
       { type: "NONE" as const },
       { type: "URL" as const, url: "https://example.com" },
     ])("allows no link or a URL for global notifications: %j", async (link) => {
-      const result = await service.send(databaseHandle, { ...message, source: { type: "GLOBAL" }, link })
+      const result = await sendMessage({ ...message, source: { type: "GLOBAL" }, link })
 
       expect(result.notification.link).toEqual(link ?? { type: "NONE" })
     })
@@ -310,7 +335,7 @@ describe("notification payload behavior", () => {
       source,
       notificationType,
     }) => {
-      const result = await service.send(databaseHandle, { ...message, source, type: notificationType })
+      const result = await sendMessage({ ...message, source, type: notificationType })
 
       expect(repository.create).toHaveBeenCalledWith(databaseHandle, expect.objectContaining({ link: source }))
       expect(result.notification.link).toEqual(source)
@@ -318,7 +343,7 @@ describe("notification payload behavior", () => {
 
     it.each(resourceCases)("rejects link overrides for $source.type before any writes", async ({ source }) => {
       await expect(
-        service.send(databaseHandle, { ...message, source, link: { type: "URL", url: "https://example.com" } })
+        sendMessage({ ...message, source, link: { type: "URL", url: "https://example.com" } })
       ).rejects.toBeInstanceOf(InvalidArgumentError)
       expect(repository.create).not.toHaveBeenCalled()
       expect(recipientResolver.resolve).not.toHaveBeenCalled()
@@ -333,20 +358,20 @@ describe("notification payload behavior", () => {
       sourceServices.offlineService.getById.mockRejectedValue(missingResource)
       sourceServices.jobListingService.getById.mockRejectedValue(missingResource)
 
-      await expect(service.send(databaseHandle, { ...message, source })).rejects.toBe(missingResource)
+      await expect(sendMessage({ ...message, source })).rejects.toBe(missingResource)
       expect(repository.create).not.toHaveBeenCalled()
       expect(recipientResolver.resolve).not.toHaveBeenCalled()
     })
 
     it.each(resourceCases)("rejects $source.type payloads smuggled into global service calls", async ({ source }) => {
-      const input = { ...message, source: { type: "GLOBAL" }, link: source } as unknown as NotificationSendInput
+      const input = { ...message, source: { type: "GLOBAL" }, link: source } as unknown as CustomNotificationInput
 
-      await expect(service.send(databaseHandle, input)).rejects.toBeInstanceOf(InvalidArgumentError)
+      await expect(sendMessage(input)).rejects.toBeInstanceOf(InvalidArgumentError)
       expect(repository.create).not.toHaveBeenCalled()
     })
 
     it("allows event announcements to target groups even when the event has no attendance", async () => {
-      await service.send(databaseHandle, { ...message, source: { type: "EVENT", eventId: "event-1" } })
+      await sendMessage({ ...message, source: { type: "EVENT", eventId: "event-1" } })
 
       expect(recipientResolver.resolve).toHaveBeenCalledWith(databaseHandle, message.recipientSelection, message.type)
     })
@@ -373,5 +398,71 @@ describe("notification payload behavior", () => {
 
       expect(repository.update).toHaveBeenCalledWith(databaseHandle, notification.id, update)
     })
+  })
+
+  it("sends the definition to newly inserted recipients and emails only opted-in addresses", async () => {
+    const userIds = ["new", "silent", "existing"]
+    recipientResolver.resolve.mockResolvedValue({
+      recipients: userIds.map((userId) => ({ userId, sourceLabels: ["User"], sourceRuleIndexes: [0] })),
+      emailUserIds: new Set(["new", "existing"]),
+      matchCount: 3,
+      duplicateCount: 0,
+      excludedCount: 0,
+      optedOutCount: 0,
+    })
+    repository.addRecipients.mockResolvedValue(
+      ["new", "silent"].map((userId) => ({
+        id: userId,
+        notificationId: notification.id,
+        userId,
+        readAt: null,
+      }))
+    )
+    repository.findRecipientEmails.mockResolvedValue([
+      { userId: "new", email: "user@example.com" },
+      { userId: "new", email: "invalid" },
+      { userId: "new", email: "user@example.com" },
+    ])
+    const listener = vi.fn()
+    eventEmitter.on(NEW_NOTIFICATION_EVENT, listener)
+
+    await service.send(databaseHandle, {
+      definition: {
+        type: "EVENT_UPDATE",
+        getSchema: () => z.object({ title: z.string() }),
+        getNotification: ({ title }) => ({
+          title,
+          shortDescription: "New time",
+          source: { type: "GLOBAL" },
+        }),
+      },
+      data: { title: "Update" },
+      recipientUserIds: userIds,
+    })
+
+    expect(recipientResolver.resolve).toHaveBeenCalledExactlyOnceWith(
+      databaseHandle,
+      {
+        rules: [{ type: "USERS", userIds }],
+        excludedUserIds: [],
+      },
+      "EVENT_UPDATE"
+    )
+    expect(listener).toHaveBeenCalledTimes(2)
+    expect(repository.findRecipientEmails).toHaveBeenCalledWith(databaseHandle, notification.id, ["new"])
+    expect(taskSchedulingService.scheduleManyAt).toHaveBeenCalledExactlyOnceWith(
+      databaseHandle,
+      expect.objectContaining({ type: "SEND_NOTIFICATION_EMAIL" }),
+      [expect.objectContaining({ bcc: ["user@example.com"] })],
+      expect.any(Date)
+    )
+  })
+
+  it("keeps past notifications and unread counts when preferences change", async () => {
+    await service.findManyForUser(databaseHandle, "user-one", { take: 10 })
+    await service.countUnreadForUser(databaseHandle, "user-one")
+
+    expect(repository.findManyForUser).toHaveBeenCalledWith(databaseHandle, "user-one", { take: 10 })
+    expect(repository.countUnreadForUser).toHaveBeenCalledWith(databaseHandle, "user-one")
   })
 })

@@ -6,9 +6,9 @@ import { createS3PresignedPost, getCurrentUTC, slugify, formatEmailSubject } fro
 import type { Configuration } from "../../configuration"
 import { FailedPreconditionError, InvalidArgumentError, NotFoundError } from "../../error"
 import { CommitteeGroupSlug } from "../authorization-service"
-import { getGroupDisplayName, getInterestGroupAdminUrl, GroupTypeSchema, type GroupId } from "../group/group"
+import { getGroupDisplayName, GroupTypeSchema, type GroupId } from "../group/group"
 import type { GroupService } from "../group/group-service"
-import { NotificationPayloadTypeSchema, NotificationTypeSchema } from "../notification/notification"
+import { SIDEQUEST_NOTIFICATIONS } from "../notification/definitions/sidequest"
 import { scheduleNotificationEmail } from "../notification/notification-tasks"
 import { emails } from "../email/email-template"
 import type { TaskSchedulingService } from "../task/task-scheduling-service"
@@ -284,43 +284,26 @@ export function getSidequestService(
       })
 
       const { status, ...requestUpdate } = review
+      const isApproved = status === SidequestStatusSchema.enum.PUBLISHED
+      const approvedAmountNok = isApproved ? review.approvedAmountNok : null
 
       const updatedRequest = await sidequestRepository.updateRequest(handle, sidequestRequestId, {
         ...requestUpdate,
-        approvedAmountNok: review.status === SidequestStatusSchema.enum.PUBLISHED ? review.approvedAmountNok : null,
+        approvedAmountNok,
         reviewedById,
         reviewedAt: getCurrentUTC(),
       })
 
-      const isApproved = review.status === SidequestStatusSchema.enum.PUBLISHED
-      const approvedAmountNok = review.status === SidequestStatusSchema.enum.PUBLISHED ? review.approvedAmountNok : null
       const hasApprovedFunding = approvedAmountNok !== null && approvedAmountNok > 0
 
       await notificationService.send(handle, {
-        source: { type: "GLOBAL" },
-        type: NotificationTypeSchema.enum.SIDEQUEST_REQUEST_REVIEWED,
-        title: isApproved
-          ? `Søknaden din er godkjent: ${updatedRequest.title}`
-          : `Søknaden din er avslått: ${updatedRequest.title}`,
-        shortDescription: isApproved
-          ? hasApprovedFunding
-            ? `"${updatedRequest.title}" er publisert. Husk å sende kvittering innen 2 uker.`
-            : `"${updatedRequest.title}" er publisert og synlig for medlemmer.`
-          : `Søknaden om å arrangere "${updatedRequest.title}" er avslått.`,
-        content: hasApprovedFunding
-          ? [
-              `<p>"${updatedRequest.title}" er publisert og synlig for medlemmer. Dere er innvilget ${approvedAmountNok} kr i støtte.</p>`,
-              '<p>Man må selv legge ut, og i etterkant sende inn kvittering på <a href="https://autobank.online.ntnu.no/">Autobank.online.ntnu.no</a> med informasjon om hvor mange som møtte opp. Kvitteringen må sendes innen 2 uker etter arrangementet. I feltet «Ansvarlig enhet» setter du Backlog, og ellers bare beskriv hva utlegget har gått til.</p>',
-            ].join("")
-          : undefined,
-        link: {
-          type: NotificationPayloadTypeSchema.enum.URL,
-          url: `${configuration.WEB_PUBLIC_ORIGIN}${getInterestGroupAdminUrl(updatedRequest.interestGroup.slug)}/soknader/${updatedRequest.id}`,
+        definition: SIDEQUEST_NOTIFICATIONS.SIDEQUEST_REQUEST_REVIEWED,
+        data: {
+          sidequest: updatedRequest,
+          isApproved,
+          fundingAmountNok: hasApprovedFunding ? approvedAmountNok : null,
         },
-        recipientSelection: {
-          rules: [{ type: "USERS", userIds: [sidequestRequest.requestedById] }],
-          excludedUserIds: [],
-        },
+        recipientUserIds: [sidequestRequest.requestedById],
         actorGroupId: CommitteeGroupSlug.BACKLOG,
         createdById: reviewedById,
       })
@@ -339,13 +322,9 @@ export function getSidequestService(
     createdById: UserId,
     excludedUserIds: UserId[] = []
   ) {
-    const displayName = getGroupDisplayName(sidequest.interestGroup)
-
     await notificationService.send(handle, {
-      type: NotificationTypeSchema.enum.NEW_SIDEQUEST,
-      title: `Ny Sidequest: ${sidequest.title}`,
-      shortDescription: `${displayName} har publisert en ny Sidequest.`,
-      source: { type: "SIDEQUEST", sidequestId: sidequest.id },
+      definition: SIDEQUEST_NOTIFICATIONS.NEW_SIDEQUEST,
+      data: sidequest,
       recipientSelection: {
         rules: [{ type: "GROUP_MEMBERS", groupSlug: sidequest.interestGroupId, includeFormerMembers: false }],
         excludedUserIds,
