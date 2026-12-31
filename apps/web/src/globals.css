@@ -20,8 +20,8 @@
   }
 
   #page-scroll {
-    --navbar-bottom: calc(var(--navbar-height) + 1rem);
-    --page-padding-top: calc(var(--navbar-bottom) + 1.5rem);
+    --navbar-bottom: calc(var(--navbar-height) + 0.5rem);
+    --page-padding-top: calc(var(--navbar-bottom) + 1rem);
 
     scroll-padding-top: var(--page-padding-top);
     mask-image: linear-gradient(

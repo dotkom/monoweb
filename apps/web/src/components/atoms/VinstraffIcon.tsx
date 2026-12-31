@@ -8,6 +8,16 @@ type VinstraffIconProps = {
   height?: number
 }
 
+export const MonochromeVinstraffIcon = ({ className }: { className?: string }) => (
+  <div
+    aria-hidden
+    className={cn(
+      "size-5 bg-current mask-[url(/vengeful-vineyard-icon-black.svg)] mask-contain mask-center mask-no-repeat",
+      className
+    )}
+  />
+)
+
 export const VinstraffIcon: FC<VinstraffIconProps> = ({ className, width, height }) => {
   const hasExplicitSize = width !== undefined && height !== undefined
 

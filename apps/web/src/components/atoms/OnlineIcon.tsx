@@ -8,6 +8,13 @@ export type OnlineIconProps = Omit<ImageProps, "src" | "alt"> & {
   inline?: boolean
 }
 
+export const MonochromeOnlineIcon = ({ className }: { className?: string }) => (
+  <div
+    aria-hidden
+    className={cn("size-5 bg-current mask-[url(/online-logo-o.svg)] mask-contain mask-no-repeat", className)}
+  />
+)
+
 export const OnlineIcon: FC<OnlineIconProps> = ({
   className,
   size = 32,

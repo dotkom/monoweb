@@ -16,14 +16,11 @@ import {
   TooltipTrigger,
 } from "@dotkomonline/ui"
 import { createAuthorizeUrl } from "@dotkomonline/utils"
-import { IconBell, IconChecks, IconLogin2 } from "@tabler/icons-react"
+import { IconBellFilled, IconChecks, IconLogin2 } from "@tabler/icons-react"
 import { useEffect, useRef, useState } from "react"
-import { NavbarDropdownContent } from "./NavbarDropdownContent"
+import { NAVBAR_ICON_TRIGGER_CLASS_NAME, NavbarDropdownContent } from "./NavbarDropdownContent"
 import { NotificationItem } from "./NotificationItem"
 import { NotificationPayload } from "./NotificationPayload"
-
-const triggerClassName =
-  "relative flex size-10 items-center justify-center rounded-full transition-colors hover:bg-current/10 aria-expanded:bg-current/10"
 
 const contentClassName =
   "flex w-[calc(100vw-2rem)] xs:w-96 max-h-[min(34rem,calc(100dvh-var(--navbar-height)-5rem))] flex-col overflow-hidden rounded-3xl border border-gray-300/70 bg-white p-0 shadow-md dark:border-stone-700 dark:bg-stone-900"
@@ -65,8 +62,8 @@ function AuthenticatedNotificationDropdown() {
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label={triggerAriaLabel} className={triggerClassName}>
-          <IconBell className="size-6" />
+        <button type="button" aria-label={triggerAriaLabel} className={NAVBAR_ICON_TRIGGER_CLASS_NAME}>
+          <IconBellFilled aria-hidden className="size-6" />
 
           {hasUnreadNotifications && (
             <span
@@ -238,8 +235,8 @@ function UnauthenticatedNotificationDropdown() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label="Åpne varslinger" className={triggerClassName}>
-          <IconBell className="size-6" />
+        <button type="button" aria-label="Åpne varslinger" className={NAVBAR_ICON_TRIGGER_CLASS_NAME}>
+          <IconBellFilled aria-hidden className="size-6" />
         </button>
       </DropdownMenuTrigger>
 

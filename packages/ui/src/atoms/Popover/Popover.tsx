@@ -101,14 +101,19 @@ export const PopoverPortal = PopoverPrimitive.Portal
 export type PopoverOpenChangeDetails = PopoverPrimitive.Root.ChangeEventDetails
 
 type InlineContentProps = PopoverPrimitive.Popup.Props & {
-  /** The element the popup is rendered into */
+  /**
+   * The popup renders inside this element.
+   */
   container: PopoverPrimitive.Portal.Props["container"]
+  keepMounted?: boolean
 }
 
-/** Popover rendered inline in `container` instead of floating. Keeps dismissal and focus handling */
-export function PopoverInlineContent({ container, ...props }: InlineContentProps) {
+/**
+ * This renders the popover inline and keeps its dismissal and focus handling.
+ */
+export function PopoverInlineContent({ container, keepMounted = true, ...props }: InlineContentProps) {
   return (
-    <PopoverPrimitive.Portal container={container} keepMounted>
+    <PopoverPrimitive.Portal container={container} keepMounted={keepMounted}>
       {/* Inline layout needs no anchor tracking, especially while the popup's height animates. */}
       <PopoverPrimitive.Positioner disableAnchorTracking className="static! transform-none! opacity-100!">
         <PopoverPrimitive.Popup data-slot="popover-inline-content" {...props} />
