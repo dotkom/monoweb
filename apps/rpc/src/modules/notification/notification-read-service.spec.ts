@@ -1,4 +1,4 @@
-import { z } from "zod"
+import { FEEDBACK_NOTIFICATION } from "./definitions/feedback"
 import { EventEmitter } from "node:events"
 import type { DBHandle } from "@dotkomonline/db"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -87,22 +87,17 @@ describe("default feedback notification behavior", () => {
     eventEmitter.on(NEW_NOTIFICATION_EVENT, receiveNotification)
 
     await service.send(databaseHandle, {
-      definition: {
-        type: "NEW_FEEDBACK_FORM",
-        getSchema: () => z.object({}),
-        getNotification: () => ({
-          source: {
-            type: "GLOBAL",
-          },
-          title: notification.title,
-          shortDescription: notification.shortDescription,
-          link: {
-            type: "URL",
-            url: "https://online.ntnu.no/tilbakemelding/event-one",
-          },
-        }),
+      definition: FEEDBACK_NOTIFICATION,
+      data: {
+        event: {
+          id: "event-one",
+          title: "Test",
+          imageUrl: null,
+          start: timestamp,
+        },
+        organizerEmail: "organizer@example.com",
+        answerDeadline: timestamp,
       },
-      data: {},
       recipientUserIds: ["user-one"],
     })
 
