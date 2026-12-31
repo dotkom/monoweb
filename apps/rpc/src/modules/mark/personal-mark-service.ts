@@ -1,5 +1,6 @@
+import { MARK_NOTIFICATION } from "../notification/definitions/mark"
+import type { NotificationService } from "../notification/notification-service"
 import type { DBHandle } from "@dotkomonline/db"
-import { getLogger } from "@dotkomonline/logger"
 import {
   INDEFINITE_SUSPENSION_DURATION,
   type Mark,
@@ -9,16 +10,11 @@ import {
   type Punishment,
   SUSPENSION_MARK_WEIGHT,
   type VisiblePersonalMarkDetails,
-  formatMarkCount,
 } from "./mark"
 import type { UserId } from "../user/user"
-import { formatEmailSubject, getPunishmentExpiryDate } from "@dotkomonline/utils"
+import { getPunishmentExpiryDate } from "@dotkomonline/utils"
 import { isPast } from "date-fns"
 import { NotFoundError } from "../../error"
-import type { EmailService } from "../email/email-service"
-import { emails, getReplyToAddresses } from "../email/email-template"
-import { getGroupDisplayName } from "../group/group"
-import type { UserService } from "../user/user-service"
 import type { MarkService } from "./mark-service"
 import type { PersonalMarkRepository } from "./personal-mark-repository"
 
@@ -39,18 +35,13 @@ export interface PersonalMarkService {
   listVisibleInformationForUser(handle: DBHandle, userId: UserId): Promise<VisiblePersonalMarkDetails[]>
 
   findPunishmentByUserId(handle: DBHandle, userId: UserId): Promise<Punishment | null>
-
-  sendReceivedMarkEmail(handle: DBHandle, personalMark: PersonalMark): Promise<void>
 }
 
 export function getPersonalMarkService(
   personalMarkRepository: PersonalMarkRepository,
   markService: MarkService,
-  userService: UserService,
-  emailService: EmailService
+  notificationService: NotificationService
 ): PersonalMarkService {
-  const logger = getLogger("personal-mark-service")
-
   async function findActiveMarks(handle: DBHandle, userId: UserId): Promise<Mark[]> {
     const personalMarks = await personalMarkRepository.findManyByUserId(handle, userId)
     if (personalMarks.length === 0) {
@@ -71,6 +62,16 @@ export function getPersonalMarkService(
 
       return [mark]
     })
+  }
+
+  async function findActiveMarkStatus(handle: DBHandle, userId: UserId) {
+    const activeMarks = await findActiveMarks(handle, userId)
+    const totalMarkWeight = activeMarks.reduce((total, mark) => total + mark.weight, 0)
+
+    return {
+      totalMarkWeight,
+      isSuspended: totalMarkWeight >= SUSPENSION_MARK_WEIGHT,
+    }
   }
 
   return {
@@ -94,7 +95,22 @@ export function getPersonalMarkService(
       const mark = await markService.getById(handle, markId)
       const personalMark = await personalMarkRepository.create(handle, userId, mark.id, givenByUserId)
 
-      await this.sendReceivedMarkEmail(handle, personalMark)
+      const { totalMarkWeight, isSuspended } = await findActiveMarkStatus(handle, userId)
+      const isSuspension = mark.weight >= SUSPENSION_MARK_WEIGHT
+      const isIndefiniteSuspension = isSuspension && mark.duration >= INDEFINITE_SUSPENSION_DURATION
+      const endsAt = isIndefiniteSuspension ? null : getPunishmentExpiryDate(personalMark.createdAt, mark.duration)
+
+      await notificationService.send(handle, {
+        definition: MARK_NOTIFICATION,
+        recipientUserIds: [userId],
+        data: {
+          mark,
+          totalMarkWeight,
+          isSuspension,
+          isSuspended,
+          endsAt,
+        },
+      })
 
       return personalMark
     },
@@ -132,67 +148,25 @@ export function getPersonalMarkService(
     },
 
     async findPunishmentByUserId(handle, userId) {
-      const activeMarks = await findActiveMarks(handle, userId)
-      const currentMarkWeight = activeMarks.reduce((total, mark) => total + mark.weight, 0)
+      const { totalMarkWeight, isSuspended } = await findActiveMarkStatus(handle, userId)
 
-      if (currentMarkWeight >= SUSPENSION_MARK_WEIGHT) {
+      if (isSuspended) {
         return { delay: 0, suspended: true }
       }
 
-      if (currentMarkWeight >= 3) {
+      if (totalMarkWeight >= 3) {
         return { delay: 24, suspended: false }
       }
 
-      if (currentMarkWeight === 2) {
+      if (totalMarkWeight === 2) {
         return { delay: 4, suspended: false }
       }
 
-      if (currentMarkWeight === 1) {
+      if (totalMarkWeight === 1) {
         return { delay: 1, suspended: false }
       }
 
       return null
-    },
-
-    async sendReceivedMarkEmail(handle, personalMark) {
-      const user = await userService.getById(handle, personalMark.userId)
-      if (!user) {
-        throw new NotFoundError(`User(ID=${personalMark.userId}) not found`)
-      }
-
-      if (!user.email) {
-        logger.warn(`User(ID=${user.id}) does not have an email, cannot send received mark email`)
-        return
-      }
-
-      const mark = await markService.getById(handle, personalMark.markId)
-
-      const organizerEmails = mark.groups.map((g) => g.email).filter((email) => email !== null)
-      const markCountLabel = formatMarkCount(mark.weight)
-      const activeMarks = await findActiveMarks(handle, personalMark.userId)
-      const totalMarkWeight = activeMarks.reduce((total, activeMark) => total + activeMark.weight, 0)
-      const isSuspension = mark.weight >= SUSPENSION_MARK_WEIGHT
-      const endsAt =
-        isSuspension && mark.duration >= INDEFINITE_SUSPENSION_DURATION
-          ? null
-          : getPunishmentExpiryDate(personalMark.createdAt, mark.duration).toISOString()
-
-      await emailService.send({
-        replyTo: getReplyToAddresses(organizerEmails),
-        to: [user.email],
-        subject: formatEmailSubject(isSuspension ? "Du har blitt suspendert" : `Du har fått ${markCountLabel}`),
-        definition: emails.RECEIVED_MARK,
-        data: {
-          title: mark.title,
-          details: mark.details,
-          markCountLabel,
-          totalMarkCountLabel: formatMarkCount(totalMarkWeight),
-          responsibleGroups: mark.groups.map((group) => ({ name: getGroupDisplayName(group), email: group.email })),
-          isSuspension,
-          isSuspended: totalMarkWeight >= SUSPENSION_MARK_WEIGHT,
-          endsAt,
-        },
-      })
     },
   }
 }

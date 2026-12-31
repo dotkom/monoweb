@@ -249,7 +249,6 @@ export async function createServiceLayer(
   )
   const jobListingService = getJobListingService(jobListingRepository)
   const markService = getMarkService(markRepository)
-  const personalMarkService = getPersonalMarkService(personalMarkRepository, markService, userService, emailService)
   const paymentLedgerService = getPaymentLedgerService(
     paymentRepository,
     userRepository,
@@ -305,6 +304,7 @@ export async function createServiceLayer(
     taskSchedulingService,
     configuration.WEB_PUBLIC_ORIGIN
   )
+  const personalMarkService = getPersonalMarkService(personalMarkRepository, markService, notificationService)
   const attendanceService = getAttendanceService(
     eventEmitter,
     attendanceRepository,
