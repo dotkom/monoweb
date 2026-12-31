@@ -43,8 +43,8 @@ export const MainNavigation = ({ isOpen, onClose, panelContainer }: MainNavigati
             className={cn(
               "size-5",
               accent,
-              isOpen || pathname === href ? "text-accent" : INACTIVE_ICON_STYLE,
-              isOpen && "motion-safe:transition-colors motion-safe:duration-(--menu-duration)"
+              !isOpen && pathname !== href && INACTIVE_ICON_STYLE,
+              isOpen && "text-accent motion-safe:transition-colors motion-safe:duration-(--menu-duration)"
             )}
           />
           <Text element="span" className="font-title text-lg font-medium">
