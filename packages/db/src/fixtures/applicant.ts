@@ -141,7 +141,7 @@ function createUsers(faker: Faker) {
   const users: (Prisma.UserCreateManyInput & {
     id: string
     privacyPermissionsId: string
-    notificationPermissionsId: string
+    notificationSettingsId: string
     studyYear: number
   })[] = []
 
@@ -159,7 +159,7 @@ function createUsers(faker: Faker) {
       phone: `+47 ${faker.helpers.arrayElement(["4", "9"])}${faker.string.numeric(2)} ${faker.string.numeric(2)} ${faker.string.numeric(3)}`,
       gender: sex === "female" ? Gender.FEMALE : Gender.MALE,
       privacyPermissionsId: faker.string.uuid(),
-      notificationPermissionsId: faker.string.uuid(),
+      notificationSettingsId: faker.string.uuid(),
     }
 
     users.push(user)
@@ -478,10 +478,10 @@ export function getApplicantFixtures(currentTime = new Date()) {
       userId: user.id,
       attendanceVisible: true,
     })) satisfies Prisma.PrivacyPermissionsCreateManyInput[],
-    notificationPermissions: users.map((user) => ({
-      id: user.notificationPermissionsId,
+    notificationSettings: users.map((user) => ({
+      id: user.notificationSettingsId,
       userId: user.id,
-    })) satisfies Prisma.NotificationPermissionsCreateManyInput[],
+    })) satisfies Prisma.NotificationSettingsCreateManyInput[],
     groupMemberships,
     periods,
   }

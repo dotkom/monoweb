@@ -2,12 +2,15 @@ import type { DBHandle } from "@dotkomonline/db"
 import { beforeEach, describe, expect, it } from "vitest"
 import { mock, mockReset } from "vitest-mock-extended"
 import type { NotificationRecipientSelection } from "./notification"
+import { DEFAULT_NOTIFICATION_DELIVERY } from "./notification"
 import type { NotificationRecipientQueryRepository } from "./notification-recipient-query-repository"
 import { getNotificationRecipientResolver } from "./notification-recipient-resolver"
+import type { NotificationSettingsService } from "./notification-settings-service"
 
 const databaseHandle = mock<DBHandle>()
 const repository = mock<NotificationRecipientQueryRepository>()
-const resolver = getNotificationRecipientResolver(repository)
+const settingsService = mock<NotificationSettingsService>()
+const resolver = getNotificationRecipientResolver(repository, settingsService)
 const selection: NotificationRecipientSelection = {
   rules: [
     { type: "GROUP_MEMBERS", groupSlug: "group-1", includeFormerMembers: false },
@@ -23,7 +26,10 @@ beforeEach(() => {
 
     return { groupName: "Same name", userIds }
   })
-  repository.filterUserIdsByPreference.mockImplementation(async (_handle, userIds) => userIds)
+  mockReset(settingsService)
+  settingsService.findManyByUserIds.mockImplementation(async (_handle, userIds) => {
+    return new Map(userIds.map((userId) => [userId, { ...DEFAULT_NOTIFICATION_DELIVERY }]))
+  })
 })
 
 describe("recipient source rule indexes", () => {
@@ -89,8 +95,41 @@ describe("recipient source rule indexes", () => {
     expect(result.duplicateCount).toBe(1)
   })
 
+  it("resolves inbox and email audiences together", async () => {
+    const deliveries = [
+      { isEnabled: true, isEmailEnabled: false, isPushEnabled: true },
+      { isEnabled: false, isEmailEnabled: true, isPushEnabled: true },
+      { isEnabled: true, isEmailEnabled: true, isPushEnabled: false },
+    ]
+    settingsService.findManyByUserIds.mockResolvedValue(
+      new Map(
+        deliveries.map((delivery, index) => [
+          "user-" + (index + 1),
+          { ...DEFAULT_NOTIFICATION_DELIVERY, EVENT_UPDATE: delivery },
+        ])
+      )
+    )
+
+    const plan = await resolver.resolve(databaseHandle, selection, "EVENT_UPDATE")
+
+    expect(settingsService.findManyByUserIds).toHaveBeenCalledOnce()
+    expect(plan.recipients.map((recipient) => recipient.userId)).toEqual(["user-1", "user-3"])
+    expect(plan.emailUserIds).toEqual(new Set(["user-3"]))
+  })
+
   it("preserves source indexes when exclusions and preferences remove recipients", async () => {
-    repository.filterUserIdsByPreference.mockResolvedValue(["user-1"])
+    settingsService.findManyByUserIds.mockResolvedValue(
+      new Map([
+        ["user-1", { ...DEFAULT_NOTIFICATION_DELIVERY }],
+        [
+          "user-3",
+          {
+            ...DEFAULT_NOTIFICATION_DELIVERY,
+            BROADCAST: { ...DEFAULT_NOTIFICATION_DELIVERY.BROADCAST, isEnabled: false },
+          },
+        ],
+      ])
+    )
 
     const result = await resolver.resolve(databaseHandle, { ...selection, excludedUserIds: ["user-2"] }, "BROADCAST")
 

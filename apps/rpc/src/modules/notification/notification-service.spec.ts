@@ -56,7 +56,7 @@ describe("notification payload behavior", () => {
     },
   }
   const resourceCases = [
-    { source: { type: "EVENT", eventId: "event-1" }, notificationType: "NEW_EVENT" },
+    { source: { type: "EVENT", eventId: "event-1" }, notificationType: "EVENT_UPDATE" },
     { source: { type: "ARTICLE", articleSlug: "article-1" }, notificationType: "NEW_ARTICLE" },
     { source: { type: "GROUP", groupSlug: "group-1" }, notificationType: "NEW_INTEREST_GROUP" },
     { source: { type: "USER", userId: "user-1" }, notificationType: "NEW_MARK" },
@@ -79,6 +79,7 @@ describe("notification payload behavior", () => {
       duplicateCount: 0,
       excludedCount: 0,
       optedOutCount: 0,
+      emailUserIds: new Set<string>(),
     })
     sourceServices.eventService.getEventById.mockResolvedValue(mock({ id: "event-1", attendanceId: null }))
     sourceServices.articleService.getBySlug.mockResolvedValue(mock({ slug: "article-1" }))
@@ -192,6 +193,7 @@ describe("notification payload behavior", () => {
         duplicateCount: 0,
         excludedCount: 0,
         optedOutCount: 0,
+        emailUserIds: new Set<string>(),
       })
       repository.addRecipients.mockResolvedValue([
         { id: "recipient-1", userId: "new-member", notificationId: notification.id, readAt: null },
@@ -245,6 +247,7 @@ describe("notification payload behavior", () => {
         duplicateCount: 0,
         excludedCount: 0,
         optedOutCount: 0,
+        emailUserIds: new Set<string>(),
       })
 
       await expect(service.sendDraft(databaseHandle, draft.id, timestamp, "sender-1")).rejects.toBeInstanceOf(

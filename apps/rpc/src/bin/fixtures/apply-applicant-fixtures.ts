@@ -79,8 +79,8 @@ await db.$transaction(
     await handle.privacyPermissions.createMany({
       data: fixtures.privacyPermissions,
     })
-    await handle.notificationPermissions.createMany({
-      data: fixtures.notificationPermissions,
+    await handle.notificationSettings.createMany({
+      data: fixtures.notificationSettings,
     })
     await handle.groupMembership.createMany({
       data: fixtures.groupMemberships,

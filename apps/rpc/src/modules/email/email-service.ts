@@ -21,7 +21,7 @@ const EmailAttachmentSchema = z.object({
 
 export type EmailAttachment = z.infer<typeof EmailAttachmentSchema>
 
-const EmailMessageSchema = z.object({
+export const EmailMessageSchema = z.object({
   fromEmailAddress: z.email(),
   fromName: z
     .string()
@@ -34,16 +34,16 @@ const EmailMessageSchema = z.object({
   cc: z.email().array(),
   bcc: z.email().array(),
   subject: z.string(),
-  type: z.custom<EmailType>(),
+  type: z.enum(Object.keys(emails) as EmailType[]),
   data: z.any(),
   attachments: EmailAttachmentSchema.array().default([]),
 })
 
 // In order to keep email sizes relatively small, and to prevent spam detection we batch the emails with 25 BCC recipients at a time
-const EMAIL_RECIPIENT_BATCH_SIZE = 25
+export const EMAIL_RECIPIENT_BATCH_SIZE = 25
 
 // biome-ignore lint/suspicious/noExplicitAny: used for type inference only
-interface EmailSendOptions<TDef extends EmailTemplate<any, any>> {
+export interface EmailSendOptions<TDef extends EmailTemplate<any, any>> {
   /**
    * The email address of the sender.
    */

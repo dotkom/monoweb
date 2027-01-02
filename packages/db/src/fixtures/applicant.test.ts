@@ -71,7 +71,7 @@ test("bulk users have contact details and never collide with the primary fixture
     assert.ok((user.name ?? "").length > 0)
   }
 
-  for (const users of [fixtures.memberships, fixtures.privacyPermissions, fixtures.notificationPermissions]) {
+  for (const users of [fixtures.memberships, fixtures.privacyPermissions, fixtures.notificationSettings]) {
     assert.deepEqual(new Set(users.map((row) => row.userId)), new Set(fixtures.users.map((user) => user.id)))
   }
 })

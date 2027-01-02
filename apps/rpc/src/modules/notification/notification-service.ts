@@ -122,6 +122,7 @@ export interface NotificationService {
   getRecipientStats(handle: DBHandle, notificationId: NotificationId): Promise<NotificationRecipientStats>
 
   findManyForUser(handle: DBHandle, userId: UserId, page: Pageable): Promise<UserNotification[]>
+  findForUser(handle: DBHandle, userId: UserId, notificationId: NotificationId): Promise<UserNotification | null>
   countUnreadForUser(handle: DBHandle, userId: UserId): Promise<number>
 
   markAsRead(handle: DBHandle, notificationId: NotificationId, userId: UserId): Promise<boolean>
@@ -429,6 +430,10 @@ export function getNotificationService(
       await this.getById(handle, notificationId)
 
       return await notificationRepository.getRecipientStats(handle, notificationId)
+    },
+
+    async findForUser(handle, userId, notificationId) {
+      return await notificationRepository.findForUser(handle, userId, notificationId)
     },
 
     async findManyForUser(handle, userId, page) {

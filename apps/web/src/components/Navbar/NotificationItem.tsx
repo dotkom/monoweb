@@ -4,24 +4,40 @@ import { Link } from "@/components/link"
 import { useCompactRelativeTime } from "@/utils/countdown/use-compact-relative-time"
 import { useMarkNotificationAsReadWhenVisible } from "@/utils/use-mark-notification-as-read-when-visible"
 import { getGroupDisplayName } from "@dotkomonline/rpc/group"
-import {
-  getNotificationTypeConfiguration,
-  type Notification,
-  type NotificationColor,
-} from "@dotkomonline/rpc/notification"
+import type { Notification, NotificationType } from "@dotkomonline/rpc/notification"
 import { Button, Text, cn } from "@dotkomonline/ui"
 import { createNotificationPageUrl } from "@dotkomonline/utils"
 import { IconCheck } from "@tabler/icons-react"
 import type { MouseEvent, PropsWithChildren } from "react"
 
-const notificationAccentClasses = {
+const NOTIFICATION_ACCENT_CLASSES = {
   blue: "bg-blue-200 dark:bg-blue-400/33",
   purple: "bg-purple-200 dark:bg-purple-400/33",
   green: "bg-green-200 dark:bg-green-400/33",
   red: "bg-red-200 dark:bg-red-400/33",
   gray: "bg-gray-200 dark:bg-stone-500/33",
   yellow: "bg-yellow-200 dark:bg-yellow-400/33",
-} as const satisfies Record<NotificationColor, string>
+} as const
+
+const NOTIFICATION_TYPE_COLORS = {
+  BROADCAST: NOTIFICATION_ACCENT_CLASSES.blue,
+  BROADCAST_IMPORTANT: NOTIFICATION_ACCENT_CLASSES.blue,
+  EVENT_REMINDER: NOTIFICATION_ACCENT_CLASSES.purple,
+  EVENT_UPDATE: NOTIFICATION_ACCENT_CLASSES.purple,
+  ATTENDANCE_REGISTRATION: NOTIFICATION_ACCENT_CLASSES.green,
+  ATTENDANCE_DEREGISTRATION: NOTIFICATION_ACCENT_CLASSES.red,
+  ATTENDANCE_REGISTRATION_FROM_QUEUE: NOTIFICATION_ACCENT_CLASSES.green,
+  ATTENDANCE_QUEUE_UPDATE: NOTIFICATION_ACCENT_CLASSES.gray,
+  ATTENDANCE_COMPLETION_FAILED: NOTIFICATION_ACCENT_CLASSES.red,
+  NEW_ARTICLE: NOTIFICATION_ACCENT_CLASSES.gray,
+  NEW_INTEREST_GROUP: NOTIFICATION_ACCENT_CLASSES.gray,
+  NEW_JOB_LISTING: NOTIFICATION_ACCENT_CLASSES.gray,
+  NEW_OFFLINE: NOTIFICATION_ACCENT_CLASSES.gray,
+  NEW_MARK: NOTIFICATION_ACCENT_CLASSES.red,
+  NEW_FEEDBACK_FORM: NOTIFICATION_ACCENT_CLASSES.yellow,
+  NEW_SIDEQUEST: NOTIFICATION_ACCENT_CLASSES.gray,
+  SIDEQUEST_REQUEST_REVIEWED: NOTIFICATION_ACCENT_CLASSES.gray,
+} as const satisfies Record<NotificationType, string>
 
 export type NotificationItemNotification = Pick<
   Notification,
@@ -50,7 +66,7 @@ export function NotificationItem({
   const isUnread = readAt === null
   const actorGroupName = notification.actorGroup === null ? null : getGroupDisplayName(notification.actorGroup)
   const relativeCreatedAt = useCompactRelativeTime(notification.sentAt ?? notification.createdAt)
-  const notificationConfiguration = getNotificationTypeConfiguration(notification.type)
+  const notificationColor = NOTIFICATION_TYPE_COLORS[notification.type]
   const elementReference = useMarkNotificationAsReadWhenVisible<HTMLElement>({
     notificationId: notification.id,
     readAt,
@@ -81,10 +97,7 @@ export function NotificationItem({
 
       <span
         aria-hidden
-        className={cn(
-          "pointer-events-none relative w-1 shrink-0 self-stretch rounded-full",
-          notificationAccentClasses[notificationConfiguration.color]
-        )}
+        className={cn("pointer-events-none relative w-1 shrink-0 self-stretch rounded-full", notificationColor)}
       />
 
       <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col gap-2">
