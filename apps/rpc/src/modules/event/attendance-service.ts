@@ -1,3 +1,4 @@
+import { FEEDBACK_NOTIFICATION } from "../notification/definitions/feedback"
 import { ATTENDANCE_NOTIFICATIONS } from "../notification/definitions/attendance"
 import type { NotificationService } from "../notification/notification-service"
 import { TZDate } from "@date-fns/tz"
@@ -96,7 +97,7 @@ import { type Membership, type User, type UserId, findActiveMembership } from ".
 import type { UserService } from "../user/user-service"
 
 import type { AttendanceRepository } from "./attendance-repository"
-import { type Event, findFirstHostingGroupEmail, getOrganizerEmails } from "./event"
+import { type Event, findFirstHostingGroupEmail, findHostingCommitteeWithEmail, getOrganizerEmails } from "./event"
 import type { EventService } from "./event-service"
 
 const QUEUE_NOTIFICATION_POSITION = 2
@@ -1829,42 +1830,26 @@ export function getAttendanceService(
 
         const attendance = await this.getAttendanceById(client, event.attendanceId)
 
-        const attendees = attendance.attendees
-        const attendedAttendees = attendees.filter((attendee) => attendee.attendedAt !== null)
-
         const answers = await feedbackAnswerService.findManyByFeedbackFormId(client, feedbackForm.id)
+        const answeredAttendeeIds = new Set(answers.map((answer) => answer.attendeeId))
+        const recipientUserIds = attendance.attendees
+          .filter((attendee) => attendee.attendedAt !== null && !answeredAttendeeIds.has(attendee.id))
+          .map((attendee) => attendee.userId)
 
-        const attendeesWithoutAnswers = attendedAttendees.filter(
-          (attendee) => !answers.some((answer) => answer.attendeeId === attendee.id)
-        )
-        const bcc = attendeesWithoutAnswers.map((attendee) => attendee.user.email).filter((email) => email !== null)
-
-        if (bcc.length === 0) {
+        if (recipientUserIds.length === 0) {
           return
         }
 
-        const hostingGroupEmail = findFirstHostingGroupEmail(event) ?? "bedkom@online.ntnu.no"
-        logger.info(
-          "Sending feedback form email for Event(ID=%s) to %d attendees from email %s",
-          event.id,
-          bcc.length,
-          hostingGroupEmail
-        )
-
-        await emailService.send({
-          fromEmailAddress: hostingGroupEmail,
-          bcc,
-          subject: formatEmailSubject(`Tilbakemelding på ${event.title}`),
-          definition: emails.FEEDBACK_FORM_LINK,
-          data: {
-            eventName: event.title,
-            eventLink: createAbsoluteEventPageUrl(configuration.WEB_PUBLIC_ORIGIN, event.id, event.title),
-            eventImageUrl: event.imageUrl,
-            feedbackLink: `${configuration.WEB_PUBLIC_ORIGIN}/tilbakemelding/${event.id}`,
-            eventStart: event.start.toISOString(),
-            feedbackDeadline: feedbackForm.answerDeadline.toISOString(),
-            organizerEmail: hostingGroupEmail,
-          },
+        await client.$transaction(async (handle) => {
+          await notificationService.send(handle, {
+            definition: FEEDBACK_NOTIFICATION,
+            recipientUserIds,
+            data: {
+              event,
+              organizerEmail: findHostingCommitteeWithEmail(event)?.email ?? "bedkom@online.ntnu.no",
+              answerDeadline: feedbackForm.answerDeadline,
+            },
+          })
         })
       })
 
