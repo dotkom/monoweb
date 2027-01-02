@@ -1,5 +1,6 @@
 "use client"
 
+import { getDraftNotificationType } from "@dotkomonline/rpc/notification"
 import { useAuthorization } from "@admin/auth/authorization-context"
 import { canEditNotification } from "@dotkomonline/rpc/notification-permissions"
 import { Button, Text } from "@dotkomonline/ui"
@@ -20,7 +21,8 @@ export function NotificationDraftRecipients() {
   const authorization = useAuthorization()
   const canManage = canEditNotification(authorization, notification)
   const saveRecipients = useSaveNotificationDraftRecipientsMutation()
-  const recipientPreview = useRecipientSelectionPreview(recipientSelection, notification.type)
+  const deliveryType = getDraftNotificationType(notification, recipientSelection)
+  const recipientPreview = useRecipientSelectionPreview(recipientSelection, deliveryType)
 
   const saveSelection = () => saveRecipients.mutate({ id: notification.id, recipientSelection })
 
@@ -32,11 +34,12 @@ export function NotificationDraftRecipients() {
     <div className="flex flex-col gap-4">
       <Text className="text-sm text-muted-foreground">
         Mottakerreglene lagres i utkastet. Ingen blir varslet før du sender.
+        {deliveryType === "EVENT_UPDATE" && " Deltakernes innstillinger for oppdateringer om arrangementet gjelder."}
       </Text>
       <RecipientSelectionBuilder
         value={recipientSelectionDraft}
         onChange={setRecipientSelectionDraft}
-        type={notification.type}
+        type={deliveryType}
       />
 
       {hasIncompleteRecipientRules && (

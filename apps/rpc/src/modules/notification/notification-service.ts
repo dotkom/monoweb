@@ -16,7 +16,6 @@ import { DEFAULT_EMAIL_FROM_EMAIL_ADDRESS, emails } from "../email/email-templat
 import { getGroupDisplayName } from "../group/group"
 import { scheduleNotificationEmail } from "./notification-tasks"
 import type { UserId } from "../user/user"
-import { hasCompleteNotificationMessage, NotificationUpdateSchema } from "./notification"
 import type {
   Notification,
   NotificationDraftCreate,
@@ -34,6 +33,7 @@ import type {
   NotificationUpdate,
   UserNotification,
 } from "./notification"
+import { getDraftNotificationType, hasCompleteNotificationMessage, NotificationUpdateSchema } from "./notification"
 import type { NotificationEmail, NotificationSendInput } from "./notification-definition"
 import type { NotificationDeliveryPlan, NotificationRecipientResolver } from "./notification-recipient-resolver"
 import type { NotificationRepository } from "./notification-repository"
@@ -280,7 +280,20 @@ export function getNotificationService(
         throw new InvalidArgumentError("Save at least one recipient rule before sending")
       }
 
-      const resolution = await recipientResolver.resolve(handle, recipientSelection, draft.type)
+      const type = getDraftNotificationType(draft, recipientSelection)
+
+      if (type === "EVENT_UPDATE" && draft.link.type === "EVENT") {
+        const event = await sourceServices.eventService.getEventById(handle, draft.link.eventId)
+        const hasUnrelatedAudience = recipientSelection.rules.some(
+          (rule) => rule.type !== "EVENT_ATTENDEES" || rule.attendanceId !== event.attendanceId
+        )
+
+        if (hasUnrelatedAudience) {
+          throw new InvalidArgumentError("An event update can only target attendees of its own event")
+        }
+      }
+
+      const resolution = await recipientResolver.resolve(handle, recipientSelection, type)
 
       if (resolution.recipients.length === 0) {
         throw new InvalidArgumentError("The recipient selection does not match any recipients")
@@ -291,6 +304,7 @@ export function getNotificationService(
 
       const notification = await notificationRepository.publishDraft(handle, notificationId, {
         expectedUpdatedAt,
+        type,
         recipientSelection,
         content,
         sentAt: getCurrentUTC(),

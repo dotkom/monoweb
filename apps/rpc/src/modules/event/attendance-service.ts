@@ -76,7 +76,7 @@ import type { EmailService } from "../email/email-service"
 import { DEFAULT_EMAIL_FROM_EMAIL_ADDRESS, emails } from "../email/email-template"
 import type { FeedbackFormAnswerService } from "../feedback-form/feedback-form-answer-service"
 import type { FeedbackFormService } from "../feedback-form/feedback-form-service"
-import { getGroupDisplayName } from "../group/group"
+import { EVENT_UPDATE_NOTIFICATION } from "../notification/definitions/event-update"
 import {
   DEFAULT_MARK_DURATION,
   INDEFINITE_SUSPENSION_DURATION,
@@ -97,7 +97,7 @@ import { type Membership, type User, type UserId, findActiveMembership } from ".
 import type { UserService } from "../user/user-service"
 
 import type { AttendanceRepository } from "./attendance-repository"
-import { type Event, findFirstHostingGroupEmail, findHostingCommitteeWithEmail, getOrganizerEmails } from "./event"
+import { type Event, findHostingCommitteeWithEmail, getOrganizerEmails } from "./event"
 import type { EventService } from "./event-service"
 
 const QUEUE_NOTIFICATION_POSITION = 2
@@ -323,7 +323,7 @@ export interface AttendanceService {
     mergeTime: TZDate | null
   ): Promise<TaskId | null>
 
-  notifyAttendees(handle: DBHandle, attendanceId: AttendanceId, message: string, title: string): Promise<void>
+  notifyAttendees(handle: DBHandle, event: Event, message: string, title: string, createdById: UserId): Promise<void>
 
   executeChargeAttendeeTask(client: DBClient, task: InferTaskData<typeof PAYMENT_TASKS.CHARGE_ATTENDEE>): Promise<void>
   executeFinalizeAttendeeRegistrationTask(
@@ -1524,9 +1524,12 @@ export function getAttendanceService(
       return await this.scheduleMergeEventPoolsTask(handle, attendanceId, mergeTime)
     },
 
-    async notifyAttendees(handle, attendanceId, message, title) {
-      const attendance = await this.getAttendanceById(handle, attendanceId)
-      const event = await eventService.getByAttendanceId(handle, attendanceId)
+    async notifyAttendees(handle, event, message, title, createdById) {
+      if (event.attendanceId === null) {
+        throw new FailedPreconditionError("Event does not have attendance")
+      }
+
+      const attendance = await this.getAttendanceById(handle, event.attendanceId)
 
       if (isBefore(getCurrentUTC(), attendance.registerStart)) {
         throw new IllegalStateError(
@@ -1534,69 +1537,38 @@ export function getAttendanceService(
         )
       }
 
-      const hostingGroupEmail = findFirstHostingGroupEmail(event)
-
-      if (hostingGroupEmail === null) {
-        logger.warn(
-          "Notification email sent for Event(ID=%s, Name=%s) did not have sufficient organizer email so %s was used.",
-          event.id,
-          event.title,
-          DEFAULT_EMAIL_FROM_EMAIL_ADDRESS
-        )
+      if (attendance.attendees.length === 0) {
+        return
       }
 
-      const sourceEmail = hostingGroupEmail ?? DEFAULT_EMAIL_FROM_EMAIL_ADDRESS
-      const senderGroup = event.hostingGroups.find(
-        (group) => group.email === sourceEmail && (group.type === "COMMITTEE" || group.type === "NODE_COMMITTEE")
-      )
-
-      const fromName = senderGroup === undefined ? undefined : getGroupDisplayName(senderGroup)
-
-      // We send the same email to all registered attendees, and then send a personalized email to all attendees in the
-      // queue with their position in the queue
-      const deliveries: { recipientEmails: string[]; queuePosition: number | null }[] = []
-      const registeredEmails: string[] = []
+      const sender = findHostingCommitteeWithEmail(event)
+      const queuePositions = new Map<UserId, number>()
 
       for (const attendee of attendance.attendees) {
-        if (attendee.user.email === null) {
-          continue
-        }
-
         if (attendee.registeredAt !== null) {
-          registeredEmails.push(attendee.user.email)
-
           continue
         }
 
-        const queuePosition = getAttendeeQueuePosition(attendance, attendee.user)
+        const position = getAttendeeQueuePosition(attendance, attendee.user)
 
-        deliveries.push({ recipientEmails: [attendee.user.email], queuePosition })
+        if (position !== null) {
+          queuePositions.set(attendee.userId, position)
+        }
       }
 
-      // We add all the registered attendees into the same delivery, since they all receive the same message
-      if (registeredEmails.length > 0) {
-        deliveries.unshift({ recipientEmails: registeredEmails, queuePosition: null })
-      }
-
-      const sendPromises = deliveries.map((delivery) => {
-        return emailService.send({
-          fromEmailAddress: sourceEmail,
-          replyTo: [sourceEmail],
-          bcc: delivery.recipientEmails,
-          subject: formatEmailSubject(title),
-          definition: emails.EVENT_MESSAGE,
-          data: {
-            eventName: event.title,
-            eventLink: createAbsoluteEventPageUrl(configuration.WEB_PUBLIC_ORIGIN, event.id, event.title),
-            eventImageUrl: event.imageUrl,
-            message,
-            queuePosition: delivery.queuePosition,
-          },
-          fromName,
-        })
+      await notificationService.send(handle, {
+        definition: EVENT_UPDATE_NOTIFICATION,
+        recipientUserIds: attendance.attendees.map((attendee) => attendee.userId),
+        actorGroupId: sender?.slug,
+        createdById,
+        data: {
+          event,
+          sender,
+          title,
+          message,
+          queuePositions,
+        },
       })
-
-      await Promise.all(sendPromises)
     },
 
     async executeChargeAttendeeTask(client, { attendeeId, paymentAttemptId }) {

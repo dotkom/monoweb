@@ -214,6 +214,82 @@ describe("attendance integration tests", async () => {
     }
   })
 
+  it("publishes event updates to eligible inboxes and queues only the requested emails", async () => {
+    const { pool, attendance, event, user } = await createAttendanceRegistrationContext()
+    const group = await core.groupService.create(dbClient, getMockGroup())
+    const attendees = [
+      { id: "enabled", username: "enabled", email: "enabled@example.com" },
+      { id: "muted", username: "muted", email: "muted@example.com" },
+      { id: "disabled", username: "disabled", email: "disabled@example.com" },
+      { id: "no-address", username: "no-address", email: null },
+    ]
+    await dbClient.user.createMany({
+      data: attendees,
+    })
+    await dbClient.attendee.createMany({
+      data: attendees.map((attendee) => ({
+        attendanceId: attendance.id,
+        attendancePoolId: pool.id,
+        userId: attendee.id,
+        registeredAt: getCurrentUTC(),
+      })),
+    })
+
+    const settings = await core.notificationSettingsService.getByUserId(dbClient, "muted")
+
+    await core.notificationSettingsService.upsert(dbClient, "muted", {
+      ...settings,
+      EVENT_UPDATE: { ...settings.EVENT_UPDATE, isEmailEnabled: false },
+    })
+    await core.notificationSettingsService.upsert(dbClient, "disabled", {
+      ...settings,
+      EVENT_UPDATE: { ...settings.EVENT_UPDATE, isEnabled: false },
+    })
+
+    const draft = await core.notificationService.createDraft(dbClient, {
+      type: "BROADCAST",
+      source: { type: "EVENT", eventId: event.id },
+      link: { type: "NONE" },
+      title: "New location",
+      shortDescription: "Meet in the lobby",
+      content: "",
+      actorGroupId: group.slug,
+      createdById: user.id,
+      recipientSelection: null,
+    })
+    const publish = (handle: DBHandle) => core.notificationService.sendDraft(handle, draft.id, draft.updatedAt, user.id)
+
+    await expect(
+      dbClient.$transaction(async (handle) => {
+        await publish(handle)
+
+        throw new Error("Rollback")
+      })
+    ).rejects.toThrow("Rollback")
+
+    expect(await dbClient.notificationRecipient.count()).toBe(0)
+    expect(await dbClient.task.count()).toBe(0)
+
+    const { notification } = await dbClient.$transaction(publish)
+    const recipients = await dbClient.notificationRecipient.findMany({
+      where: {
+        notificationId: notification.id,
+      },
+      orderBy: {
+        userId: "asc",
+      },
+    })
+    const tasks = await dbClient.task.findMany({
+      where: {
+        type: "SEND_NOTIFICATION_EMAIL",
+      },
+    })
+
+    expect(notification.type).toBe("EVENT_UPDATE")
+    expect(recipients.map((recipient) => recipient.userId)).toEqual(["enabled", "muted", "no-address"])
+    expect(tasks).toMatchObject([{ payload: { bcc: ["enabled@example.com"] } }])
+  })
+
   it("commits bulk promotions together and prepares payment only when the worker runs", async () => {
     const { pool, attendance } = await createAttendanceRegistrationContext({ capacity: 1 })
     await dbClient.attendance.update({

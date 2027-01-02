@@ -250,6 +250,47 @@ describe("notification payload behavior", () => {
       expect(result.recipientCount).toBe(1)
     })
 
+    const attendees = NotificationRecipientSelectionSchema.parse({
+      rules: [{ type: "EVENT_ATTENDEES", attendanceId: "attendance-1", reservationStatus: "ALL" }],
+    })
+    const eventDraft: NotificationManagement = {
+      ...draft,
+      link: { type: "EVENT", eventId: "event-1" },
+      draftRecipientSelection: attendees,
+    }
+
+    it("applies and saves event update preferences for messages to the event's attendees", async () => {
+      repository.findById.mockResolvedValue(eventDraft)
+      sourceServices.eventService.getEventById.mockResolvedValue(mock({ id: "event-1", attendanceId: "attendance-1" }))
+
+      await service.sendDraft(databaseHandle, draft.id, timestamp, "sender-1")
+
+      expect(recipientResolver.resolve).toHaveBeenCalledWith(databaseHandle, attendees, "EVENT_UPDATE")
+      expect(repository.publishDraft).toHaveBeenCalledWith(
+        databaseHandle,
+        draft.id,
+        expect.objectContaining({ type: "EVENT_UPDATE" })
+      )
+    })
+
+    it("rejects updates targeting attendees of a different event", async () => {
+      repository.findById.mockResolvedValue(eventDraft)
+      sourceServices.eventService.getEventById.mockResolvedValue(mock({ id: "event-1", attendanceId: "attendance-2" }))
+
+      await expect(service.sendDraft(databaseHandle, draft.id, timestamp, "sender-1")).rejects.toBeInstanceOf(
+        InvalidArgumentError
+      )
+      expect(repository.publishDraft).not.toHaveBeenCalled()
+    })
+
+    it("keeps important attendee messages mandatory in the inbox", async () => {
+      repository.findById.mockResolvedValue({ ...eventDraft, type: "BROADCAST_IMPORTANT" })
+
+      await service.sendDraft(databaseHandle, draft.id, timestamp, "sender-1")
+
+      expect(recipientResolver.resolve).toHaveBeenCalledWith(databaseHandle, attendees, "BROADCAST_IMPORTANT")
+    })
+
     it("does not send an incomplete draft", async () => {
       repository.findById.mockResolvedValue({ ...draft, shortDescription: "" })
 
