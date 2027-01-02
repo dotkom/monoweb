@@ -322,7 +322,7 @@ export async function createServiceLayer(
       jobListingService,
     },
     eventEmitter,
-    emailService,
+    taskSchedulingService,
     configuration.WEB_PUBLIC_ORIGIN
   )
   const contestService = getContestService(contestRepository)

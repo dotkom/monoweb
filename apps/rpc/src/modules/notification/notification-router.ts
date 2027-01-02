@@ -2,7 +2,6 @@ import { BasePaginateInputSchema, PaginateInputSchema } from "@dotkomonline/util
 import type { inferProcedureInput, inferProcedureOutput } from "@trpc/server"
 import { z } from "zod"
 import { permitIf } from "../../authorization"
-import { FailedPreconditionError } from "../../error"
 import { withAuditLogEntry, withAuthentication, withDatabaseTransaction } from "../../middlewares"
 import { canManageArticles } from "../../permissions/article-permissions"
 import { canManageJobListings } from "../../permissions/job-listing-permissions"
@@ -438,29 +437,6 @@ const sendDraftProcedure = procedure
     return result
   })
 
-const sendNotificationEmailProcedure = procedure
-  .input(
-    z.object({
-      id: NotificationSchema.shape.id,
-      expectedSentAt: z.date(),
-    })
-  )
-  .use(withAuthentication())
-  .mutation(async ({ input, ctx: context }) => {
-    const notification = await context.notificationService.getById(context.prisma, input.id)
-
-    await context.addAuthorizationGuard(
-      permitIf((principal) => canSendNotification(principal, notification)),
-      input
-    )
-
-    if (notification.status !== "SENT" || notification.sentAt?.getTime() !== input.expectedSentAt.getTime()) {
-      throw new FailedPreconditionError("The notification has not been sent or has changed. Refresh and try again.")
-    }
-
-    await context.notificationService.sendEmail(context.prisma, notification)
-  })
-
 const editNotificationProcedure = procedure
   .input(
     z.object({
@@ -671,7 +647,6 @@ export const notificationRouter = t.router({
   createDraft: createNotificationDraftProcedure,
   saveDraftRecipients: saveDraftRecipientsProcedure,
   sendDraft: sendDraftProcedure,
-  sendEmail: sendNotificationEmailProcedure,
   edit: editNotificationProcedure,
   delete: deleteNotificationProcedure,
   findRecipients: findRecipientsProcedure,

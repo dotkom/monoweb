@@ -6,15 +6,16 @@ import {
   createAbsoluteNotificationPageUrl,
   formatEmailSubject,
   getCurrentUTC,
-  richTextToPlainText,
   type Pageable,
+  richTextToPlainText,
 } from "@dotkomonline/utils"
 import { z } from "zod"
 import { FailedPreconditionError, InvalidArgumentError, NotFoundError } from "../../error"
-import type { EmailService } from "../email/email-service"
+import type { TaskSchedulingService } from "../task/task-scheduling-service"
 import { DEFAULT_EMAIL_FROM_EMAIL_ADDRESS, emails } from "../email/email-template"
 import { getGroupDisplayName, type GroupId } from "../group/group"
 import type { TaskId } from "../task/task"
+import { scheduleNotificationEmail } from "./notification-tasks"
 import type { UserId } from "../user/user"
 import { hasCompleteNotificationMessage, NotificationUpdateSchema } from "./notification"
 import type {
@@ -25,10 +26,10 @@ import type {
   NotificationId,
   NotificationManagement,
   NotificationRecipient,
-  NotificationRecipientListItem,
   NotificationRecipientFilterQuery,
-  NotificationRecipientSelection,
+  NotificationRecipientListItem,
   NotificationRecipientPreviewOptions,
+  NotificationRecipientSelection,
   NotificationRecipientSelectionPreview,
   NotificationRecipientStats,
   NotificationType,
@@ -36,7 +37,8 @@ import type {
   NotificationUpdate,
   UserNotification,
 } from "./notification"
-import type { NotificationRecipientResolver } from "./notification-recipient-resolver"
+import type { NotificationEmail } from "./notification-definition"
+import type { NotificationDeliveryPlan, NotificationRecipientResolver } from "./notification-recipient-resolver"
 import type { NotificationRepository } from "./notification-repository"
 import { getNotificationSourceResolver, type NotificationSourceServices } from "./notification-source-resolver"
 
@@ -89,7 +91,6 @@ export interface NotificationService {
    * added automatically.
    */
   send(handle: DBHandle, input: NotificationSendInput): Promise<NotificationSendResult>
-  sendEmail(handle: DBHandle, notification: NotificationManagement): Promise<void>
   /**
    * Resolve a recipient selection without writing anything, so the UI can show who would be notified.
    */
@@ -142,7 +143,7 @@ export function getNotificationService(
   recipientResolver: NotificationRecipientResolver,
   sourceServices: NotificationSourceServices,
   eventEmitter: EventEmitter,
-  emailService: EmailService,
+  taskSchedulingService: TaskSchedulingService,
   webOrigin: string
 ): NotificationService {
   const logger = getLogger("notification-service")
@@ -169,12 +170,55 @@ export function getNotificationService(
     }
   }
 
+  function getDefaultEmail(notification: NotificationManagement): NotificationEmail {
+    const group = notification.actorGroup
+    const groupEmail = group?.email ?? null
+    const sourceEmail =
+      groupEmail !== null && z.email().safeParse(groupEmail).success ? groupEmail : DEFAULT_EMAIL_FROM_EMAIL_ADDRESS
+    const senderName = group === null ? "Linjeforeningen Online" : getGroupDisplayName(group)
+    const notificationUrl = createAbsoluteNotificationPageUrl(webOrigin, notification.id)
+    const linkUrl = notification.link.type === "URL" ? notification.link.url : null
+
+    return {
+      fromEmailAddress: sourceEmail,
+      replyTo: [sourceEmail],
+      subject: formatEmailSubject(notification.title),
+      definition: emails.NOTIFICATION,
+      data: {
+        title: notification.title,
+        message: notification.content,
+        senderName,
+        notificationUrl,
+        linkUrl,
+      },
+      fromName: group === null ? undefined : senderName,
+    }
+  }
+
   async function deliverNotification(
     handle: DBHandle,
     notification: NotificationManagement,
-    userIds: UserId[]
+    plan: NotificationDeliveryPlan,
+    getEmail?: () => NotificationEmail
   ): Promise<number> {
+    const userIds = plan.recipients.map((recipient) => recipient.userId)
     const recipients = await notificationRepository.addRecipients(handle, notification.id, userIds)
+
+    const emailUserIds = recipients
+      .filter((recipient) => plan.emailUserIds.has(recipient.userId))
+      .map((recipient) => recipient.userId)
+
+    if (emailUserIds.length > 0) {
+      const addresses = await notificationRepository.findRecipientEmails(handle, notification.id, emailUserIds)
+      const validAddresses = addresses.filter(({ email }) => z.email().safeParse(email).success)
+
+      if (validAddresses.length > 0) {
+        const email = getEmail?.() ?? getDefaultEmail(notification)
+
+        await scheduleNotificationEmail(handle, taskSchedulingService, email, validAddresses)
+      }
+    }
+
     emitNewNotifications(recipients, toInboxNotification(notification))
 
     return recipients.length
@@ -200,42 +244,6 @@ export function getNotificationService(
   }
 
   return {
-    async sendEmail(handle, notification) {
-      const recipientEmailAddresses = await notificationRepository.findRecipientEmails(handle, notification.id)
-
-      const recipientEmails = [
-        ...new Set(recipientEmailAddresses.filter((email) => z.email().safeParse(email).success)),
-      ]
-
-      if (recipientEmails.length === 0) {
-        return
-      }
-
-      const group = notification.actorGroup
-      const groupEmail = group?.email ?? null
-      const sourceEmail =
-        groupEmail !== null && z.email().safeParse(groupEmail).success ? groupEmail : DEFAULT_EMAIL_FROM_EMAIL_ADDRESS
-      const senderName = group === null ? "Linjeforeningen Online" : getGroupDisplayName(group)
-      const notificationUrl = createAbsoluteNotificationPageUrl(webOrigin, notification.id)
-      const linkUrl = notification.link.type === "URL" ? notification.link.url : null
-
-      await emailService.send({
-        fromEmailAddress: sourceEmail,
-        replyTo: [sourceEmail],
-        bcc: recipientEmails,
-        subject: formatEmailSubject(notification.title),
-        definition: emails.NOTIFICATION,
-        data: {
-          title: notification.title,
-          message: notification.content,
-          senderName,
-          notificationUrl,
-          linkUrl,
-        },
-        fromName: group === null ? undefined : senderName,
-      })
-    },
-
     async createDraft(handle, input) {
       const { link, defaultRecipientSelection } = await sourceResolver.resolve(handle, input)
       const draftRecipientSelection = input.recipientSelection ?? defaultRecipientSelection
@@ -289,9 +297,8 @@ export function getNotificationService(
       }
 
       const resolution = await recipientResolver.resolve(handle, recipientSelection, draft.type)
-      const recipientUserIds = resolution.recipients.map((recipient) => recipient.userId)
 
-      if (recipientUserIds.length === 0) {
+      if (resolution.recipients.length === 0) {
         throw new InvalidArgumentError("The recipient selection does not match any recipients")
       }
 
@@ -310,7 +317,7 @@ export function getNotificationService(
         throw new FailedPreconditionError("The draft has changed or has already been sent. Refresh and try again.")
       }
 
-      const recipientCount = await deliverNotification(handle, notification, recipientUserIds)
+      const recipientCount = await deliverNotification(handle, notification, resolution)
 
       return { notification, recipientCount }
     },
@@ -335,8 +342,7 @@ export function getNotificationService(
         taskId: input.taskId ?? null,
       })
 
-      const recipientUserIds = recipientResolution.recipients.map((recipient) => recipient.userId)
-      const recipientCount = await deliverNotification(handle, notification, recipientUserIds)
+      const recipientCount = await deliverNotification(handle, notification, recipientResolution)
 
       logger.info(
         "Sent Notification(ID=%s, Type=%s) to %d recipients",
@@ -402,6 +408,7 @@ export function getNotificationService(
       if (notification.status !== "SENT") {
         throw new FailedPreconditionError("Send the draft before adding more recipients")
       }
+
       const recipientSelectionWithInitialExclusions = mergeRecipientSelectionExclusions(
         notification.initialRecipientSelection,
         recipientSelection
@@ -412,8 +419,7 @@ export function getNotificationService(
         notification.type
       )
 
-      const recipientUserIds = recipientResolution.recipients.map((recipient) => recipient.userId)
-      const recipientCount = await deliverNotification(handle, notification, recipientUserIds)
+      const recipientCount = await deliverNotification(handle, notification, recipientResolution)
 
       logger.info("Added %d recipients to Notification(ID=%s)", recipientCount, notificationId)
 

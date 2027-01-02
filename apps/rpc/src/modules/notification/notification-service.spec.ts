@@ -1,9 +1,9 @@
 import { EventEmitter } from "node:events"
 import type { DBHandle } from "@dotkomonline/db"
-import type { EmailService } from "../email/email-service"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { mock, mockDeep, mockReset } from "vitest-mock-extended"
 import { FailedPreconditionError, InvalidArgumentError, NotFoundError } from "../../error"
+import type { TaskSchedulingService } from "../task/task-scheduling-service"
 import { NotificationDraftCreateSchema } from "./notification"
 import type { NotificationLink, NotificationManagement, NotificationSource, NotificationType } from "./notification"
 import type { NotificationRecipientResolver } from "./notification-recipient-resolver"
@@ -17,13 +17,13 @@ describe("notification payload behavior", () => {
   const recipientResolver = mock<NotificationRecipientResolver>()
   const sourceServices = mockDeep<NotificationSourceServices>()
   const eventEmitter = new EventEmitter()
-  const emailService = mockDeep<EmailService>()
+  const taskSchedulingService = mockDeep<TaskSchedulingService>()
   const service = getNotificationService(
     repository,
     recipientResolver,
     sourceServices,
     eventEmitter,
-    emailService,
+    taskSchedulingService,
     "https://example.com"
   )
   const timestamp = new Date("2026-10-27T12:00:00Z")
@@ -65,10 +65,13 @@ describe("notification payload behavior", () => {
   ] satisfies { source: Exclude<NotificationSource, { type: "GLOBAL" }>; notificationType: NotificationType }[]
 
   beforeEach(() => {
+    mockReset(databaseHandle)
     eventEmitter.removeAllListeners()
     mockReset(repository)
     mockReset(recipientResolver)
     mockReset(sourceServices)
+    mockReset(taskSchedulingService)
+    repository.findRecipientEmails.mockResolvedValue([])
     repository.create.mockImplementation(async (_handle, data) => ({ ...notification, ...data }))
     repository.addRecipients.mockResolvedValue([])
     repository.findById.mockResolvedValue(notification)
