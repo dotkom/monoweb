@@ -7,7 +7,7 @@ import {
   type ResourceDetailNavItem,
 } from "@admin/components/ResourceDetailLayout/ResourceDetailLayout"
 import { breadcrumbPath, useBreadcrumbLabel } from "@admin/lib/breadcrumb-context"
-import { canManageNotification } from "@dotkomonline/rpc/notification-permissions"
+import { canEditNotification } from "@dotkomonline/rpc/notification-permissions"
 import { getNotificationLinkTypeLabel } from "@dotkomonline/rpc/notification"
 import { Badge, Button, Text, Tooltip, TooltipContent, TooltipTrigger } from "@dotkomonline/ui"
 import { IconCheck, IconFileText, IconSend, IconUsers } from "@tabler/icons-react"
@@ -34,7 +34,7 @@ export default function NotificationDetailsLayout({
   const { id } = use(params)
   const authorization = useAuthorization()
   const { data: notification, isLoading, isError, error } = useNotificationGetQuery(id)
-  const canManage = notification !== undefined ? canManageNotification(authorization, notification.actorGroup) : false
+  const canManage = notification !== undefined ? canEditNotification(authorization, notification) : false
 
   useBreadcrumbLabel(breadcrumbPath("varslinger", id), notification?.title ?? null)
   useBreadcrumbLabel(breadcrumbPath("varslinger", id, "mottakere"), "Mottakere")

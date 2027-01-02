@@ -1,3 +1,4 @@
+import type { NotificationVisibility } from "../../permissions/notification-permissions"
 import { type EventEmitter, on } from "node:events"
 import type { DBHandle } from "@dotkomonline/db"
 import { getLogger } from "@dotkomonline/logger"
@@ -103,7 +104,12 @@ export interface NotificationService {
 
   findById(handle: DBHandle, notificationId: NotificationId): Promise<NotificationManagement | null>
   getById(handle: DBHandle, notificationId: NotificationId): Promise<NotificationManagement>
-  findMany(handle: DBHandle, query: NotificationFilterQuery, page: Pageable): Promise<NotificationManagement[]>
+  findMany(
+    handle: DBHandle,
+    query: NotificationFilterQuery,
+    page: Pageable,
+    visibility: NotificationVisibility
+  ): Promise<NotificationManagement[]>
   update(handle: DBHandle, notificationId: NotificationId, data: NotificationUpdate): Promise<NotificationManagement>
   delete(handle: DBHandle, notificationId: NotificationId): Promise<void>
 
@@ -360,8 +366,8 @@ export function getNotificationService(
       return notification
     },
 
-    async findMany(handle, query, page) {
-      return await notificationRepository.findMany(handle, query, page)
+    async findMany(handle, query, page, visibility) {
+      return await notificationRepository.findMany(handle, query, page, visibility)
     },
 
     async update(handle, notificationId, data) {

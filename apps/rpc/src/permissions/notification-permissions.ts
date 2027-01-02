@@ -1,21 +1,51 @@
-import { GroupTypeSchema, type GroupId, type GroupType } from "../modules/group/group"
+import { GroupTypeSchema } from "../modules/group/group"
 import {
+  BROADCAST_NOTIFICATION_TYPES,
+  COMMITTEE_NOTIFICATION_TYPES,
   NotificationTypeSchema,
   type NotificationDraftCreate,
+  type NotificationGroup,
   type NotificationManagement,
 } from "../modules/notification/notification"
 import {
   CommitteeGroupSlug,
   hasAnyCommitteeAffiliation,
   isAdministrator,
+  isCommitteeAffiliation,
   isCommitteeMember,
   isGroupMember,
   type AffiliatedPrincipal,
 } from "./principal"
 
-export type NotificationGroup = {
-  slug: GroupId
-  type: GroupType
+type ManagedNotification = Pick<NotificationManagement, "type"> & { actorGroup: NotificationGroup | null }
+
+export function getNotificationVisibility(principal: AffiliatedPrincipal) {
+  if (isAdministrator(principal.affiliations)) {
+    return null
+  }
+
+  return {
+    committeeIds: [...principal.affiliations.keys()].filter((affiliation) => isCommitteeAffiliation(affiliation)),
+    canViewInterestGroups: isGroupMember(principal.affiliations, CommitteeGroupSlug.BACKLOG),
+  }
+}
+
+export type NotificationVisibility = ReturnType<typeof getNotificationVisibility>
+
+export function canViewNotification(principal: AffiliatedPrincipal, notification: ManagedNotification): boolean {
+  if (isAdministrator(principal.affiliations)) {
+    return true
+  }
+
+  const isCommitteeMessage = COMMITTEE_NOTIFICATION_TYPES.some((type) => type === notification.type)
+
+  return isCommitteeMessage && canManageNotification(principal, notification.actorGroup)
+}
+
+export function canEditNotification(principal: AffiliatedPrincipal, notification: ManagedNotification): boolean {
+  const isBroadcast = BROADCAST_NOTIFICATION_TYPES.some((type) => type === notification.type)
+
+  return isBroadcast && canManageNotification(principal, notification.actorGroup)
 }
 
 export function canListNotifications(principal: AffiliatedPrincipal): boolean {
@@ -70,7 +100,7 @@ export function canSendNotification(
   principal: AffiliatedPrincipal,
   notification: Pick<NotificationManagement, "actorGroup" | "type">
 ): boolean {
-  if (!canManageNotification(principal, notification.actorGroup)) {
+  if (!canEditNotification(principal, notification)) {
     return false
   }
 

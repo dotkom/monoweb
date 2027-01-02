@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { GroupSchema } from "../group/group"
+import { type Group, GroupSchema } from "../group/group"
 
 export const MAXIMUM_NOTIFICATION_TITLE_LENGTH = 120 as const
 export const MAXIMUM_NOTIFICATION_SHORT_DESCRIPTION_LENGTH = 160 as const
@@ -24,6 +24,11 @@ export const NotificationTypeSchema = z.enum([
   "SIDEQUEST_REQUEST_REVIEWED",
 ])
 export type NotificationType = z.infer<typeof NotificationTypeSchema>
+
+export const BROADCAST_NOTIFICATION_TYPES = [
+  NotificationTypeSchema.enum.BROADCAST,
+  NotificationTypeSchema.enum.BROADCAST_IMPORTANT,
+] as const
 
 export const NotificationPayloadTypeSchema = z.enum([
   "NONE",
@@ -230,6 +235,7 @@ export const NotificationSchema = z.object({
 })
 export type Notification = z.infer<typeof NotificationSchema>
 export type NotificationId = Notification["id"]
+export type NotificationGroup = Pick<Group, "slug" | "type">
 
 /**
  * Notification with its initial recipient selection.
@@ -267,7 +273,7 @@ export type NotificationUpdate = z.infer<typeof NotificationUpdateSchema>
 export const NotificationDraftCreateSchema = NotificationMessageSchema.extend({
   shortDescription: NotificationMessageSchema.shape.shortDescription.default(""),
   content: NotificationMessageSchema.shape.content.default(""),
-  type: z.enum(["BROADCAST", "BROADCAST_IMPORTANT"]),
+  type: NotificationTypeSchema.extract(BROADCAST_NOTIFICATION_TYPES),
   source: NotificationSourceSchema.default({ type: "GLOBAL" }),
   link: NotificationGlobalLinkSchema.default({ type: "NONE" }),
   actorGroupId: z.string().min(1, "Avsender er påkrevd"),
@@ -390,6 +396,9 @@ export const NOTIFICATION_LINK_TYPE_LABELS = {
   JOB_LISTING: "Stillingsutlysning",
   SIDEQUEST: "Sidequest",
 } as const satisfies Record<NotificationLink["type"], string>
+
+// Committees can view event updates alongside their broadcasts, but they can only edit broadcasts.
+export const COMMITTEE_NOTIFICATION_TYPES = [...BROADCAST_NOTIFICATION_TYPES, NotificationTypeSchema.enum.EVENT_UPDATE]
 
 export const REQUIRED_NOTIFICATION_TYPES: readonly NotificationType[] = [
   "BROADCAST_IMPORTANT",

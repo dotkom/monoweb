@@ -1,7 +1,7 @@
 "use client"
 
 import { useAuthorization } from "@admin/auth/authorization-context"
-import { canManageNotification } from "@dotkomonline/rpc/notification-permissions"
+import { canEditNotification } from "@dotkomonline/rpc/notification-permissions"
 import { Button, Text } from "@dotkomonline/ui"
 import { useNotificationDetailsContext } from "../[id]/provider"
 import { useSaveNotificationDraftRecipientsMutation } from "../mutations"
@@ -18,7 +18,7 @@ export function NotificationDraftRecipients() {
     hasIncompleteRecipientRules,
   } = useNotificationDetailsContext()
   const authorization = useAuthorization()
-  const canManage = canManageNotification(authorization, notification.actorGroup)
+  const canManage = canEditNotification(authorization, notification)
   const saveRecipients = useSaveNotificationDraftRecipientsMutation()
   const recipientPreview = useRecipientSelectionPreview(recipientSelection, notification.type)
 

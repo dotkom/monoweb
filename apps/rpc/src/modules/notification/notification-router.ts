@@ -9,7 +9,9 @@ import { canManageJobListings } from "../../permissions/job-listing-permissions"
 import {
   canCreateNotification,
   canListNotifications,
-  canManageNotification,
+  canEditNotification,
+  canViewNotification,
+  getNotificationVisibility,
   canSendNotification,
   canTargetAllUsers,
   canTargetEventAttendees,
@@ -251,7 +253,13 @@ const findNotificationProcedure = procedure
       input
     )
 
-    return await ctx.notificationService.findById(ctx.prisma, input)
+    const notification = await ctx.notificationService.findById(ctx.prisma, input)
+
+    if (notification === null || !canViewNotification(ctx.principal, notification)) {
+      return null
+    }
+
+    return notification
   })
 
 const getNotificationProcedure = procedure
@@ -264,7 +272,14 @@ const getNotificationProcedure = procedure
       input
     )
 
-    return await ctx.notificationService.getById(ctx.prisma, input)
+    const notification = await ctx.notificationService.getById(ctx.prisma, input)
+
+    await ctx.addAuthorizationGuard(
+      permitIf((principal) => canViewNotification(principal, notification)),
+      input
+    )
+
+    return notification
   })
 
 const findNotificationsProcedure = procedure
@@ -282,7 +297,12 @@ const findNotificationsProcedure = procedure
     )
 
     const { filters, ...page } = input
-    const items = await ctx.notificationService.findMany(ctx.prisma, filters, page)
+    const items = await ctx.notificationService.findMany(
+      ctx.prisma,
+      filters,
+      page,
+      getNotificationVisibility(ctx.principal)
+    )
 
     return {
       items,
@@ -314,7 +334,7 @@ const previewRecipientSelectionProcedure = procedure
     if (notificationId !== undefined) {
       const notification = await ctx.notificationService.getById(ctx.prisma, notificationId)
       await ctx.addAuthorizationGuard(
-        permitIf((principal) => canManageNotification(principal, notification.actorGroup)),
+        permitIf((principal) => canEditNotification(principal, notification)),
         input
       )
     }
@@ -365,7 +385,7 @@ const saveDraftRecipientsProcedure = procedure
   .mutation(async ({ input, ctx: context }) => {
     const notification = await context.notificationService.getById(context.handle, input.id)
     await context.addAuthorizationGuard(
-      permitIf((principal) => canManageNotification(principal, notification.actorGroup)),
+      permitIf((principal) => canEditNotification(principal, notification)),
       input
     )
 
@@ -458,7 +478,7 @@ const editNotificationProcedure = procedure
     const notification = await ctx.notificationService.getById(ctx.handle, input.id)
 
     await ctx.addAuthorizationGuard(
-      permitIf((principal) => canManageNotification(principal, notification.actorGroup)),
+      permitIf((principal) => canEditNotification(principal, notification)),
       input
     )
 
@@ -481,7 +501,7 @@ const deleteNotificationProcedure = procedure
     const notification = await ctx.notificationService.getById(ctx.handle, input)
 
     await ctx.addAuthorizationGuard(
-      permitIf((principal) => canManageNotification(principal, notification.actorGroup)),
+      permitIf((principal) => canEditNotification(principal, notification)),
       input
     )
 
@@ -511,7 +531,7 @@ const findRecipientsProcedure = procedure
     const notification = await ctx.notificationService.getById(ctx.prisma, notificationId)
 
     await ctx.addAuthorizationGuard(
-      permitIf((principal) => canManageNotification(principal, notification.actorGroup)),
+      permitIf((principal) => canViewNotification(principal, notification)),
       input
     )
 
@@ -531,7 +551,7 @@ const getRecipientStatsProcedure = procedure
     const notification = await ctx.notificationService.getById(ctx.prisma, input)
 
     await ctx.addAuthorizationGuard(
-      permitIf((principal) => canManageNotification(principal, notification.actorGroup)),
+      permitIf((principal) => canViewNotification(principal, notification)),
       input
     )
 
@@ -557,7 +577,7 @@ const addRecipientsProcedure = procedure
     const notification = await ctx.notificationService.getById(ctx.handle, input.notificationId)
 
     await ctx.addAuthorizationGuard(
-      permitIf((principal) => canManageNotification(principal, notification.actorGroup)),
+      permitIf((principal) => canEditNotification(principal, notification)),
       input
     )
     await authorizeRecipientSelection(ctx, input.recipientSelection)
@@ -594,7 +614,7 @@ const removeRecipientsProcedure = procedure
     const notification = await ctx.notificationService.getById(ctx.handle, input.notificationId)
 
     await ctx.addAuthorizationGuard(
-      permitIf((principal) => canManageNotification(principal, notification.actorGroup)),
+      permitIf((principal) => canEditNotification(principal, notification)),
       input
     )
 
