@@ -558,6 +558,11 @@ const adminDeregisterForEventProcedure = procedure
 
     await ctx.attendanceService.deregisterAttendee(ctx.handle, attendee.id, {
       ignoreDeregistrationWindow: true,
+      automaticDeregistrationReason: {
+        type: "ATTENDANCE_DEREGISTRATION",
+        title: "Arrangøren har meldt deg av.",
+        details: null,
+      },
     })
 
     ctx.setAuditTransactionName(

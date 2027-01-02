@@ -1,3 +1,5 @@
+import { ATTENDANCE_NOTIFICATIONS } from "../notification/definitions/attendance"
+import type { NotificationService } from "../notification/notification-service"
 import { TZDate } from "@date-fns/tz"
 import { type DBClient, type DBHandle, Prisma, PRISMA_TRANSIENT_ERRORS } from "@dotkomonline/db"
 import { type Logger, getLogger } from "@dotkomonline/logger"
@@ -35,13 +37,10 @@ import {
 } from "./attendance"
 import {
   createAbsoluteEventPageUrl,
-  createCalendarEvent,
-  createIcsBody,
   createPoolName,
   formatEmailSubject,
   getCurrentUTC,
   getStudyGrade,
-  slugify,
 } from "@dotkomonline/utils"
 import {
   addDays,
@@ -61,7 +60,6 @@ import {
 } from "date-fns"
 import type { EventEmitter } from "node:events"
 import invariant from "tiny-invariant"
-import { z } from "zod"
 import type { Configuration } from "../../configuration"
 import {
   FailedPreconditionError,
@@ -73,8 +71,8 @@ import {
   TaskSkippedError,
 } from "../../error"
 import { validateTurnstileToken } from "../../turnstile"
-import type { EmailAttachment, EmailService } from "../email/email-service"
-import { DEFAULT_EMAIL_FROM_EMAIL_ADDRESS, emails, getReplyToAddresses } from "../email/email-template"
+import type { EmailService } from "../email/email-service"
+import { DEFAULT_EMAIL_FROM_EMAIL_ADDRESS, emails } from "../email/email-template"
 import type { FeedbackFormAnswerService } from "../feedback-form/feedback-form-answer-service"
 import type { FeedbackFormService } from "../feedback-form/feedback-form-service"
 import { getGroupDisplayName } from "../group/group"
@@ -98,8 +96,10 @@ import { type Membership, type User, type UserId, findActiveMembership } from ".
 import type { UserService } from "../user/user-service"
 
 import type { AttendanceRepository } from "./attendance-repository"
-import { type Event, findFirstHostingGroupEmail } from "./event"
+import { type Event, findFirstHostingGroupEmail, getOrganizerEmails } from "./event"
 import type { EventService } from "./event-service"
+
+const QUEUE_NOTIFICATION_POSITION = 2
 
 type EventRegistrationOptions = {
   /** Should the user be registered regardless of if registration is closed? */
@@ -131,6 +131,7 @@ type EventRegistrationOptions = {
 type EventDeregistrationOptions = {
   ignoreDeregistrationWindow: boolean
   automaticDeregistrationReason?: {
+    type: "ATTENDANCE_COMPLETION_FAILED" | "ATTENDANCE_DEREGISTRATION"
     title: string
     details: string | null
   }
@@ -360,7 +361,8 @@ export function getAttendanceService(
   feedbackFormService: FeedbackFormService,
   feedbackAnswerService: FeedbackFormAnswerService,
   configuration: Configuration,
-  emailService: EmailService
+  emailService: EmailService,
+  notificationService: NotificationService
 ): AttendanceService {
   const logger = getLogger("attendance-service")
 
@@ -414,104 +416,20 @@ export function getAttendanceService(
     }
   }
 
-  function sendQueueNotificationEmail(event: Event, position: number, attendee: Attendee) {
-    if (attendee.user.email === null) {
-      return
-    }
-
-    void emailService.send({
-      replyTo: [DEFAULT_EMAIL_FROM_EMAIL_ADDRESS],
-      to: [attendee.user.email],
-      subject: formatEmailSubject(`Du har rykket frem i køen til ${event.title}`),
-      definition: emails.QUEUE_NOTIFICATION,
-      data: {
-        eventName: event.title,
-        eventLink: createAbsoluteEventPageUrl(configuration.WEB_PUBLIC_ORIGIN, event.id, event.title),
-        eventImageUrl: event.imageUrl,
-        position,
-      },
-    })
-  }
-
-  function getOrganizerEmails(event: Event): string[] {
-    const organizerEmails = event.hostingGroups
-      .map((group) => group.email)
-      .filter((email): email is string => email !== null && z.email().safeParse(email).success)
-
-    if (organizerEmails.length === 0) {
-      organizerEmails.push("dotkom@online.ntnu.no")
-    }
-
-    return organizerEmails
-  }
-
-  function sendEventRegistrationEmail(
+  async function notifyRegistration(
+    handle: DBHandle,
     event: Event,
     attendance: Pick<Attendance, "deregisterDeadline">,
-    attendee: Attendee
-  ) {
-    void queueRegistrationEmail(event, attendance, attendee).catch((error: unknown) => {
-      logger.error("Failed to queue registration email for Attendee(ID=%s): %o", attendee.id, error)
-    })
-  }
-
-  async function queueRegistrationEmail(
-    event: Event,
-    attendance: Pick<Attendance, "deregisterDeadline">,
-    attendee: Attendee
-  ) {
-    if (attendee.user.email === null) {
-      return
-    }
-
-    const organizerEmails = getOrganizerEmails(event)
-
-    const calendarEvent = createCalendarEvent(event, configuration.WEB_PUBLIC_ORIGIN)
-    const calendarBody = createIcsBody(calendarEvent)
-    const calendarAttachment: EmailAttachment = {
-      filename: `${slugify(event.title)}.ics`,
-      contentType: "text/calendar; charset=utf-8",
-      rawContent: Buffer.from(calendarBody).toString("base64"),
-    }
-
-    await emailService.send({
-      replyTo: getReplyToAddresses(organizerEmails),
-      to: [attendee.user.email],
-      subject: formatEmailSubject(`Du er påmeldt ${event.title}`),
-      definition: emails.EVENT_ATTENDANCE,
-      data: {
-        deregistrationDeadline: attendance.deregisterDeadline.toISOString(),
-        eventName: event.title,
-        eventLink: createAbsoluteEventPageUrl(configuration.WEB_PUBLIC_ORIGIN, event.id, event.title),
-        eventImageUrl: event.imageUrl,
-      },
-      attachments: [calendarAttachment],
-    })
-  }
-
-  function sendEventAutomaticDeregistrationEmail(
-    event: Event,
     attendee: Attendee,
-    reason: { title: string; details: string | null }
+    definition: typeof ATTENDANCE_NOTIFICATIONS.ATTENDANCE_REGISTRATION
   ) {
-    if (attendee.user.email === null) {
-      return
-    }
-
-    const organizerEmails = getOrganizerEmails(event)
-
-    void emailService.send({
-      replyTo: getReplyToAddresses(organizerEmails),
-      to: [attendee.user.email],
-      subject: formatEmailSubject(`Du har blitt avmeldt ${event.title}`),
-      definition: emails.EVENT_AUTOMATIC_DEREGISTRATION,
+    await notificationService.send(handle, {
+      definition,
+      recipientUserIds: [attendee.userId],
       data: {
-        eventName: event.title,
-        eventLink: createAbsoluteEventPageUrl(configuration.WEB_PUBLIC_ORIGIN, event.id, event.title),
-        eventImageUrl: event.imageUrl,
-        title: reason.title,
-        details: reason.details,
-        organizerEmail: organizerEmails[0] ?? DEFAULT_EMAIL_FROM_EMAIL_ADDRESS,
+        event,
+        organizerEmails: getOrganizerEmails(event),
+        deregistrationDeadline: attendance.deregisterDeadline,
       },
     })
   }
@@ -1126,7 +1044,7 @@ export function getAttendanceService(
           )
         }
 
-        sendEventRegistrationEmail(event, attendance, attendee)
+        await notifyRegistration(handle, event, attendance, attendee, ATTENDANCE_NOTIFICATIONS.ATTENDANCE_REGISTRATION)
       } else {
         await taskSchedulingService.scheduleAt(
           handle,
@@ -1263,7 +1181,18 @@ export function getAttendanceService(
       )
 
       if (options.automaticDeregistrationReason !== undefined) {
-        sendEventAutomaticDeregistrationEmail(event, attendee, options.automaticDeregistrationReason)
+        const { type, title, details } = options.automaticDeregistrationReason
+
+        await notificationService.send(handle, {
+          definition: ATTENDANCE_NOTIFICATIONS[type],
+          recipientUserIds: [attendee.userId],
+          data: {
+            event,
+            organizerEmails: getOrganizerEmails(event),
+            title,
+            details,
+          },
+        })
       }
 
       const pool = attendance.pools.find((pool) => pool.id === attendee.attendancePoolId)
@@ -1291,10 +1220,26 @@ export function getAttendanceService(
         registeredAt: getCurrentUTC(),
       })
 
-      sendEventRegistrationEmail(event, attendance, promotedAttendee)
+      await notifyRegistration(
+        handle,
+        event,
+        attendance,
+        promotedAttendee,
+        ATTENDANCE_NOTIFICATIONS.ATTENDANCE_REGISTRATION_FROM_QUEUE
+      )
 
-      for (const [index, queueAttendee] of queuedAttendees.slice(1, 4).entries()) {
-        sendQueueNotificationEmail(event, index + 1, queueAttendee)
+      // The promoted attendee is still at index zero, so index two is now second in line.
+      const attendeeToNotify = queuedAttendees.at(QUEUE_NOTIFICATION_POSITION)
+
+      if (attendeeToNotify !== undefined) {
+        await notificationService.send(handle, {
+          definition: ATTENDANCE_NOTIFICATIONS.ATTENDANCE_QUEUE_UPDATE,
+          recipientUserIds: [attendeeToNotify.userId],
+          data: {
+            event,
+            position: QUEUE_NOTIFICATION_POSITION,
+          },
+        })
       }
     },
 
@@ -1724,7 +1669,15 @@ export function getAttendanceService(
           eventEmitter.emit("attendance:register-change", result.change)
         }
 
-        await queueRegistrationEmail(result.event, result.attendee.attendance, result.attendee)
+        await client.$transaction(async (handle) => {
+          await notifyRegistration(
+            handle,
+            result.event,
+            result.attendee.attendance,
+            result.attendee,
+            ATTENDANCE_NOTIFICATIONS.ATTENDANCE_REGISTRATION_FROM_QUEUE
+          )
+        })
       } catch (error) {
         if (error instanceof TaskSkippedError || error instanceof InvalidArgumentError) {
           throw error
@@ -1803,7 +1756,7 @@ export function getAttendanceService(
 
     async executeReserveAttendeeTask(client, { attendanceId, attendeeId }) {
       try {
-        const reservation = await client.$transaction(async (handle) => {
+        await client.$transaction(async (handle) => {
           const queuedAttendee = await attendanceRepository.findAttendeeById(handle, attendeeId)
 
           if (queuedAttendee === null || queuedAttendee.attendanceId !== attendanceId) {
@@ -1841,12 +1794,14 @@ export function getAttendanceService(
           const event = await eventService.getByAttendanceId(handle, attendanceId)
           const updatedAttendee = await this.updateAttendeeById(handle, attendee.id, data)
 
-          return { event, attendance: attendee.attendance, updatedAttendee }
+          await notifyRegistration(
+            handle,
+            event,
+            attendee.attendance,
+            updatedAttendee,
+            ATTENDANCE_NOTIFICATIONS.ATTENDANCE_REGISTRATION_FROM_QUEUE
+          )
         })
-
-        if (reservation !== undefined) {
-          sendEventRegistrationEmail(reservation.event, reservation.attendance, reservation.updatedAttendee)
-        }
       } catch (error) {
         rethrowAttendanceTaskError(error)
       }
@@ -2017,6 +1972,7 @@ export function getAttendanceService(
               // TODO: Maybe this should be false?
               ignoreDeregistrationWindow: true,
               automaticDeregistrationReason: {
+                type: "ATTENDANCE_COMPLETION_FAILED",
                 title: "Påmeldingen ble ikke fullført",
                 details: "Betalingen ble ikke gjennomført innen fristen.",
               },
