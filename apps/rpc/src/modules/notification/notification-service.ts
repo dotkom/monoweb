@@ -13,8 +13,7 @@ import { z } from "zod"
 import { FailedPreconditionError, InvalidArgumentError, NotFoundError } from "../../error"
 import type { TaskSchedulingService } from "../task/task-scheduling-service"
 import { DEFAULT_EMAIL_FROM_EMAIL_ADDRESS, emails } from "../email/email-template"
-import { getGroupDisplayName, type GroupId } from "../group/group"
-import type { TaskId } from "../task/task"
+import { getGroupDisplayName } from "../group/group"
 import { scheduleNotificationEmail } from "./notification-tasks"
 import type { UserId } from "../user/user"
 import { hasCompleteNotificationMessage, NotificationUpdateSchema } from "./notification"
@@ -22,7 +21,6 @@ import type {
   Notification,
   NotificationDraftCreate,
   NotificationFilterQuery,
-  NotificationGlobalLink,
   NotificationId,
   NotificationManagement,
   NotificationRecipient,
@@ -33,27 +31,13 @@ import type {
   NotificationRecipientSelectionPreview,
   NotificationRecipientStats,
   NotificationType,
-  NotificationSource,
   NotificationUpdate,
   UserNotification,
 } from "./notification"
-import type { NotificationEmail } from "./notification-definition"
+import type { NotificationEmail, NotificationSendInput } from "./notification-definition"
 import type { NotificationDeliveryPlan, NotificationRecipientResolver } from "./notification-recipient-resolver"
 import type { NotificationRepository } from "./notification-repository"
 import { getNotificationSourceResolver, type NotificationSourceServices } from "./notification-source-resolver"
-
-export interface NotificationSendInput {
-  source: NotificationSource
-  type: NotificationType
-  title: string
-  shortDescription: string
-  content?: string
-  link?: NotificationGlobalLink
-  recipientSelection: NotificationRecipientSelection
-  actorGroupId?: GroupId | null
-  createdById?: UserId | null
-  taskId?: TaskId | null
-}
 
 export interface NotificationSendResult {
   notification: NotificationManagement
@@ -90,7 +74,7 @@ export interface NotificationService {
    * Recipients are a snapshot of who matched at send time. People who later join a targeted group or event are not
    * added automatically.
    */
-  send(handle: DBHandle, input: NotificationSendInput): Promise<NotificationSendResult>
+  send<Data>(handle: DBHandle, input: NotificationSendInput<Data>): Promise<NotificationSendResult>
   /**
    * Resolve a recipient selection without writing anything, so the UI can show who would be notified.
    */
@@ -323,26 +307,43 @@ export function getNotificationService(
     },
 
     async send(handle, input) {
-      const { link } = await sourceResolver.resolve(handle, input)
+      const { definition, actorGroupId, createdById } = input
+      const data = definition.getSchema().parse(input.data)
+      const content = definition.getNotification(data, webOrigin)
+      const recipientSelection: NotificationRecipientSelection =
+        "recipientSelection" in input
+          ? input.recipientSelection
+          : {
+              rules: [{ type: "USERS", userIds: input.recipientUserIds }],
+              excludedUserIds: [],
+            }
 
-      const recipientResolution = await recipientResolver.resolve(handle, input.recipientSelection, input.type)
+      const { getEmail } = definition
+      const { link } = await sourceResolver.resolve(handle, content)
+
+      const recipientResolution = await recipientResolver.resolve(handle, recipientSelection, definition.type)
 
       const notification = await notificationRepository.create(handle, {
-        type: input.type,
-        title: input.title,
-        shortDescription: input.shortDescription,
-        content: input.content ?? input.shortDescription,
+        type: definition.type,
+        title: content.title,
+        shortDescription: content.shortDescription,
+        content: content.content ?? content.shortDescription,
         link,
         status: "SENT",
         sentAt: getCurrentUTC(),
         draftRecipientSelection: null,
-        initialRecipientSelection: input.recipientSelection,
-        actorGroupId: input.actorGroupId ?? null,
-        createdById: input.createdById ?? null,
-        taskId: input.taskId ?? null,
+        initialRecipientSelection: recipientSelection,
+        actorGroupId: actorGroupId ?? null,
+        createdById: createdById ?? null,
+        taskId: null,
       })
 
-      const recipientCount = await deliverNotification(handle, notification, recipientResolution)
+      const recipientCount = await deliverNotification(
+        handle,
+        notification,
+        recipientResolution,
+        getEmail === undefined ? undefined : () => getEmail(data, webOrigin)
+      )
 
       logger.info(
         "Sent Notification(ID=%s, Type=%s) to %d recipients",
